@@ -1301,10 +1301,8 @@ const TESTS = [
   {id:'cam',  n:'Camera / Webcam HD', d:'Chọn camera, xem hình trực tiếp, kiểm tra độ phân giải thực, FPS và chụp thử khung hình.'},
   {id:'touch',n:'Màn hình cảm ứng (Đa điểm & Kín viền)', d:'Đếm số ngón chạm tối đa, vẽ nét đa điểm và quét kín 48 ô lưới toàn màn hình để tìm liệt cảm ứng.'},
   {id:'tp',   n:'Touchpad & Cử chỉ đa điểm', d:'Kiểm tra click trái, click phải, nhấp đúp, cuộn 2 ngón, thu phóng và nhấn kéo.'},
-  {id:'usb',  n:'Cổng USB / Type-C (Realtime)', d:'Cắm thử USB hoặc chuột vào từng cổng trên máy: ứng dụng tự động phát hiện và báo xanh thiết bị mới nhận.'},
   {id:'wifi', n:'Wi-Fi, Bluetooth & Độ trễ Ping', d:'Đọc cường độ sóng Wi-Fi, quét trạm phát xung quanh, kiểm tra chip Bluetooth và đo Ping mạng thực tế.'},
   {id:'fp',   n:'Vân tay / Windows Hello IR', d:'Kiểm tra cảm biến sinh trắc học (Fingerprint / Camera hồng ngoại) trong máy và mở xác thực thử.'},
-  {id:'out',  n:'Cổng xuất hình HDMI / Type-C DP', d:'Nhận diện trực tiếp màn hình/máy chiếu gắn ngoài và bật nhanh chế độ xuất hình (Win+P).'},
   {id:'chg',  n:'Sạc, Cổng nguồn & Công suất nạp', d:'Theo dõi trực tiếp trạng thái cắm/rút sạc AC, điện áp (V) và công suất dòng sạc (W) vào pin mỗi giây.'}
 ];
 
@@ -1490,10 +1488,9 @@ const STAGE = {
         ];
         let i = 0;
         const d = document.createElement('div');
-        d.className = 'lcd'; d.style.background = cols[0][0];
-        d.innerHTML = `<span id="lcdTip">1/${cols.length} · ${cols[0][1]} · Click/Space đổi màu · Esc thoát</span>`;
+        d.className = 'lcd'; d.style.background = cols[0][0]; d.style.cursor = 'none';
         const done = () => { d.remove(); window.removeEventListener('keydown',kk,true); document.fullscreenElement && document.exitFullscreen().catch(()=>{}); };
-        const nx = () => { i++; if(i>=cols.length) return done(); d.style.background = cols[i][0]; $('#lcdTip',d).textContent = `${i+1}/${cols.length} · ${cols[i][1]} · Click/Space đổi màu · Esc thoát`; };
+        const nx = () => { i++; if(i>=cols.length) return done(); d.style.background = cols[i][0]; };
         const kk = e => { e.preventDefault(); e.stopPropagation(); if(e.key==='Escape') done(); else nx(); };
         d.onclick = nx;
         window.addEventListener('keydown', kk, true);
@@ -1505,21 +1502,36 @@ const STAGE = {
   }),
 
   spk: () => ({
-    html: `<p style="margin-top:0">Tháo tai nghe để kiểm tra trực tiếp 2 củ loa trên máy. Bấm thử từng kênh Trái/Phải và mục <b>Test Bass rè màng loa (80 Hz)</b> ở âm lượng 80–100%.</p>
-           <div class="row" style="margin-bottom:14px">
+    html: `<p style="margin-top:0">Tháo tai nghe để kiểm tra trực tiếp 2 củ loa trên máy. Bấm thử từng kênh Trái/Phải, <b>Test Bass rè màng loa (80 Hz)</b> hoặc phát trực tiếp nhạc <b>YouTube</b> bên dưới:</p>
+           <div class="row" style="margin-bottom:12px">
              <button class="btn pri" data-p="-1">◀ Chỉ Loa Trái</button>
              <button class="btn pri" data-p="0">◀▶ Cả Hai Loa</button>
              <button class="btn pri" data-p="1">Chỉ Loa Phải ▶</button>
              <button class="btn" data-bass>Test Bass rè loa (80 Hz)</button>
              <button class="btn" data-sweep>Quét 20 Hz → 16 kHz</button>
-             <button class="btn bad" data-stop>Dừng phát</button>
+             <button class="btn bad" data-stop>Dừng sóng âm</button>
            </div>
-           <div class="fld"><label for="fq">Tần số phát: <b id="fqv" class="num">440 Hz</b></label><input id="fq" type="range" min="35" max="16000" value="440"></div>`,
+           <div class="fld" style="margin-bottom:14px"><label for="fq">Tần số phát: <b id="fqv" class="num">440 Hz</b></label><input id="fq" type="range" min="35" max="16000" value="440"></div>
+           <div style="border-top:1px solid var(--line);padding-top:12px">
+             <div class="lbl" style="margin-bottom:8px">🎵 Phát nhạc / Video Test Loa từ YouTube</div>
+             <div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap">
+               <button class="btn sm pri" data-yt="vBYNgRRCk0E">▶ Bài Test Loa 1</button>
+               <button class="btn sm pri" data-yt="scXkNTXh4l8">▶ Bài Test Loa 2</button>
+               <button class="btn sm pri" data-yt="VVXMWvwnN9o">▶ Bài Test Loa 3</button>
+               <button class="btn sm bad" id="ytStopBtn" style="display:none">■ Tắt YouTube</button>
+               <button class="btn sm" id="ytExtBtn" style="display:none">↗ Mở trình duyệt ngoài</button>
+             </div>
+             <div class="row" style="gap:6px;flex-wrap:nowrap;margin-bottom:8px">
+               <input id="ytUrlIn" style="flex:1;min-width:0" placeholder="Hoặc dán bất kỳ link YouTube nào (youtube.com/watch?v=... / youtu.be/...)">
+               <button class="btn sm" id="ytPlayUrl">▶ Phát link</button>
+             </div>
+             <div id="ytWrap" style="display:none;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000;aspect-ratio:16/9;max-height:260px;width:100%"></div>
+           </div>`,
     mount: o => {
-      let c, os, g;
+      let c, os, g, curYtUrl = '';
       const stop = () => { try{ os && os.stop(); }catch(e){} os = null; };
       const go = (f, p, gain=0.18) => {
-        stop();
+        stop(); stopYt();
         c = c || new (window.AudioContext || window.webkitAudioContext)();
         os = c.createOscillator(); g = c.createGain();
         g.gain.value = gain; os.frequency.value = f;
@@ -1528,12 +1540,37 @@ const STAGE = {
         else g.connect(c.destination);
         os.start();
       };
+      const extractYtId = raw => {
+        const s = String(raw||'').trim();
+        if(/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+        const m = s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
+        return m ? m[1] : '';
+      };
+      const ytWrap = $('#ytWrap', o), ytStop = $('#ytStopBtn', o), ytExt = $('#ytExtBtn', o);
+      const stopYt = () => {
+        ytWrap.innerHTML = ''; ytWrap.style.display = 'none';
+        ytStop.style.display = 'none'; ytExt.style.display = 'none';
+      };
+      const playYt = idOrUrl => {
+        const vid = extractYtId(idOrUrl);
+        if(!vid) return toast('Link YouTube không hợp lệ — hãy dán link dạng youtube.com/watch?v=...');
+        stop();
+        curYtUrl = 'https://www.youtube.com/watch?v=' + vid;
+        ytWrap.style.display = 'block';
+        ytStop.style.display = 'inline-flex';
+        ytExt.style.display = 'inline-flex';
+        ytWrap.innerHTML = `<iframe src="https://www.youtube.com/embed/${vid}?autoplay=1&rel=0" style="width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+      };
       o.querySelectorAll('[data-p]').forEach(b => b.onclick = () => go(+$('#fq',o).value, +b.dataset.p));
       o.querySelector('[data-bass]').onclick = () => { $('#fq',o).value = 80; $('#fqv',o).textContent = '80 Hz'; go(80, 0, 0.35); };
       $('#fq',o).oninput = e => { $('#fqv',o).textContent = e.target.value + ' Hz'; if(os) os.frequency.value = +e.target.value; };
       o.querySelector('[data-sweep]').onclick = () => { go(30, 0, 0.2); os.frequency.exponentialRampToValueAtTime(15000, c.currentTime + 10); };
       o.querySelector('[data-stop]').onclick = stop;
-      return () => { stop(); c && c.close(); };
+      o.querySelectorAll('[data-yt]').forEach(b => b.onclick = () => playYt(b.dataset.yt));
+      $('#ytPlayUrl', o).onclick = () => playYt($('#ytUrlIn', o).value);
+      ytStop.onclick = stopYt;
+      ytExt.onclick = () => { if(curYtUrl && API.isReal) API.post('/api/open-url', {url: curYtUrl}); else if(curYtUrl) window.open(curYtUrl, '_blank'); };
+      return () => { stop(); stopYt(); c && c.close(); };
     }
   }),
 
@@ -1755,9 +1792,13 @@ const STAGE = {
   }),
 
   fp: () => ({
-    html: `<p style="margin-top:0">Kiểm tra sự hiện diện của cảm biến Vân tay (Fingerprint) và Camera hồng ngoại (Windows Hello IR) trong Device Manager:</p>
+    html: `<p style="margin-top:0">Kiểm tra cảm biến Vân tay (Fingerprint) và Camera hồng ngoại (Windows Hello IR). Bạn có thể <b>chạm thử bất kỳ ngón tay nào</b> trực tiếp lên mắt đọc mà không cần cài PIN hay đăng ký vân tay trước:</p>
            <div id="fpBox" class="card" style="background:var(--bg);margin-bottom:12px">Đang kiểm tra…</div>
-           <button class="btn pri sm" id="openHello">Mở Cài đặt Windows Hello để quẹt thử vân tay</button>`,
+           <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">
+             <button class="btn pri" id="fpTouchBtn">👆 Chạm thử cảm biến Vân tay (15s)</button>
+             <button class="btn" id="openHello">Mở Cài đặt Windows Hello (IR / PIN)</button>
+           </div>
+           <div id="fpTouchRes"></div>`,
     mount: o => {
       if(API.isReal){
         API.get('/api/hwtest/fp').then(r => {
@@ -1767,7 +1808,27 @@ const STAGE = {
             : '<div class="note">Không phát hiện cảm biến Vân tay / Biometric trên máy này (hoặc thiếu driver sinh trắc).</div>';
         });
         $('#openHello',o).onclick = () => API.get('/api/hwtest/open_hello');
-      } else $('#fpBox',o).textContent = 'Mở LapDoctor.exe để đọc thiết bị sinh trắc học.';
+        const tBtn = $('#fpTouchBtn', o), tRes = $('#fpTouchRes', o);
+        tBtn.onclick = async () => {
+          tBtn.disabled = true;
+          tBtn.textContent = '⏳ Hãy đặt ngón tay lên cảm biến…';
+          tRes.innerHTML = `<div class="banner"><b>👆 Đang chờ tín hiệu chạm…</b><span>Đặt nhẹ bất kỳ ngón tay nào lên nút cảm biến vân tay trong vòng 15 giây.</span></div>`;
+          try{
+            const r = await API.get('/api/hwtest/fp_touch');
+            if(r && r.ok){
+              tRes.innerHTML = `<div class="banner good"><b>${esc(r.message)}</b><span>Mắt đọc vân tay hoạt động bình thường, nhận tín hiệu chạm chuẩn xác!</span></div>`;
+              toast('✔ Cảm biến Vân tay hoạt động tốt!');
+            } else {
+              tRes.innerHTML = `<div class="banner" style="border-color:var(--warn)"><b>⚠ Chưa nhận được tín hiệu</b><span>${esc((r && r.message) || 'Hết thời gian chờ hoặc máy không có cảm biến vân tay.')}</span></div>`;
+            }
+          }catch(e){
+            tRes.innerHTML = `<div class="note">Lỗi: ${esc(e.message)}</div>`;
+          }
+          tBtn.disabled = false;
+          tBtn.textContent = '👆 Chạm thử cảm biến Vân tay (15s)';
+        };
+        return () => { API.get('/api/hwtest/fp_cancel').catch(()=>{}); };
+      } else $('#fpBox',o).textContent = 'Mở LapTool.exe để đọc và chạm thử cảm biến sinh trắc học.';
     }
   }),
 
@@ -3704,7 +3765,7 @@ const ACT = {
   test: a => { seqMode = false; openTest(a); },
   seq: () => {
     const n = TESTS.find(t => !R[t.id]);
-    if(!n) return toast('Đã hoàn thành cả 12 mục test! Bấm Đặt lại nếu muốn test lần nữa.');
+    if(!n) return toast(`Đã hoàn thành cả ${TESTS.length} mục test! Bấm Đặt lại nếu muốn test lần nữa.`);
     seqMode = true; openTest(n.id);
   },
   resetTests: () => { for(const k in R) delete R[k]; renderTests(); },

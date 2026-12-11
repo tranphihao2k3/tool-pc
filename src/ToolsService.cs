@@ -2890,6 +2890,13 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
                     catch { }
                     return new Dictionary<string, object> { { "ok", true }, { "devices", bioDevs } };
 
+                case "fp_touch":
+                    return TestFingerprintTouch();
+
+                case "fp_cancel":
+                    CancelFingerprintTouch();
+                    return Ok("Đã hủy chờ chạm vân tay.");
+
                 case "out":
                     var disps = LowLevelHardware.ReadDisplays();
                     var dl = disps.Select(d => new Dictionary<string, object>
@@ -3283,6 +3290,87 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
             catch (Exception ex)
             {
                 return ex.Message;
+            }
+        }
+
+        // ===================== WINBIO FINGERPRINT LIVE TOUCH TEST =====================
+        private uint _activeBioSession = 0;
+
+        [DllImport("winbio.dll")]
+        private static extern uint WinBioOpenSession(
+            uint Factor, uint PoolType, uint Flags,
+            IntPtr UnitArray, UIntPtr UnitCount, IntPtr DatabaseId,
+            out uint SessionHandle);
+
+        [DllImport("winbio.dll")]
+        private static extern uint WinBioLocateSensor(uint SessionHandle, out uint UnitId);
+
+        [DllImport("winbio.dll")]
+        private static extern uint WinBioCancel(uint SessionHandle);
+
+        [DllImport("winbio.dll")]
+        private static extern uint WinBioCloseSession(uint SessionHandle);
+
+        private void CancelFingerprintTouch()
+        {
+            uint h = _activeBioSession;
+            if (h != 0)
+            {
+                try { WinBioCancel(h); } catch { }
+            }
+        }
+
+        private Dictionary<string, object> TestFingerprintTouch()
+        {
+            CancelFingerprintTouch();
+            uint session = 0;
+            try
+            {
+                // WINBIO_TYPE_FINGERPRINT = 0x00000008, WINBIO_POOL_SYSTEM = 1, WINBIO_FLAG_DEFAULT = 0
+                uint hr = WinBioOpenSession(0x00000008u, 1u, 0u, IntPtr.Zero, UIntPtr.Zero, IntPtr.Zero, out session);
+                if (hr != 0 || session == 0)
+                    return Fail("Không mở được cảm biến Vân tay (mã 0x" + hr.ToString("X8") + "). Kiểm tra xem máy có mắt đọc vân tay & dịch vụ Windows Biometric Service đã bật chưa.");
+
+                _activeBioSession = session;
+                // Auto-cancel after 15 seconds if user doesn't touch
+                var timer = new System.Threading.Timer(_ =>
+                {
+                    try { if (_activeBioSession == session) WinBioCancel(session); } catch { }
+                }, null, 15000, System.Threading.Timeout.Infinite);
+
+                uint unitId = 0;
+                uint locHr;
+                try
+                {
+                    locHr = WinBioLocateSensor(session, out unitId);
+                }
+                finally
+                {
+                    timer.Dispose();
+                    if (_activeBioSession == session) _activeBioSession = 0;
+                    try { WinBioCloseSession(session); } catch { }
+                }
+
+                if (locHr == 0)
+                {
+                    return new Dictionary<string, object>
+                    {
+                        { "ok", true },
+                        { "unitId", unitId },
+                        { "message", "✔ Cảm biến Vân tay hoạt động tốt! Đã nhận tín hiệu chạm tay (Unit #" + unitId + ")." }
+                    };
+                }
+                if (locHr == 0x80098002u) // WINBIO_E_CANCELED
+                    return Fail("Hết thời gian chờ (15 giây) hoặc đã hủy — chưa nhận được tín hiệu chạm ngón tay.");
+                return Fail("Cảm biến không phản hồi hợp lệ (mã 0x" + locHr.ToString("X8") + ").");
+            }
+            catch (DllNotFoundException)
+            {
+                return Fail("Hệ điều hành này không có thư viện winbio.dll (Windows Biometric Framework).");
+            }
+            catch (Exception ex)
+            {
+                return Fail("Lỗi test cảm biến vân tay: " + ex.Message);
             }
         }
 
