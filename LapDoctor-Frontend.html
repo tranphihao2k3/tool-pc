@@ -545,6 +545,10 @@ function buildQuickReportData(wifis){
     ? 'Đang tải…'
     : (wifiList.length ? wifiList.map(w => w.date ? `${w.ssid} (${w.date})` : w.ssid).join(', ') : 'Chưa có mạng Wi-Fi nào được lưu');
 
+  // 10. Bảo mật BIOS (Pass BIOS)
+  const biosPassState = b.biosPassState || 'unknown';
+  const biosPassTxt = b.biosPassDetail || 'Không đọc được từ Windows (Cần vào BIOS kiểm tra)';
+
   const plainLines = [
     `1. CPU: ${cpuTxt}`,
     `2. RAM: ${ramTxt}`,
@@ -554,10 +558,11 @@ function buildQuickReportData(wifis){
     `6. Pin: ${pinTxt}`,
     `7. Mã Serial: ${serialTxt}`,
     `8. Tên máy / Mã máy: ${modelTxt}`,
-    `9. Wi-Fi đã từng kết nối (${wifiList ? wifiList.length : 0}): ${wifiTextPlain}`
+    `9. Wi-Fi đã từng kết nối (${wifiList ? wifiList.length : 0}): ${wifiTextPlain}`,
+    `10. Mật khẩu BIOS: ${biosPassState==='locked' ? '⚠ ' + biosPassTxt : biosPassTxt}`
   ];
 
-  return { cpuTxt, ramTxt, ssdLines, vgaLines, dispLines, pinTxt, serialTxt, modelTxt, wifiList, plainText: plainLines.join('\n') };
+  return { cpuTxt, ramTxt, ssdLines, vgaLines, dispLines, pinTxt, serialTxt, modelTxt, wifiList, biosPassState, biosPassTxt, plainText: plainLines.join('\n') };
 }
 
 function openQuickReportModal(){
@@ -594,8 +599,13 @@ function openQuickReportModal(){
         ${row(6, 'Pin', `<b>${esc(d.pinTxt)}</b>`)}
         ${row(7, 'Mã Serial máy', `<span class="mono" style="font-weight:700">${esc(d.serialTxt)}</span>`)}
         ${row(8, 'Tên / Mã máy', `<b>${esc(d.modelTxt)}</b>`)}
+        ${row(9, 'Mật khẩu BIOS', d.biosPassState==='locked'
+          ? `<span class="chip bad">🔒 ${esc(d.biosPassTxt)}</span>`
+          : (d.biosPassState==='unlocked'
+              ? `<span class="chip good">🔓 ${esc(d.biosPassTxt)}</span>`
+              : `<span class="hint">${esc(d.biosPassTxt)}</span>`))}
         <div style="display:flex;gap:10px;padding:8px 0;align-items:flex-start">
-          <span class="mono" style="color:var(--accent);font-weight:700;min-width:20px">9.</span>
+          <span class="mono" style="color:var(--accent);font-weight:700;min-width:20px">10.</span>
           <span style="color:var(--muted);min-width:130px;flex:none;font-size:13px">Wi-Fi đã lưu</span>
           <div style="flex:1;font-size:13.5px" id="qrWifiBox">${wifiHtml}</div>
         </div>
@@ -742,11 +752,16 @@ function renderOverview(){
           <span class="chip ${healthReady?tone(score,85,65):'acc'}">${healthReady?(score>=85?'Hệ thống tốt':score>=65?'Cần lưu ý':'Cảnh báo'):'Đang quét'}</span>
         </div>
         <p class="note" style="margin:4px 0 10px">${secReady('disks') ? `Tổng hợp trực tiếp từ SMART của ${disks.length} ổ cứng${bat.hasBattery?', độ chai pin thực tế':''}, trạng thái Driver và cảm biến nhiệt độ.` : 'Đang đọc SMART ổ cứng, trạng thái Driver và cảm biến (tải song song từng mục)…'}</p>
-        <div class="row">${diskChips}${batChip}<span class="chip" data-fan-badge>🌀 Quạt: đang đọc…</span></div>
+        <div class="row">${diskChips}${batChip}<span class="chip" data-fan-badge>🌀 Quạt: đang đọc…</span>${(S.board && S.board.biosPassState==='locked') ? '<span class="chip bad">🔒 BIOS CÓ MẬT KHẨU</span>' : ((S.board && S.board.biosPassState==='unlocked') ? '<span class="chip good">🔓 BIOS không pass</span>' : '')}</div>
       </div>
     </section>
     <section class="card">
-      <header><h2>Chẩn đoán & Cần chú ý</h2><span class="chip ${alerts.length>0?'acc':''}">${S.loading ? 'Đang quét…' : (alerts.length + ' mục')}</span></header>
+      <header><h2>Chẩn đoán & Cần chú ý</h2><span class="chip ${(S.board&&S.board.biosPassState==='locked')?'bad':(alerts.length>0?'acc':'')}">${S.loading ? 'Đang quét…' : (((S.board&&S.board.biosPassState==='locked')?alerts.length+1:alerts.length) + ' mục')}</span></header>
+      ${(S.board && S.board.biosPassState==='locked') ? `
+        <div class="li" style="border:1px solid var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--bg));border-radius:9px;padding:10px 12px;margin-bottom:6px">
+          <div class="t"><b style="color:var(--bad)">🔒 CẢNH BÁO: MÁY ĐANG BỊ KHÓA MẬT KHẨU BIOS!</b><small>${esc(S.board.biosPassDetail)}</small></div>
+          <button class="btn sm bad" data-act="specgo" data-arg="board">Kiểm tra</button>
+        </div>` : ''}
       ${alerts.slice(0,4).map(a => `
         <div class="li">
           <div class="t"><b>${esc(a.title)}</b><small>${esc(a.desc)}</small></div>
@@ -1073,7 +1088,12 @@ const SPEC = {
           ['Phiên bản BIOS', `<span class="mono">${esc(b.biosVer)}</span>`],
           ['Ngày phát hành BIOS', esc(b.biosDate)],
           ['Secure Boot', esc(b.secureBoot)],
-          ['Chip bảo mật TPM', esc(b.tpm)]
+          ['Chip bảo mật TPM', esc(b.tpm)],
+          ['Mật khẩu BIOS (Supervisor/Admin)', b.biosPassState==='locked'
+            ? `<span class="chip bad">🔒 ${esc(b.biosPassDetail)}</span>`
+            : (b.biosPassState==='unlocked'
+                ? `<span class="chip good">🔓 ${esc(b.biosPassDetail)}</span>`
+                : `<span class="hint">${esc(b.biosPassDetail || 'Không đọc được từ Windows (Cần vào BIOS kiểm tra)')}</span>`)]
         ])}
       </section>
       <section class="card">

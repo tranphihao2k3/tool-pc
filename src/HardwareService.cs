@@ -114,7 +114,7 @@ namespace LapDoctor
                         { "secureBoot", "—" }, { "tpm", "—" }, { "os", Environment.OSVersion.VersionString },
                         { "arch", Environment.Is64BitOperatingSystem ? "64-bit (x64)" : "32-bit (x86)" },
                         { "installDate", "—" }, { "uptime", uptimeStr }, { "activation", "—" },
-                        { "oemKey", "—" }, { "defender", "—" }, { "problemDevices", new List<Dictionary<string, object>>() }
+                        { "oemKey", "—" }, { "defender", "—" }, { "biosPassState", "unknown" }, { "biosPassDetail", "Đang kiểm tra…" }, { "problemDevices", new List<Dictionary<string, object>>() }
                     }},
                     { "battery", new Dictionary<string, object> {
                         { "hasBattery", false }, { "status", "Đang đọc…" }, { "chargePct", 0.0 }, { "healthPct", 100.0 },
@@ -918,6 +918,8 @@ namespace LapDoctor
                     string winActivation = CheckActivationQuick();
                     string oemKey = ReadOemProductKey();
                     var problemDevs = ReadProblematicDevices();
+                    string biosPassState, biosPassDetail;
+                    DetectBiosPassword(out biosPassState, out biosPassDetail);
 
                     var boardDict = new Dictionary<string, object>
                     {
@@ -932,6 +934,8 @@ namespace LapDoctor
                         { "bootMode", CheckIsUefi() ? "UEFI" : "Legacy BIOS" },
                         { "secureBoot", secureBoot ? "Đang bật" : "Đang tắt" },
                         { "tpm", tpmInfo },
+                        { "biosPassState", biosPassState },
+                        { "biosPassDetail", biosPassDetail },
                         { "os", osFull },
                         { "arch", Environment.Is64BitOperatingSystem ? "64-bit (x64)" : "32-bit (x86)" },
                         { "installDate", osInstallDate },
@@ -2410,6 +2414,126 @@ namespace LapDoctor
             }
             catch { }
             return false;
+        }
+
+        private static void DetectBiosPassword(out string state, out string detail)
+        {
+            state = "unknown";
+            detail = "Không đọc được từ Windows (Cần vào BIOS kiểm tra)";
+
+            // 1. Lenovo ThinkPad / ThinkBook / Business WMI (root\wmi -> Lenovo_BiosPasswordSettings)
+            try
+            {
+                using (var s = new ManagementObjectSearcher(@"root\wmi", "SELECT PasswordState FROM Lenovo_BiosPasswordSettings"))
+                {
+                    foreach (ManagementObject mo in s.Get())
+                    {
+                        using (mo)
+                        {
+                            if (mo["PasswordState"] != null)
+                            {
+                                int ps = Convert.ToInt32(mo["PasswordState"]);
+                                if (ps > 0)
+                                {
+                                    var flags = new List<string>();
+                                    if ((ps & 1) != 0) flags.Add("Power-On");
+                                    if ((ps & 2) != 0) flags.Add("HDD/SSD");
+                                    if ((ps & 4) != 0) flags.Add("Supervisor/Admin");
+                                    if (flags.Count == 0) flags.Add("Code " + ps);
+                                    state = "locked";
+                                    detail = "CÓ KHÓA MẬT KHẨU BIOS (" + string.Join(" + ", flags) + ") · Lenovo WMI";
+                                }
+                                else
+                                {
+                                    state = "unlocked";
+                                    detail = "Không khóa mật khẩu BIOS (Lenovo WMI)";
+                                }
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            // 2. HP EliteBook / ProBook / ZBook WMI (root\HP\InstrumentedBIOS -> HP_BIOSSetting)
+            try
+            {
+                bool foundHpBios = false;
+                var lockedNames = new List<string>();
+                using (var s = new ManagementObjectSearcher(@"root\HP\InstrumentedBIOS", "SELECT Name, Value, IsSet FROM HP_BIOSSetting"))
+                {
+                    foreach (ManagementObject mo in s.Get())
+                    {
+                        using (mo)
+                        {
+                            string n = Convert.ToString(mo["Name"] ?? "");
+                            if (n.IndexOf("Setup Password", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                n.IndexOf("Administrator Password", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                n.IndexOf("BIOS Power-On", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                foundHpBios = true;
+                                bool isSet = false;
+                                try { if (mo["IsSet"] != null) isSet = Convert.ToBoolean(mo["IsSet"]); } catch { }
+                                string val = Convert.ToString(mo["Value"] ?? "");
+                                if (isSet || val.Equals("Enable", StringComparison.OrdinalIgnoreCase) || val.Equals("Enabled", StringComparison.OrdinalIgnoreCase))
+                                    lockedNames.Add(n);
+                            }
+                        }
+                    }
+                }
+                if (foundHpBios)
+                {
+                    if (lockedNames.Count > 0)
+                    {
+                        state = "locked";
+                        detail = "CÓ KHÓA MẬT KHẨU BIOS (" + string.Join(", ", lockedNames) + ") · HP WMI";
+                    }
+                    else
+                    {
+                        state = "unlocked";
+                        detail = "Không khóa mật khẩu BIOS (HP WMI)";
+                    }
+                    return;
+                }
+            }
+            catch { }
+
+            // 3. Dell Latitude / Precision / XPS with Dell Command Monitor (root\dcim\sysman -> DCIM_BIOSPassword)
+            try
+            {
+                bool foundDell = false;
+                var lockedNames = new List<string>();
+                using (var s = new ManagementObjectSearcher(@"root\dcim\sysman", "SELECT AttributeName, IsSet FROM DCIM_BIOSPassword"))
+                {
+                    foreach (ManagementObject mo in s.Get())
+                    {
+                        using (mo)
+                        {
+                            foundDell = true;
+                            string n = Convert.ToString(mo["AttributeName"] ?? "BIOS");
+                            int isSet = 0;
+                            try { if (mo["IsSet"] != null) isSet = Convert.ToInt32(mo["IsSet"]); } catch { }
+                            if (isSet == 1) lockedNames.Add(n);
+                        }
+                    }
+                }
+                if (foundDell)
+                {
+                    if (lockedNames.Count > 0)
+                    {
+                        state = "locked";
+                        detail = "CÓ KHÓA MẬT KHẨU BIOS (" + string.Join(", ", lockedNames) + ") · Dell WMI";
+                    }
+                    else
+                    {
+                        state = "unlocked";
+                        detail = "Không khóa mật khẩu BIOS (Dell WMI)";
+                    }
+                    return;
+                }
+            }
+            catch { }
         }
 
         private static string CheckTpm()
