@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $src  = Join-Path $root "src"
 $pkg  = Join-Path $src  "packages"
@@ -40,7 +40,7 @@ $wvLoad64 = "$pkg\microsoft.web.webview2.1.0.4370.26\build\native\x64\WebView2Lo
 $wvLoad86 = "$pkg\microsoft.web.webview2.1.0.4370.26\build\native\x86\WebView2Loader.dll"
 $netStd   = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\netstandard.dll"
 
-$outExe = Join-Path $root "TOOL CỦA HÀO.exe"
+$outExe = Join-Path $root "LapTool.exe"
 
 $cscArgs = @(
     "/nologo",

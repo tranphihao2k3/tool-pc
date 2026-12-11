@@ -14,10 +14,10 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyTitle("TOOL CỦA HÀO — Bộ Công Cụ Kiểm Tra & Tối Ưu Laptop / PC")]
+[assembly: AssemblyTitle("LapTool — Bộ Công Cụ Kiểm Tra & Tối Ưu Laptop / PC")]
 [assembly: AssemblyDescription("Cong cu kiem tra thong so, test phan cung, stress test & toi uu Laptop/PC Portable")]
-[assembly: AssemblyCompany("TOOL CỦA HÀO")]
-[assembly: AssemblyProduct("TOOL CỦA HÀO")]
+[assembly: AssemblyCompany("LapTool")]
+[assembly: AssemblyProduct("LapTool")]
 [assembly: AssemblyVersion("1.0.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
 
@@ -292,7 +292,7 @@ namespace LapDoctor
         {
             _url = url;
             _hw = hw;
-            Text = "TOOL CỦA HÀO — Bộ Công Cụ Kiểm Tra, Test Chức Năng & Tối Ưu Laptop / PC" + (isAdmin ? " (Administrator)" : " (Chế độ thường)");
+            Text = "LapTool — Bộ Công Cụ Kiểm Tra, Test Chức Năng & Tối Ưu Laptop / PC" + (isAdmin ? " (Administrator)" : " (Chế độ thường)");
             StartPosition = FormStartPosition.CenterScreen;
 
             var screen = Screen.PrimaryScreen.WorkingArea;
@@ -463,7 +463,7 @@ namespace LapDoctor
             _miniBar = new TaskbarMonitorForm(_hw, RestoreFromTray);
 
             var menu = new ContextMenuStrip();
-            var mShow = new ToolStripMenuItem("Mở cửa sổ TOOL CỦA HÀO");
+            var mShow = new ToolStripMenuItem("Mở cửa sổ LapTool");
             mShow.Font = new Font(mShow.Font, FontStyle.Bold);
             mShow.Click += (s, e) => RestoreFromTray();
 
@@ -474,7 +474,7 @@ namespace LapDoctor
                 else _miniBar.ShowDocked();
             };
 
-            var mExit = new ToolStripMenuItem("Thoát hẳn TOOL CỦA HÀO");
+            var mExit = new ToolStripMenuItem("Thoát hẳn LapTool");
             mExit.Click += (s, e) =>
             {
                 _forceExit = true;
@@ -491,7 +491,7 @@ namespace LapDoctor
             _trayIcon = new NotifyIcon
             {
                 Icon = Icon,
-                Text = "TOOL CỦA HÀO — Đang chạy nền",
+                Text = "LapTool — Đang chạy nền",
                 ContextMenuStrip = menu,
                 Visible = true
             };
@@ -511,7 +511,7 @@ namespace LapDoctor
                     double ramT = lv.ContainsKey("ramTotal") ? Convert.ToDouble(lv["ramTotal"]) : 0;
                     double gpuT = lv.ContainsKey("gpuTemp") ? Convert.ToDouble(lv["gpuTemp"]) : 0;
                     double batW = lv.ContainsKey("batW") ? Convert.ToDouble(lv["batW"]) : 0;
-                    string tip = string.Format("TOOL CỦA HÀO\nCPU: {0:0}% | RAM: {1:0.0}/{2:0}GB\nGPU: {3:0}°C | Nguồn: {4:0}W", cpuL, ramU, ramT, gpuT, batW);
+                    string tip = string.Format("LapTool\nCPU: {0:0}% | RAM: {1:0.0}/{2:0}GB\nGPU: {3:0}°C | Nguồn: {4:0}W", cpuL, ramU, ramT, gpuT, batW);
                     if (tip.Length > 63) tip = tip.Substring(0, 63);
                     _trayIcon.Text = tip;
                 }
@@ -526,7 +526,7 @@ namespace LapDoctor
             if (_miniBar != null && !_miniBar.Visible)
                 _miniBar.ShowDocked();
             if (_trayIcon != null)
-                _trayIcon.ShowBalloonTip(1800, "TOOL CỦA HÀO đang chạy ngầm", "Thanh thông số realtime đã bật ngay trên Taskbar. Bấm đúp để mở lại cửa sổ chính.", ToolTipIcon.Info);
+                _trayIcon.ShowBalloonTip(1800, "LapTool đang chạy ngầm", "Thanh thông số realtime đã bật ngay trên Taskbar. Bấm đúp để mở lại cửa sổ chính.", ToolTipIcon.Info);
         }
 
         private void RestoreFromTray()
@@ -542,7 +542,7 @@ namespace LapDoctor
             int result = 0;
             using (var dlg = new Form())
             {
-                dlg.Text = "Đóng TOOL CỦA HÀO";
+                dlg.Text = "Đóng LapTool";
                 dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
                 dlg.MaximizeBox = false;
                 dlg.MinimizeBox = false;
@@ -669,7 +669,7 @@ namespace LapDoctor
 
                 var lbl = new Label
                 {
-                    Text = "TOOL CỦA HÀO đang chạy ở chế độ Trình duyệt App độc lập\n(Máy chưa cài WebView2 Runtime — tự động mở trình duyệt có sẵn).\n\nĐịa chỉ cục bộ: " + _url + "\nĐóng cửa sổ này khi bạn đã kiểm tra máy xong.",
+                    Text = "LapTool đang chạy ở chế độ Trình duyệt App độc lập\n(Máy chưa cài WebView2 Runtime — tự động mở trình duyệt có sẵn).\n\nĐịa chỉ cục bộ: " + _url + "\nĐóng cửa sổ này khi bạn đã kiểm tra máy xong.",
                     Dock = DockStyle.Top,
                     Height = 115,
                     Padding = new Padding(16, 16, 16, 4),
@@ -677,7 +677,7 @@ namespace LapDoctor
                 };
                 var btnOpen = new Button
                 {
-                    Text = "Mở lại giao diện TOOL CỦA HÀO",
+                    Text = "Mở lại giao diện LapTool",
                     Location = new Point(16, 125),
                     Size = new Size(210, 36),
                     BackColor = Color.FromArgb(77, 163, 255),
@@ -748,7 +748,7 @@ namespace LapDoctor
         {
             _url = url;
             _serial = serial ?? "";
-            Text = "Tra cứu bảo hành — " + (title ?? "TOOL CỦA HÀO");
+            Text = "Tra cứu bảo hành — " + (title ?? "LapTool");
             StartPosition = FormStartPosition.CenterParent;
             Size = new Size(1120, 760);
             MinimumSize = new Size(640, 480);
@@ -971,7 +971,7 @@ namespace LapDoctor
 
             // Right-click menu
             var ctx = new ContextMenuStrip();
-            var mOpen = new ToolStripMenuItem("Mở cửa sổ TOOL CỦA HÀO");
+            var mOpen = new ToolStripMenuItem("Mở cửa sổ LapTool");
             mOpen.Click += (s, e) => { if (_restoreAction != null) _restoreAction(); };
             var mReset = new ToolStripMenuItem("Đặt lại vị trí góc trên phải");
             mReset.Click += (s, e) => { _userMoved = false; DockTopRight(); };

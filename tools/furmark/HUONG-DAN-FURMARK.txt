@@ -1,6 +1,6 @@
-﻿HƯỚNG DẪN CHÉP FURMARK PORTABLE CHO USB LAPDOCTOR:
-1. Tải bản FurMark 1.x hoặc FurMark 2.x (bản ZIP Portable từ geeks3d.com/furmark).
-2. Giải nén và chép toàn bộ tệp của FurMark (sao cho có file furmark.exe) vào đúng thư mục này:
+﻿HÆ¯á»šNG DáºªN CHÃ‰P FURMARK PORTABLE CHO USB LAPDOCTOR:
+1. Táº£i báº£n FurMark 1.x hoáº·c FurMark 2.x (báº£n ZIP Portable tá»« geeks3d.com/furmark).
+2. Giáº£i nÃ©n vÃ  chÃ©p toÃ n bá»™ tá»‡p cá»§a FurMark (sao cho cÃ³ file furmark.exe) vÃ o Ä‘Ãºng thÆ° má»¥c nÃ y:
    tools\furmark\furmark.exe
-3. LapDoctor.exe sẽ tự động nhận diện, gọi chạy FurMark theo độ phân giải bạn chọn, vẽ đồ thị nhiệt độ GPU realtime và tự động ngắt an toàn khi quá nhiệt!
-(Nếu chưa chép furmark.exe, LapDoctor vẫn tự động chạy GPU Raymarch Shader tích hợp sẵn để tải nặng GPU và đo nhiệt độ).
+3. LapDoctor.exe sáº½ tá»± Ä‘á»™ng nháº­n diá»‡n, gá»i cháº¡y FurMark theo Ä‘á»™ phÃ¢n giáº£i báº¡n chá»n, váº½ Ä‘á»“ thá»‹ nhiá»‡t Ä‘á»™ GPU realtime vÃ  tá»± Ä‘á»™ng ngáº¯t an toÃ n khi quÃ¡ nhiá»‡t!
+(Náº¿u chÆ°a chÃ©p furmark.exe, LapDoctor váº«n tá»± Ä‘á»™ng cháº¡y GPU Raymarch Shader tÃ­ch há»£p sáºµn Ä‘á»ƒ táº£i náº·ng GPU vÃ  Ä‘o nhiá»‡t Ä‘á»™).

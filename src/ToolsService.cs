@@ -1259,7 +1259,7 @@ namespace LapDoctor
             return new Dictionary<string, object>
             {
                 { "ok", true },
-                { "message", "Đã chạy trình cài đặt PawnIO. Nếu cảm biến chưa lên ngay, hãy đóng và mở lại TOOL CỦA HÀO.exe." },
+                { "message", "Đã chạy trình cài đặt PawnIO. Nếu cảm biến chưa lên ngay, hãy đóng và mở lại LapTool.exe." },
                 { "output", outTxt }
             };
         }
@@ -1286,10 +1286,10 @@ namespace LapDoctor
                 var disps = specs["displays"] as List<Dictionary<string, object>>;
 
                 var sb = new StringBuilder(8192);
-                sb.AppendLine("<!DOCTYPE html><html lang='vi'><head><meta charset='utf-8'><title>Phiếu Kiểm Tra Cấu Hình - TOOL CỦA HÀO</title>");
+                sb.AppendLine("<!DOCTYPE html><html lang='vi'><head><meta charset='utf-8'><title>Phiếu Kiểm Tra Cấu Hình - LapTool</title>");
                 sb.AppendLine("<style>body{font-family:'Segoe UI',system-ui,sans-serif;background:#f4f6f9;color:#101822;margin:0;padding:24px} .sheet{max-width:960px;margin:0 auto;background:#fff;border-radius:12px;padding:28px;box-shadow:0 4px 20px rgba(0,0,0,.08)} h1{margin:0 0 4px;font-size:22px;color:#0d63c9} h2{font-size:15px;margin:20px 0 8px;border-bottom:2px solid #e6ecf2;padding-bottom:4px;text-transform:uppercase;letter-spacing:.04em;color:#334} table{width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:10px} th,td{text-align:left;padding:7px 9px;border-bottom:1px solid #eef2f6} th{color:#667;font-weight:600;background:#f8fafc} .good{color:#14804f;font-weight:600} .warn{color:#9a6200;font-weight:600} .bad{color:#c52b2b;font-weight:600} .meta{color:#566779;font-size:13px} @media print{body{background:#fff;padding:0}.sheet{box-shadow:none;padding:10px}.noprint{display:none}}</style></head><body><div class='sheet'>");
                 sb.AppendLine("<div style='display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:12px'><div><h1>PHIẾU KIỂM TRA PHẦN CỨNG & SỨC KHỎE MÁY TÍNH</h1>");
-                sb.AppendFormat("<div class='meta'>Thiết bị: <b>{0}</b> · HĐH: {1}</div><div class='meta'>Thời điểm xuất: {2:dd/MM/yyyy HH:mm:ss} · Công cụ: TOOL CỦA HÀO</div></div>",
+                sb.AppendFormat("<div class='meta'>Thiết bị: <b>{0}</b> · HĐH: {1}</div><div class='meta'>Thời điểm xuất: {2:dd/MM/yyyy HH:mm:ss} · Công cụ: LapTool</div></div>",
                     Html(specs["machine"]), Html(specs["os"]), DateTime.Now);
                 sb.AppendLine("<button class='noprint' onclick='window.print()' style='padding:8px 16px;border-radius:8px;border:1px solid #0d63c9;background:#0d63c9;color:#fff;cursor:pointer;font-weight:600'>In / Lưu PDF</button></div>");
 
