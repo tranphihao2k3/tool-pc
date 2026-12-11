@@ -14,6 +14,7 @@ namespace LapDoctor
     {
         private readonly HardwareService _hw;
         private readonly StressService _stress;
+        private readonly BurnInService _burnIn;
         private readonly ToolsService _tools;
         private readonly AppInstallerService _apps;
         private readonly PhoneLinkService _phone = new PhoneLinkService();
@@ -37,6 +38,7 @@ namespace LapDoctor
         {
             _hw = hw;
             _stress = stress;
+            _burnIn = new BurnInService(hw);
             _tools = tools;
             _apps = apps;
             _uiHtml = uiHtml ?? "<h1>LapDoctor UI Missing</h1>";
@@ -136,7 +138,29 @@ namespace LapDoctor
                 {
                     var live = _hw.GetLiveSnapshot();
                     live["stress"] = _stress.GetAllState();
+                    live["burnin"] = _burnIn.GetState();
                     return live;
+                }
+                if (path == "/api/burnin/state")
+                {
+                    return _burnIn.GetState();
+                }
+                if (path == "/api/burnin/start")
+                {
+                    return _burnIn.Start(JsonLite.ParseFlatObject(body));
+                }
+                if (path == "/api/burnin/stop")
+                {
+                    var args = JsonLite.ParseFlatObject(body);
+                    return _burnIn.Stop(args.ContainsKey("why") ? args["why"] : "Dừng thủ công");
+                }
+                if (path == "/api/burnin/ack-alert")
+                {
+                    return _burnIn.AcknowledgeAlert();
+                }
+                if (path == "/api/burnin/open-report")
+                {
+                    return _burnIn.OpenLastReport();
                 }
                 if (path == "/api/stress/state")
                 {
@@ -443,6 +467,8 @@ namespace LapDoctor
         public void Dispose()
         {
             _running = false;
+            try { _burnIn.Dispose(); } catch { }
+            try { _phone.Dispose(); } catch { }
             try { _listener.Stop(); } catch { }
         }
     }

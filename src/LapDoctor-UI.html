@@ -242,6 +242,37 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .stress-grid>.card{display:flex;flex-direction:column}
 .stress-foot{margin-top:auto;padding-top:10px}
 @media (max-width:980px){.stress-grid{grid-template-columns:minmax(0,1fr)}}
+@keyframes redFlash{0%,100%{background:rgba(160,12,18,.96)}50%{background:rgba(215,24,32,.98)}}
+.red-alert-ov{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;color:#fff;animation:redFlash .85s ease-in-out infinite;backdrop-filter:blur(8px)}
+.red-alert-box{max-width:680px;width:100%;background:rgba(15,4,6,.82);border:2px solid #ff9999;border-radius:18px;padding:32px;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,.65)}
+.red-alert-box h1{font-size:28px;color:#ffdede;margin:10px 0 8px}
+.red-alert-box p{font-size:15.5px;color:#fff;margin:0 0 18px;line-height:1.5}
+/* Full-Screen Burn-In Cinema Showcase */
+.bi-fs-ov{position:fixed;inset:0;z-index:9500;background:#040712;color:#f3f7ff;overflow:hidden;font-family:var(--font);user-select:none;animation:fadeIn .25s ease-out}
+.bi-fs-bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bi-fs-vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,rgba(5,10,24,.18) 0%,rgba(4,8,20,.68) 72%,rgba(2,5,14,.88) 100%);pointer-events:none}
+.bi-fs-hud{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:24px 36px 28px;gap:18px}
+.bi-fs-top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.bi-fs-brand{display:flex;align-items:center;gap:12px;background:rgba(8,14,28,.56);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px);padding:9px 16px;border-radius:99px}
+.bi-fs-dot{width:10px;height:10px;border-radius:50%;background:#3ecf8e;box-shadow:0 0 12px #3ecf8e;animation:biPulse 1.6s ease-in-out infinite;flex:none}
+@keyframes biPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.65}}
+.bi-fs-actions{display:flex;gap:8px;flex-wrap:wrap}
+.bi-fs-btn{background:rgba(10,17,34,.62);color:#eef4ff;border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(14px);padding:8px 14px;border-radius:10px;font:600 13px/1.2 var(--font);cursor:pointer;transition:all .16s}
+.bi-fs-btn:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.38)}
+.bi-fs-btn.danger{background:rgba(220,38,38,.78);border-color:rgba(255,140,140,.5)}
+.bi-fs-btn.danger:hover{background:rgba(239,68,68,.95)}
+.bi-fs-hero{text-align:center;margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.bi-fs-tag{font-size:12.5px;letter-spacing:.18em;text-transform:uppercase;color:#9cc9ff;background:rgba(77,163,255,.14);border:1px solid rgba(77,163,255,.32);padding:5px 14px;border-radius:99px;backdrop-filter:blur(10px)}
+.bi-fs-clock{font-family:var(--font-mono);font-size:clamp(54px,9.2vw,116px);font-weight:800;line-height:1;letter-spacing:.03em;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 6px 36px rgba(77,163,255,.45),0 2px 12px rgba(0,0,0,.6)}
+.bi-fs-sub{font-size:14.5px;color:rgba(225,236,255,.84);display:flex;gap:18px;flex-wrap:wrap;justify-content:center;font-family:var(--font-mono)}
+.bi-fs-prog{width:min(640px,88vw);height:8px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.15);overflow:hidden;margin-top:4px}
+.bi-fs-prog>i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#3ecf8e,#818cf8);box-shadow:0 0 18px rgba(62,207,142,.65);transition:width .5s ease}
+.bi-fs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:1280px;width:100%;margin:0 auto}
+.bi-fs-card{background:rgba(8,14,28,.56);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(16px);border-radius:14px;padding:14px 18px;display:flex;flex-direction:column;gap:5px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.bi-fs-card .k{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#9cb3d4;font-weight:600;border:0;background:none;height:auto;padding:0;font-family:var(--font)}
+.bi-fs-card .v{font-size:24px;font-weight:800;font-family:var(--font-mono);color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bi-fs-card .m{font-size:12.5px;color:rgba(210,224,248,.78);font-family:var(--font-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:920px){.bi-fs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bi-fs-hud{padding:16px}}
 @keyframes ldFlow{0%{background-position:0% 50%}100%{background-position:200% 50%}}
 @media (max-width:920px){
   .app{grid-template-columns:minmax(0,1fr)}
@@ -309,6 +340,14 @@ const SC = {
   ram:{dur:300,inten:1,limit:0,running:false,el:0,ramErrors:0,ramScannedGb:0,ramAllocMb:0,ramSpeed:0,ramPasses:0,ramPat:'—',res:null},
   gpu:{dur:300,inten:1,limit:88,preset:'1080p',path:'',detectedPath:'',webglFallback:false,running:false,el:0,res:null},
   disk:{dur:60,inten:1,limit:0,diskIdx:0,diskSpeed:0,diskPeak:0,diskReadGb:0,diskErrors:0,diskMode:'',running:false,el:0,res:null}
+};
+const BI = {
+  running:false, dur:86400, elapsed:0, remaining:86400,
+  cpuLimit:95, gpuLimit:88, preventSleep:true, checkStuckKey:true, soundAlert:true,
+  hasBattery:false, startBatHealth:100, curBatHealth:100, startBatWh:0, curBatWh:0, curBatCharge:100,
+  startDiskHealth:100, curDiskHealth:100, diskName:'', diskReadGb:0, diskErrors:0,
+  ramErrors:0, ramScannedGb:0, cpuMaxT:0, gpuMaxT:0, stuckKey:'',
+  alertActive:false, faultType:'', faultTitle:'', faultDetail:'', faultTime:'', reportPath:'', events:[]
 };
 
 /* Fallback dữ liệu mẫu chỉ dùng khi mở trực tiếp file .html ngoài exe */
@@ -1941,6 +1980,58 @@ function renderStress(){
     ? `<span class="chip ${(L.v12>=11.4&&L.v12<=12.6)?'good':'bad'}" id="stressPsuChip">+12V: ${live('v12','v')} · ${live('batW','w')}</span>`
     : `<span class="chip acc">Công suất: ${live('batW','w')}</span>`;
 
+  const biHms = s => {
+    s = Math.max(0, Math.floor(s||0));
+    const h = String(Math.floor(s/3600)).padStart(2,'0');
+    const m = String(Math.floor((s%3600)/60)).padStart(2,'0');
+    const sec = String(s%60).padStart(2,'0');
+    return `${h}:${m}:${sec}`;
+  };
+  const biPct = BI.dur > 0 ? Math.min(100, (BI.elapsed / BI.dur) * 100) : 0;
+  const biDurs = [[3600,'1 giờ'],[14400,'4 giờ'],[28800,'8 giờ'],[43200,'12 giờ'],[86400,'24 giờ (Chuẩn)']];
+
+  const burnInCard = `
+  <section class="card" id="biCard" style="margin-bottom:14px;border-color:${BI.running?'var(--accent)':(BI.faultType?'var(--bad)':'var(--line)')}">
+    <header style="margin-bottom:10px">
+      <div>
+        <h2 style="font-size:16.5px">⏱ Treo Test Máy 24H (Burn-In · Giả lập người dùng thật)</h2>
+        <div class="hint">Chống ngủ màn hình · Tải hỗn hợp CPU/RAM/SSD (0 ghi)/GPU nhẹ · Giám sát chai Pin, SMART ổ cứng &amp; Kẹt phím · Báo đỏ + Còi riêng khi lỗi.</div>
+      </div>
+      <div class="row" style="gap:6px">
+        ${BI.reportPath ? `<button class="btn sm good" data-act="biOpenRep">📄 Mở Báo Cáo</button>` : ''}
+        <span class="chip ${BI.running?'warn':(BI.faultType?'bad':'good')}" id="biStatusChip">${BI.running?'● Đang treo test':(BI.faultType?'✖ Có lỗi':'Sẵn sàng')}</span>
+      </div>
+    </header>
+    <div class="ctl" style="margin-bottom:10px">
+      <div class="fld"><label>Thời lượng treo</label>
+        <select data-chg="biDur" ${BI.running?'disabled':''}>${biDurs.map(([v,n])=>`<option value="${v}" ${v==BI.dur?'selected':''}>${n}</option>`).join('')}</select>
+      </div>
+      <div class="fld"><label>Ngắt CPU (°C)</label><input type="number" min="65" max="105" value="${BI.cpuLimit}" data-chg="biCpuLim" ${BI.running?'disabled':''} style="width:74px"></div>
+      <div class="fld"><label>Ngắt GPU (°C)</label><input type="number" min="60" max="100" value="${BI.gpuLimit}" data-chg="biGpuLim" ${BI.running?'disabled':''} style="width:74px"></div>
+      <label class="row" style="font-size:12.5px;color:var(--muted);cursor:pointer"><input type="checkbox" data-chg="biSleep" ${BI.preventSleep?'checked':''} ${BI.running?'disabled':''}> Chống ngủ</label>
+      <label class="row" style="font-size:12.5px;color:var(--muted);cursor:pointer"><input type="checkbox" data-chg="biKey" ${BI.checkStuckKey?'checked':''} ${BI.running?'disabled':''}> Check kẹt phím</label>
+      <label class="row" style="font-size:12.5px;color:var(--muted);cursor:pointer"><input type="checkbox" data-chg="biSound" ${BI.soundAlert?'checked':''} ${BI.running?'disabled':''}> Còi báo lỗi</label>
+      ${BI.running
+        ? `<button class="btn sm" data-act="biOpenFs" style="margin-left:auto">⛶ Màn hình Full-Screen</button><button class="btn bad sm" data-act="biStop">■ Dừng &amp; Xuất báo cáo</button>`
+        : `<button class="btn pri sm" data-act="biStart" style="margin-left:auto">▶ Bắt đầu Treo Test (Full-Screen)</button>`}
+    </div>
+    ${(BI.running || BI.elapsed > 0) ? `
+    <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px">
+      <div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:8px;flex-wrap:wrap">
+        <div><span class="lbl">Đếm ngược còn lại</span><div class="big num" id="biCountdown" style="font-size:26px;color:var(--accent)">${biHms(BI.remaining)}</div></div>
+        <div class="row" style="gap:16px;flex-wrap:wrap">
+          <div><span class="lbl">CPU Max</span><div class="mono" style="font-weight:700" id="biCpuMax">${BI.cpuMaxT>0?BI.cpuMaxT.toFixed(0)+'°C':'—'}</div></div>
+          <div><span class="lbl">GPU Max</span><div class="mono" style="font-weight:700" id="biGpuMax">${BI.gpuMaxT>0?BI.gpuMaxT.toFixed(0)+'°C':'—'}</div></div>
+          <div><span class="lbl">SSD SMART / Lỗi</span><div class="mono" style="font-weight:700" id="biDisk">${BI.startDiskHealth}% → ${BI.curDiskHealth}% (${BI.diskErrors} lỗi)</div></div>
+          <div><span class="lbl">RAM Lỗi</span><div class="mono" style="font-weight:700;color:var(--${BI.ramErrors>0?'bad':'good'})" id="biRam">${BI.ramErrors}</div></div>
+          <div><span class="lbl">Pin (Đầu → Nay)</span><div class="mono" style="font-weight:700" id="biBat">${BI.hasBattery?(BI.startBatHealth+'% → '+BI.curBatHealth+'% ('+BI.curBatCharge+'%)'):'Máy bàn AC'}</div></div>
+          <div><span class="lbl">Kẹt phím</span><div class="mono" style="font-weight:700;color:var(--${BI.stuckKey?'bad':'good'})" id="biKeySt">${BI.stuckKey?esc(BI.stuckKey):'0 phím kẹt'}</div></div>
+        </div>
+      </div>
+      <div class="bar"><i id="biProgBar" style="width:${biPct.toFixed(2)}%"></i></div>
+    </div>` : ''}
+  </section>`;
+
   const disks = (S && S.disks && S.disks.length) ? S.disks : [{driveNum:0, name:'Ổ cứng mặc định (#0)', cap:''}];
   const validNums = disks.map((d, i) => (d.driveNum !== undefined) ? Number(d.driveNum) : i);
   if(!SC.disk.running && !validNums.includes(Number(SC.disk.diskIdx))) SC.disk.diskIdx = validNums[0];
@@ -1956,6 +2047,7 @@ function renderStress(){
     <span class="hint">🛡 Tự động ngắt khi chạm ngưỡng nhiệt an toàn · Nên cắm sạc khi chạy Stress Test.</span>
     <div class="row" style="gap:6px">${psuRailBadge}${fmStatus}</div>
   </div>
+  ${burnInCard}
   <div class="stress-grid">
     ${stressCard('cpu', 'CPU Stress', `${S?S.cpu.threads:16} luồng · Kiểm tra nhiệt & sụt xung`)}
     ${stressCard('gpu', 'GPU Stress', 'FurMark tự động hoặc Shader tích hợp',
@@ -1992,6 +2084,436 @@ function updateStressLiveDom(){
       if(er) er.textContent = s.diskErrors || 0;
     }
   }
+  updateBurnInDom();
+}
+
+let _biAlarmTimer = null;
+let _biAudioCtx = null;
+
+function playToneBeep(freq, durMs, type='sawtooth', vol=0.22){
+  try{
+    if(!_biAudioCtx) _biAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(_biAudioCtx.state === 'suspended') _biAudioCtx.resume();
+    const osc = _biAudioCtx.createOscillator();
+    const gain = _biAudioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, _biAudioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, _biAudioCtx.currentTime + durMs/1000);
+    osc.connect(gain); gain.connect(_biAudioCtx.destination);
+    osc.start(); osc.stop(_biAudioCtx.currentTime + durMs/1000);
+  }catch(e){}
+}
+
+function startBurnInAlarm(faultType){
+  stopBurnInAlarm();
+  if(!BI.soundAlert) return;
+  let step = 0;
+  const tick = () => {
+    if(faultType === 'temp'){
+      // Siren alternating high-low
+      playToneBeep(step % 2 === 0 ? 1180 : 640, 380, 'sawtooth', 0.24);
+    } else if(faultType === 'disk'){
+      // Heavy low 3-beep
+      if(step % 4 < 3) playToneBeep(310, 240, 'square', 0.25);
+    } else if(faultType === 'ram'){
+      // Sharp high double-beep
+      if(step % 3 < 2) playToneBeep(1480, 180, 'square', 0.22);
+    } else if(faultType === 'key'){
+      // Rapid staccato ticks
+      playToneBeep(960, 110, 'triangle', 0.25);
+    } else {
+      // Battery / general slow pulse
+      if(step % 2 === 0) playToneBeep(520, 340, 'sine', 0.25);
+    }
+    step++;
+  };
+  tick();
+  _biAlarmTimer = setInterval(tick, faultType === 'key' ? 240 : 420);
+}
+
+function stopBurnInAlarm(){
+  if(_biAlarmTimer){ clearInterval(_biAlarmTimer); _biAlarmTimer = null; }
+}
+
+function showBurnInRedAlert(){
+  if($('#biRedAlert')) return;
+  const icons = { temp:'🔥', disk:'💾', ram:'🧠', key:'⌨️', battery:'🔋' };
+  const ic = icons[BI.faultType] || '⚠️';
+  const ov = document.createElement('div');
+  ov.id = 'biRedAlert';
+  ov.className = 'red-alert-ov';
+  ov.innerHTML = `<div class="red-alert-box">
+    <div style="font-size:56px;line-height:1">${ic}</div>
+    <h1>${esc(BI.faultTitle || 'PHÁT HIỆN LỖI PHẦN CỨNG')}</h1>
+    <p>${esc(BI.faultDetail || 'Hệ thống đã tự động ngắt tải an toàn.')}</p>
+    <div class="mono" style="font-size:13px;opacity:.85;margin-bottom:22px">Thời điểm phát hiện: ${esc(BI.faultTime || '—')} · Báo cáo đã tự động lưu!</div>
+    <div class="row" style="justify-content:center;gap:12px">
+      <button class="btn good" id="biAckRep">🔇 Tắt còi &amp; Mở Báo Cáo</button>
+      <button class="btn" id="biAckClose" style="background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.4)">Đóng cảnh báo</button>
+    </div>
+  </div>`;
+  document.body.appendChild(ov);
+  startBurnInAlarm(BI.faultType);
+
+  const dismiss = async openRep => {
+    stopBurnInAlarm();
+    ov.remove();
+    BI.alertActive = false;
+    closeBurnInFullscreen();
+    if(API.isReal){
+      await API.post('/api/burnin/ack-alert');
+      if(openRep) await API.post('/api/burnin/open-report');
+    }
+  };
+  $('#biAckRep', ov).onclick = () => dismiss(true);
+  $('#biAckClose', ov).onclick = () => dismiss(false);
+}
+
+function updateBurnInDom(){
+  const s = Math.max(0, Math.floor(BI.remaining||0));
+  const hms = `${String(Math.floor(s/3600)).padStart(2,'0')}:${String(Math.floor((s%3600)/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+  const pct = Math.min(100, (BI.elapsed / Math.max(1, BI.dur)) * 100);
+  const cd = $('#biCountdown'); if(cd) cd.textContent = hms;
+  const pb = $('#biProgBar'); if(pb) pb.style.width = pct.toFixed(2) + '%';
+  const cm = $('#biCpuMax'); if(cm && BI.cpuMaxT > 0) cm.textContent = BI.cpuMaxT.toFixed(0) + '°C';
+  const gm = $('#biGpuMax'); if(gm && BI.gpuMaxT > 0) gm.textContent = BI.gpuMaxT.toFixed(0) + '°C';
+  const dk = $('#biDisk'); if(dk) dk.textContent = `${BI.startDiskHealth}% → ${BI.curDiskHealth}% (${BI.diskErrors} lỗi)`;
+  const rm = $('#biRam'); if(rm) rm.textContent = BI.ramErrors || 0;
+  const bt = $('#biBat'); if(bt) bt.textContent = BI.hasBattery ? `${BI.startBatHealth}% → ${BI.curBatHealth}% (${BI.curBatCharge}%)` : 'Máy bàn AC';
+  const ks = $('#biKeySt'); if(ks) ks.textContent = BI.stuckKey || '0 phím kẹt';
+  updateBurnInFsDom(hms, pct);
+}
+
+/* Full-Screen Burn-In Cinema Showcase (Animated Video-Like 3D Background + Live Telemetry HUD) */
+const BI_SCENES = [
+  { id: 0, name: 'Aurora 3D' },
+  { id: 1, name: 'Cyber Wave' },
+  { id: 2, name: 'Fluid Plasma' },
+  { id: 3, name: 'Tinh vân tối' }
+];
+let biFsScene = 0;
+let biFsStopBg = null;
+let biFsFps = 60;
+
+function startBurnInFsCanvas(cv){
+  if(biFsStopBg){ biFsStopBg(); biFsStopBg = null; }
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const resize = () => {
+    // Keep internal resolution balanced (~720p-900p) for smooth 60fps & realistic 25-45% GPU load
+    const scale = Math.min(1, 1280 / Math.max(1, window.innerWidth));
+    cv.width = Math.max(320, Math.floor(window.innerWidth * scale * dpr * 0.75));
+    cv.height = Math.max(180, Math.floor(window.innerHeight * scale * dpr * 0.75));
+  };
+  resize();
+  window.addEventListener('resize', resize);
+
+  const gl = cv.getContext('webgl2') || cv.getContext('webgl');
+  let alive = true, raf = 0, t0 = performance.now(), fc = 0, fpsT = t0;
+
+  if(gl){
+    const vs = gl.createShader(gl.VERTEX_SHADER);
+    gl.shaderSource(vs, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'); gl.compileShader(vs);
+    const fs = gl.createShader(gl.FRAGMENT_SHADER);
+    gl.shaderSource(fs, `precision highp float;
+      uniform float t; uniform vec2 r; uniform float m;
+      float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float noise(vec2 p){
+        vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+      }
+      float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p*=2.05;a*=.5;}return v;}
+      void main(){
+        vec2 uv=gl_FragCoord.xy/r;
+        vec2 p=(gl_FragCoord.xy-.5*r)/r.y;
+        vec3 col=vec3(.015,.025,.06);
+        if(m<.5){
+          // 0: Aurora 3D silk ribbons
+          float wave=0.;
+          for(float i=1.;i<=5.;i++){
+            float y=p.y + .28*sin(p.x*1.7*i + t*(.35+.08*i) + fbm(vec2(p.x*1.5+t*.12, i))*1.4);
+            float band=exp(-abs(y)*6.5) * (.55 + .45*sin(p.x*2. + t*.6 + i));
+            vec3 c=mix(vec3(.08,.75,.68), vec3(.32,.42,.98), i/5.);
+            c=mix(c, vec3(.65,.22,.92), .5+.5*sin(t*.25+i*1.3));
+            col += c * band * .55;
+            wave += band;
+          }
+          float stars=pow(hash(floor(gl_FragCoord.xy*.5)), 24.) * (.5+.5*sin(t*2.+uv.x*40.));
+          col += vec3(.75,.88,1.) * stars * max(0., 1.-wave);
+        } else if(m<1.5){
+          // 1: Cyber Wave 3D neon horizon grid
+          if(p.y < .02){
+            float z = .35 / max(.015, -p.y + .02);
+            vec2 g = vec2(p.x * z, z - t * 1.6);
+            vec2 gf = abs(fract(g - .5) - .5);
+            float line = 1. - smoothstep(.02, .07, min(gf.x, gf.y));
+            float fade = exp(-z * .14);
+            col = mix(vec3(.02,.03,.09), vec3(.12,.78,1.), line * fade * .9);
+            col += vec3(.58,.18,.95) * fade * .18;
+          } else {
+            float sun = smoothstep(.26, .24, length(p - vec2(0., .16)));
+            vec3 sunCol = mix(vec3(1.,.22,.52), vec3(1.,.78,.28), clamp((p.y-.02)/.32,0.,1.));
+            float stripes = step(.18, fract(p.y * 24. - t * .4));
+            col = mix(vec3(.03,.02,.10), vec3(.14,.05,.24), clamp(1.-p.y*2.,0.,1.));
+            col += sunCol * sun * mix(.4, 1., stripes);
+            col += vec3(.2,.7,1.) * exp(-abs(p.y-.02)*22.) * .65;
+          }
+        } else if(m<2.5){
+          // 2: Fluid Plasma HDR
+          vec2 q = p * 2.1;
+          for(int i=1;i<6;i++){
+            float fi = float(i);
+            q.x += .45/fi * sin(fi*q.y + t*.55 + .3*fi);
+            q.y += .45/fi * cos(fi*q.x + t*.45 + .5*fi);
+          }
+          col = .5 + .45 * cos(t*.25 + q.xyx + vec3(.0, 1.8, 3.6));
+          col = mix(vec3(.02,.04,.1), col, .68);
+        } else {
+          // 3: Deep Cosmic Starfield (Eco)
+          float n = fbm(p*2.2 + vec2(t*.04, -t*.03));
+          col = vec3(.01,.015,.035) + vec3(.05,.11,.22) * pow(n, 2.2);
+          float st = pow(hash(floor(gl_FragCoord.xy*.45 + vec2(floor(t*4.),0.))), 28.);
+          col += vec3(.85,.92,1.) * st * .8;
+        }
+        gl_FragColor = vec4(col, 1.);
+      }`); gl.compileShader(fs);
+    const pr = gl.createProgram(); gl.attachShader(pr,vs); gl.attachShader(pr,fs); gl.linkProgram(pr); gl.useProgram(pr);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+    const uT = gl.getUniformLocation(pr,'t'), uR = gl.getUniformLocation(pr,'r'), uM = gl.getUniformLocation(pr,'m');
+    const loop = (now) => {
+      if(!alive) return;
+      gl.viewport(0, 0, cv.width, cv.height);
+      gl.uniform1f(uT, (now - t0) / 1000);
+      gl.uniform2f(uR, cv.width, cv.height);
+      gl.uniform1f(uM, biFsScene);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      fc++;
+      if(now - fpsT >= 1000){ biFsFps = Math.round(fc * 1000 / (now - fpsT)); fc = 0; fpsT = now; }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    biFsStopBg = () => {
+      alive = false; cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      try{ const ext = gl.getExtension('WEBGL_lose_context'); if(ext) ext.loseContext(); }catch(e){}
+    };
+  } else {
+    // 2D Canvas smooth aurora fallback for very old GPUs without WebGL
+    const ctx = cv.getContext('2d');
+    const loop = (now) => {
+      if(!alive || !ctx) return;
+      const t = (now - t0) / 1000, w = cv.width, h = cv.height;
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, `hsl(${(210 + Math.sin(t*.3)*25)|0},65%,10%)`);
+      g.addColorStop(.5, `hsl(${(255 + Math.cos(t*.25)*30)|0},60%,14%)`);
+      g.addColorStop(1, `hsl(${(180 + Math.sin(t*.2)*25)|0},65%,9%)`);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    biFsStopBg = () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
+  }
+}
+
+function updateBurnInFsDom(hms, pct){
+  const ov = $('#biFullscreenOv'); if(!ov) return;
+  const clk = $('#biFsClock', ov); if(clk) clk.textContent = hms;
+  const elS = Math.max(0, Math.floor(BI.elapsed||0));
+  const elHms = `${String(Math.floor(elS/3600)).padStart(2,'0')}:${String(Math.floor((elS%3600)/60)).padStart(2,'0')}:${String(elS%60).padStart(2,'0')}`;
+  const durS = Math.max(1, Math.floor(BI.dur||86400));
+  const durHms = `${String(Math.floor(durS/3600)).padStart(2,'0')}:${String(Math.floor((durS%3600)/60)).padStart(2,'0')}:${String(durS%60).padStart(2,'0')}`;
+  const sub = $('#biFsSub', ov); if(sub) sub.innerHTML = `<span>Đã chạy: <b>${elHms}</b></span><span>Mục tiêu: <b>${durHms}</b></span><span>Tiến độ: <b>${pct.toFixed(1)}%</b></span>`;
+  const pg = $('#biFsProg', ov); if(pg) pg.style.width = pct.toFixed(2) + '%';
+
+  const tag = $('#biFsTag', ov), dot = $('#biFsDot', ov), stTxt = $('#biFsStateTxt', ov);
+  if(BI.running){
+    if(tag) tag.textContent = 'CHẾ ĐỘ TREO TEST 24H · TẢI HỖN HỢP CPU · VGA · RAM · SSD';
+    if(dot) { dot.style.background = '#3ecf8e'; dot.style.boxShadow = '0 0 12px #3ecf8e'; }
+    if(stTxt) stTxt.textContent = 'ĐANG CHẠY AN TOÀN';
+  } else if(!BI.faultType && BI.elapsed > 0){
+    if(tag) tag.textContent = '✅ HOÀN TẤT TREO TEST — MÁY HOẠT ĐỘNG ỔN ĐỊNH';
+    if(dot) { dot.style.background = '#38bdf8'; dot.style.boxShadow = '0 0 12px #38bdf8'; }
+    if(stTxt) stTxt.textContent = 'ĐÃ HOÀN TẤT';
+  }
+
+  // Live Telemetry Cards
+  const set = (id, v, m, clr) => {
+    const ve = $('#'+id+'V', ov), me = $('#'+id+'M', ov);
+    if(ve){ ve.textContent = v; if(clr) ve.style.color = clr; else ve.style.color = '#fff'; }
+    if(me) me.textContent = m;
+  };
+  const cpuT = L.cpuTemp > 0 ? Math.round(L.cpuTemp) + '°C' : '—';
+  const cpuMax = BI.cpuMaxT > 0 ? Math.round(BI.cpuMaxT) + '°C' : '—';
+  set('biFsCpu', `${Math.round(L.cpuLoad||0)}% · ${cpuT}`, `Xung ${(L.cpuClock||0).toFixed(2)} GHz · Đỉnh ${cpuMax} · ${(L.cpuPower||0).toFixed(0)}W`, (L.cpuTemp >= BI.cpuLimit - 5) ? '#f59e0b' : '#fff');
+
+  const gpuT = L.gpuTemp > 0 ? Math.round(L.gpuTemp) + '°C' : '—';
+  const gpuMax = BI.gpuMaxT > 0 ? Math.round(BI.gpuMaxT) + '°C' : '—';
+  set('biFsGpu', `${Math.round(L.gpuLoad||0)}% · ${gpuT}`, `Đỉnh ${gpuMax} · ${(L.gpuClock||0).toFixed(0)} MHz · ${biFsFps} FPS`, (L.gpuTemp >= BI.gpuLimit - 5) ? '#f59e0b' : '#fff');
+
+  const ramTot = (S && S.ram && S.ram.total) ? S.ram.total : 16;
+  set('biFsRam', `${(L.ramUsed||0).toFixed(1)} / ${ramTot} GB`, `Lỗi Bit RAM: ${BI.ramErrors||0} (Quét liên tục)`, (BI.ramErrors > 0) ? '#ff5c72' : '#3ecf8e');
+
+  const dTemp = L.diskTemp > 0 ? `${Math.round(L.diskTemp)}°C` : '—';
+  const dDrop = (BI.startDiskHealth - BI.curDiskHealth) > 0;
+  set('biFsDisk', `SMART ${BI.startDiskHealth}% → ${BI.curDiskHealth}%`, `${BI.diskName || 'Ổ cứng chính'} · ${dTemp} · ${BI.diskErrors||0} lỗi đọc`, (BI.diskErrors > 0 || dDrop) ? '#ff5c72' : '#3ecf8e');
+
+  if(BI.hasBattery){
+    const bDrop = (BI.startBatHealth - BI.curBatHealth) > 0;
+    set('biFsBat', `Pin ${BI.startBatHealth}% → ${BI.curBatHealth}%`, `Mức sạc: ${BI.curBatCharge}% · Công suất: ${(L.batW||0).toFixed(1)}W`, bDrop ? '#f59e0b' : '#3ecf8e');
+  } else {
+    set('biFsBat', 'Nguồn AC (Máy bàn)', `Chống ngủ: ${BI.preventSleep ? 'ĐANG BẬT' : 'Tắt'} · Ổn định điện áp`, '#9cc9ff');
+  }
+
+  set('biFsKey', BI.stuckKey ? `Kẹt: ${BI.stuckKey}` : '0 phím kẹt', BI.checkStuckKey ? 'Giám sát 255 phím realtime · Checkpoint 5 phút' : 'Tắt giám sát kẹt phím', BI.stuckKey ? '#ff5c72' : '#3ecf8e');
+}
+
+function openBurnInFullscreen(){
+  if($('#biFullscreenOv')) return;
+  // Stop hidden background GPU canvas because fullscreen canvas drives realistic GPU load directly
+  ensureBurnInGpuRunning(false);
+  const ov = document.createElement('div');
+  ov.id = 'biFullscreenOv';
+  ov.className = 'bi-fs-ov';
+  const mach = (S && S.machine) ? S.machine : 'LapTool Hardware Burn-In';
+  ov.innerHTML = `
+    <canvas class="bi-fs-bg" id="biFsCanvas"></canvas>
+    <div class="bi-fs-vig"></div>
+    <div class="bi-fs-hud">
+      <div class="bi-fs-top">
+        <div class="bi-fs-brand">
+          <span class="bi-fs-dot" id="biFsDot"></span>
+          <b style="letter-spacing:.04em">LAPTOOL</b>
+          <span style="opacity:.45">|</span>
+          <span id="biFsStateTxt" style="font-size:12.5px;font-weight:700;color:#3ecf8e">ĐANG CHẠY AN TOÀN</span>
+          <span style="opacity:.45">·</span>
+          <span style="font-size:12.5px;opacity:.82;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(mach)}</span>
+        </div>
+        <div class="bi-fs-actions">
+          <button class="bi-fs-btn" id="biFsSceneBtn">🎨 Nền: ${BI_SCENES[biFsScene].name}</button>
+          <button class="bi-fs-btn" id="biFsMinBtn">↙ Thu nhỏ (Chạy ngầm)</button>
+          <button class="bi-fs-btn danger" id="biFsStopBtn">■ Dừng &amp; Xuất báo cáo</button>
+        </div>
+      </div>
+      <div class="bi-fs-hero">
+        <div class="bi-fs-tag" id="biFsTag">CHẾ ĐỘ TREO TEST 24H · TẢI HỖN HỢP CPU · VGA · RAM · SSD</div>
+        <div class="bi-fs-clock" id="biFsClock">24:00:00</div>
+        <div class="bi-fs-sub" id="biFsSub"><span>Đã chạy: <b>00:00:00</b></span><span>Mục tiêu: <b>24:00:00</b></span><span>Tiến độ: <b>0.0%</b></span></div>
+        <div class="bi-fs-prog"><i id="biFsProg"></i></div>
+      </div>
+      <div class="bi-fs-grid">
+        <div class="bi-fs-card"><div class="k"><span>CPU</span><span>BỘ XỬ LÝ</span></div><div class="v" id="biFsCpuV">—</div><div class="m" id="biFsCpuM">Đang đọc cảm biến...</div></div>
+        <div class="bi-fs-card"><div class="k"><span>VGA / GPU</span><span>ĐỒ HỌA 3D</span></div><div class="v" id="biFsGpuV">—</div><div class="m" id="biFsGpuM">Đang đọc cảm biến...</div></div>
+        <div class="bi-fs-card"><div class="k"><span>RAM</span><span>KIỂM TRA LỖI BIT</span></div><div class="v" id="biFsRamV">—</div><div class="m" id="biFsRamM">Đang quét...</div></div>
+        <div class="bi-fs-card"><div class="k"><span>Ổ CỨNG (SSD/HDD)</span><span>S.M.A.R.T &amp; ĐỌC 0 GHI</span></div><div class="v" id="biFsDiskV">—</div><div class="m" id="biFsDiskM">Đang giám sát...</div></div>
+        <div class="bi-fs-card"><div class="k"><span>PIN (BATTERY)</span><span>ĐỘ CHAI &amp; MỨC SẠC</span></div><div class="v" id="biFsBatV">—</div><div class="m" id="biFsBatM">Đang theo dõi...</div></div>
+        <div class="bi-fs-card"><div class="k"><span>BÀN PHÍM &amp; HỆ THỐNG</span><span>CHỐNG KẸT PHÍM</span></div><div class="v" id="biFsKeyV">0 phím kẹt</div><div class="m" id="biFsKeyM">Giám sát 255 phím realtime</div></div>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  startBurnInFsCanvas($('#biFsCanvas', ov));
+  updateBurnInDom();
+
+  // Trigger true OS borderless Full-Screen (handled natively by MainHostForm in LapTool.exe)
+  try{
+    if(!document.fullscreenElement && document.documentElement.requestFullscreen){
+      document.documentElement.requestFullscreen().catch(()=>{});
+    }
+  }catch(e){}
+
+  $('#biFsSceneBtn', ov).onclick = () => {
+    biFsScene = (biFsScene + 1) % BI_SCENES.length;
+    $('#biFsSceneBtn', ov).textContent = '🎨 Nền: ' + BI_SCENES[biFsScene].name;
+  };
+  $('#biFsMinBtn', ov).onclick = () => {
+    closeBurnInFullscreen();
+    if(BI.running) toast('Đã thu nhỏ — Treo Test vẫn đang chạy ngầm!', 3200);
+  };
+  $('#biFsStopBtn', ov).onclick = () => ACT.biStop();
+}
+
+function closeBurnInFullscreen(){
+  if(biFsStopBg){ biFsStopBg(); biFsStopBg = null; }
+  const ov = $('#biFullscreenOv');
+  if(ov) ov.remove();
+  try{
+    if(document.fullscreenElement && document.exitFullscreen){
+      document.exitFullscreen().catch(()=>{});
+    }
+  }catch(e){}
+  // If Burn-In is still running in background, keep lightweight GPU pulse active
+  if(BI.running) ensureBurnInGpuRunning(true);
+}
+
+document.addEventListener('fullscreenchange', () => {
+  // If user pressed ESC to exit fullscreen while showcase overlay is open, minimize showcase cleanly
+  if(!document.fullscreenElement && $('#biFullscreenOv') && !BI.alertActive){
+    closeBurnInFullscreen();
+    if(BI.running) toast('Đã thoát Full-Screen — Treo Test vẫn tiếp tục chạy ngầm!', 3200);
+  }
+});
+
+let biGpuStopFn = null;
+function ensureBurnInGpuRunning(shouldRun){
+  if(!shouldRun){
+    if(biGpuStopFn){ biGpuStopFn(); biGpuStopFn = null; }
+    return;
+  }
+  if(biGpuStopFn) return;
+  try{
+    const cv = document.createElement('canvas');
+    cv.width = 480; cv.height = 270;
+    cv.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:480px;height:270px;pointer-events:none;opacity:0.01';
+    document.body.appendChild(cv);
+    const gl = cv.getContext('webgl2') || cv.getContext('webgl');
+    if(!gl){ cv.remove(); return; }
+    const vs = gl.createShader(gl.VERTEX_SHADER);
+    gl.shaderSource(vs, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'); gl.compileShader(vs);
+    const fs = gl.createShader(gl.FRAGMENT_SHADER);
+    gl.shaderSource(fs, `precision highp float;uniform float t;uniform vec2 r;void main(){
+      vec2 u=(gl_FragCoord.xy-.5*r)/r.y;vec3 c=vec3(0.);
+      for(int i=0;i<24;i++){float f=float(i)*.25+t;u=abs(u)/dot(u,u)-.65;c+=vec3(sin(f)*.5+.5,cos(f*1.3)*.5+.5,sin(f*.7)*.5+.5)*.04;}
+      gl_FragColor=vec4(c,1.);
+    }`); gl.compileShader(fs);
+    const pr = gl.createProgram(); gl.attachShader(pr,vs); gl.attachShader(pr,fs); gl.linkProgram(pr); gl.useProgram(pr);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+    const uT = gl.getUniformLocation(pr,'t'), uR = gl.getUniformLocation(pr,'r');
+    let alive = true, raf = 0, t0 = performance.now();
+    const loop = (now) => {
+      if(!alive) return;
+      // Realistic pulse: 4s active GPU work, 3s rest (simulates video/3D user workload)
+      const phase = ((now - t0) / 1000) % 7;
+      if(phase < 4.0){
+        gl.viewport(0,0,cv.width,cv.height);
+        gl.uniform1f(uT, (now - t0)/1000);
+        gl.uniform2f(uR, cv.width, cv.height);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    biGpuStopFn = () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+      try{ const ext = gl.getExtension('WEBGL_lose_context'); if(ext) ext.loseContext(); }catch(e){}
+      cv.remove();
+    };
+  }catch(e){}
+}
+
+function syncBurnInState(b){
+  if(!b) return;
+  const wasRun = BI.running;
+  const wasAlert = BI.alertActive;
+  Object.assign(BI, b);
+  // Only run hidden GPU canvas if Burn-In is running AND fullscreen cinema is minimized
+  ensureBurnInGpuRunning(BI.running && !$('#biFullscreenOv'));
+  if(BI.alertActive && !wasAlert) showBurnInRedAlert();
+  if(wasRun !== BI.running && location.hash === '#stress') renderStress();
+  updateBurnInDom();
 }
 
 /* ============ 5. TAB TIỆN ÍCH PC / LAPTOP (TOOLS) ============ */
@@ -2888,12 +3410,15 @@ async function pollBackendTick(){
     try{
       const lv = await API.get('/api/live');
       const stressObj = lv.stress;
+      const burnObj = lv.burnin;
       delete lv.stress;
+      delete lv.burnin;
       Object.assign(L, lv);
       for(const k of HIST_KEYS){
         if(L[k] !== undefined){ H[k].push(Number(L[k])||0); H[k].shift(); }
       }
       if(stressObj) syncStressState(stressObj);
+      if(burnObj) syncBurnInState(burnObj);
       updateLive();
     }catch(e){}
   } else {
@@ -2973,6 +3498,37 @@ const ACT = {
   resetTests: () => { for(const k in R) delete R[k]; renderTests(); },
   startS: k => startStress(k),
   stopS: k => stopStress(k, 'Dừng thủ công'),
+  biStart: async () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để chạy Treo Test Máy 24H!');
+    openBurnInFullscreen();
+    const r = await API.post('/api/burnin/start', {
+      dur: String(BI.dur), cpuLimit: String(BI.cpuLimit), gpuLimit: String(BI.gpuLimit),
+      preventSleep: BI.preventSleep?'1':'0', checkStuckKey: BI.checkStuckKey?'1':'0', soundAlert: BI.soundAlert?'1':'0'
+    });
+    if(!r.ok){
+      closeBurnInFullscreen();
+      return toast(r.message || 'Không thể bắt đầu Treo Test!', 4000);
+    }
+    if(r.state) syncBurnInState(r.state);
+    renderStress();
+  },
+  biOpenFs: () => {
+    openBurnInFullscreen();
+  },
+  biStop: async () => {
+    if(!API.isReal) return;
+    closeBurnInFullscreen();
+    const r = await API.post('/api/burnin/stop', {why:'Dừng thủ công bởi kỹ thuật viên'});
+    if(r.state) syncBurnInState(r.state);
+    renderStress();
+    toast('Đã dừng Treo Test & xuất file Báo Cáo HTML!', 4200);
+    if(BI.reportPath) await API.post('/api/burnin/open-report');
+  },
+  biOpenRep: async () => {
+    if(!API.isReal) return;
+    const r = await API.post('/api/burnin/open-report');
+    if(!r.ok) toast(r.message || 'Chưa có báo cáo.');
+  },
   pickFm: async () => {
     if(!API.isReal) return toast('Mở LapTool.exe để chọn file furmark.exe');
     const r = await API.get('/api/pick-furmark');
@@ -3736,6 +4292,12 @@ document.addEventListener('change', async e => {
   else if(c==='preset') SC[k].preset = t.value;
   else if(c==='path') SC[k].path = t.value;
   else if(c==='diskIdx'){ SC[k].diskIdx = +t.value; SC[k]._userPicked = true; }
+  else if(c==='biDur') BI.dur = +t.value;
+  else if(c==='biCpuLim') BI.cpuLimit = +t.value;
+  else if(c==='biGpuLim') BI.gpuLimit = +t.value;
+  else if(c==='biSleep') BI.preventSleep = t.checked;
+  else if(c==='biKey') BI.checkStuckKey = t.checked;
+  else if(c==='biSound') BI.soundAlert = t.checked;
   else if(c==='pletter'){ plan.letter = t.value; renderTools(); }
   else if(c==='pfs'){ plan.fs = t.value; renderTools(); }
   else if(c==='plabel'){ plan.label = t.value.trim() || 'Data'; renderTools(); }
