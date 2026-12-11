@@ -330,7 +330,7 @@ const DISK_BENCH = {}; // Kết quả đo tốc độ Đọc/Ghi thực tế the
 const L = {
   cpuLoad:0, cpuTemp:0, hasCpuTemp:true, cpuClock:0, cpuPower:0, estCpuPower:false,
   ramUsed:0, ramTotal:16, gpuLoad:0, gpuTemp:0, gpuHotSpot:0, gpuClock:0, gpuMemClock:0, gpuPower:0, vramUsed:0,
-  fan1:0, fan2:0, diskTemp:0, diskTemps:[], batW:0, cores:[], coreLoads:[], uptime:''
+  fan1:0, fan2:0, fans:[], fanSource:'', diskTemp:0, diskTemps:[], batW:0, cores:[], coreLoads:[], uptime:''
 };
 const HIST_KEYS = ['cpuLoad','cpuTemp','cpuClock','cpuPower','ramUsed','gpuLoad','gpuTemp','gpuClock','gpuPower','diskTemp','batW'];
 const H = {}; HIST_KEYS.forEach(k => H[k] = Array(60).fill(0));
@@ -743,7 +743,7 @@ function renderOverview(){
           <span class="chip ${healthReady?tone(score,85,65):'acc'}">${healthReady?(score>=85?'Hệ thống tốt':score>=65?'Cần lưu ý':'Cảnh báo'):'Đang quét'}</span>
         </div>
         <p class="note" style="margin:4px 0 10px">${secReady('disks') ? `Tổng hợp trực tiếp từ SMART của ${disks.length} ổ cứng${bat.hasBattery?', độ chai pin thực tế':''}, trạng thái Driver và cảm biến nhiệt độ.` : 'Đang đọc SMART ổ cứng, trạng thái Driver và cảm biến (tải song song từng mục)…'}</p>
-        <div class="row">${diskChips}${batChip}</div>
+        <div class="row">${diskChips}${batChip}<span class="chip" data-fan-badge>🌀 Quạt: đang đọc…</span></div>
       </div>
     </section>
     <section class="card">
@@ -2045,7 +2045,7 @@ function renderStress(){
   $('#view').innerHTML = `
   <div class="row" style="justify-content:space-between;margin-bottom:12px;gap:8px;flex-wrap:wrap">
     <span class="hint">🛡 Tự động ngắt khi chạm ngưỡng nhiệt an toàn · Nên cắm sạc khi chạy Stress Test.</span>
-    <div class="row" style="gap:6px">${psuRailBadge}${fmStatus}</div>
+    <div class="row" style="gap:6px"><span class="chip" data-fan-badge>🌀 Quạt: đang đọc…</span>${psuRailBadge}${fmStatus}</div>
   </div>
   ${burnInCard}
   <div class="stress-grid">
@@ -2054,8 +2054,8 @@ function renderStress(){
       `<div class="fld"><label>Độ phân giải</label><select data-chg="preset" data-k="gpu" ${SC.gpu.running?'disabled':''}>${['720p','1080p','1440p','4K'].map(x=>`<option ${x===SC.gpu.preset?'selected':''}>${x}</option>`).join('')}</select></div>`,
       `<details style="margin-top:8px"><summary class="hint" style="cursor:pointer">Tùy chỉnh đường dẫn FurMark</summary><div class="row" style="margin-top:6px;flex-wrap:nowrap"><input style="flex:1;min-width:0" placeholder="tools\\furmark\\furmark.exe (tự tìm)" value="${esc(SC.gpu.path)}" data-chg="path" data-k="gpu"><button class="btn sm" data-act="pickFm">Chọn…</button></div></details>`)}
     ${stressCard('ram', 'Test RAM (Lỗi Bit)', 'Quét 4 mẫu bit trên vùng nhớ vật lý')}
-    ${stressCard('disk', 'Test Đọc Ổ Cứng', 'Chỉ đọc (0 ghi · an toàn cho SSD) · Kiểm tra tốc độ & lỗi đọc',
-      `<div class="fld" style="flex:1;min-width:160px"><label>Ổ cứng cần test</label><select data-chg="diskIdx" data-k="disk" ${SC.disk.running?'disabled':''}>${diskOpts}</select></div>`)}
+    ${stressCard('disk', 'Test Đọc Ổ Cứng', 'Chỉ đọc (0 ghi · an toàn cho SSD) · Chuẩn CrystalDiskMark SEQ1M / RND4K',
+      `<div class="fld"><label>Chế độ đo</label><select data-chg="preset" data-k="disk" ${SC.disk.running?'disabled':''}><option value="SEQ1M" ${(SC.disk.preset||'SEQ1M')==='SEQ1M'?'selected':''}>SEQ1M (Tuần tự)</option><option value="RND4K" ${SC.disk.preset==='RND4K'?'selected':''}>RND4K (Ngẫu nhiên 4K)</option></select></div><div class="fld" style="flex:1;min-width:150px"><label>Ổ cứng cần test</label><select data-chg="diskIdx" data-k="disk" ${SC.disk.running?'disabled':''}>${diskOpts}</select></div>`)}
   </div>
   <div class="hint" style="margin-top:10px">Log nhiệt độ CPU/GPU được tự lưu tại <code class="mono">logs\\stress_*.csv</code>.</div>`;
   ensureWebGlStressRunning(SC.gpu.running && SC.gpu.webglFallback);
@@ -2346,11 +2346,13 @@ function updateBurnInFsDom(hms, pct){
   };
   const cpuT = L.cpuTemp > 0 ? Math.round(L.cpuTemp) + '°C' : '—';
   const cpuMax = BI.cpuMaxT > 0 ? Math.round(BI.cpuMaxT) + '°C' : '—';
-  set('biFsCpu', `${Math.round(L.cpuLoad||0)}% · ${cpuT}`, `Xung ${(L.cpuClock||0).toFixed(2)} GHz · Đỉnh ${cpuMax} · ${(L.cpuPower||0).toFixed(0)}W`, (L.cpuTemp >= BI.cpuLimit - 5) ? '#f59e0b' : '#fff');
+  const f1Txt = L.fan1 > 0 ? ` · Quạt ${Math.round(L.fan1)} RPM` : '';
+  set('biFsCpu', `${Math.round(L.cpuLoad||0)}% · ${cpuT}`, `Xung ${(L.cpuClock||0).toFixed(2)} GHz · Đỉnh ${cpuMax} · ${(L.cpuPower||0).toFixed(0)}W${f1Txt}`, (L.cpuTemp >= BI.cpuLimit - 5) ? '#f59e0b' : '#fff');
 
   const gpuT = L.gpuTemp > 0 ? Math.round(L.gpuTemp) + '°C' : '—';
   const gpuMax = BI.gpuMaxT > 0 ? Math.round(BI.gpuMaxT) + '°C' : '—';
-  set('biFsGpu', `${Math.round(L.gpuLoad||0)}% · ${gpuT}`, `Đỉnh ${gpuMax} · ${(L.gpuClock||0).toFixed(0)} MHz · ${biFsFps} FPS`, (L.gpuTemp >= BI.gpuLimit - 5) ? '#f59e0b' : '#fff');
+  const f2Txt = L.fan2 > 0 ? ` · Quạt ${Math.round(L.fan2)} RPM` : '';
+  set('biFsGpu', `${Math.round(L.gpuLoad||0)}% · ${gpuT}`, `Đỉnh ${gpuMax} · ${(L.gpuClock||0).toFixed(0)} MHz · ${biFsFps} FPS${f2Txt}`, (L.gpuTemp >= BI.gpuLimit - 5) ? '#f59e0b' : '#fff');
 
   const ramTot = (S && S.ram && S.ram.total) ? S.ram.total : 16;
   set('biFsRam', `${(L.ramUsed||0).toFixed(1)} / ${ramTot} GB`, `Lỗi Bit RAM: ${BI.ramErrors||0} (Quét liên tục)`, (BI.ramErrors > 0) ? '#ff5c72' : '#3ecf8e');
@@ -2525,11 +2527,46 @@ let toolQuickQuery = '';
 const normVn = s => String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
 const TOOLTABS = [
   ['quick',  '⚡ Tiện ích nhanh & Sửa lỗi'],
+  ['evlog',  '🩺 Nhật ký lỗi & Tra cứu'],
   ['office', '📄 Office & Chuyển Font'],
   ['backup', '💾 Sao lưu Data & Driver'],
   ['opt',    '🚀 Dọn rác & Tối ưu'],
   ['disk',   '💽 Ổ cứng & BitLocker']
 ];
+
+const EV = {
+  mode: 'scan', // 'scan' | 'catalog'
+  days: 30,
+  cat: 'all',
+  kind: 'all', // 'all' | 'event' | 'bsod'
+  q: '',
+  loading: false,
+  data: null,
+  catalog: null
+};
+
+async function loadEventViewer(force=false){
+  if(!API.isReal) return;
+  if(EV.loading) return;
+  if(!force && EV.data && EV.data.days === EV.days) return;
+  EV.loading = true;
+  if(location.hash === '#tools' && toolTab === 'evlog') renderTools();
+  try{
+    const r = await API.post('/api/events/scan', {days: String(EV.days)});
+    if(r && r.ok) EV.data = r;
+  }catch(e){}
+  EV.loading = false;
+  if(location.hash === '#tools' && toolTab === 'evlog') renderTools();
+}
+
+async function loadEventCatalog(){
+  if(!API.isReal || EV.catalog) return;
+  try{
+    const r = await API.get('/api/events/catalog');
+    if(r && r.ok) EV.catalog = r.items || [];
+  }catch(e){}
+  if(location.hash === '#tools' && toolTab === 'evlog') renderTools();
+}
 
 async function loadToolsAndRender(){
   if(TSTATE) renderTools();
@@ -2834,7 +2871,7 @@ function renderTools(){
         </div>
       </section>
     </div>`;
-  } else {
+  } else if(toolTab === 'disk'){
     body = `
     <section class="card" style="margin-bottom:14px">
       <header>
@@ -2892,6 +2929,136 @@ function renderTools(){
       </div>
       <p class="note" style="margin:8px 0 0">Khi bật BitLocker, ứng dụng tự động lưu <b>Khóa khôi phục 48 số</b> ra file <code class="mono">.txt</code> cạnh file chạy để tránh mất dữ liệu.</p>
     </section>`;
+  } else if(toolTab === 'evlog'){
+    if(API.isReal && !EV.data && !EV.loading) loadEventViewer(false);
+    if(API.isReal && !EV.catalog) loadEventCatalog();
+
+    const EVCATS = [
+      ['all',      'Tất cả'],
+      ['power',    '⚡ Sập nguồn'],
+      ['bsod',     '🟦 BSOD'],
+      ['thermal',  '🌡 Quá nhiệt'],
+      ['hardware', '🧠 Phần cứng (WHEA/RAM)'],
+      ['gpu',      '🎮 VGA'],
+      ['disk',     '💽 Ổ cứng'],
+      ['net',      '📶 Wi-Fi / App']
+    ];
+    const qn = normVn(EV.q.trim());
+
+    let inner = '';
+    if(EV.mode === 'scan'){
+      const d = EV.data;
+      const evs = (d && d.events) ? d.events : [];
+      const cnts = (d && d.counts) ? d.counts : {};
+      const filtered = evs.filter(x => {
+        if(EV.cat !== 'all' && x.cat !== EV.cat) return false;
+        if(!qn) return true;
+        return normVn(`${x.id} ${x.stopCode||''} ${x.provider} ${x.title} ${x.cause} ${x.fix} ${x.raw||''}`).includes(qn);
+      });
+
+      const verdictCls = !d ? 'acc' : (d.verdict==='bad' ? 'bad' : (d.verdict==='warn' ? 'warn' : 'good'));
+      const verdictLbl = !d ? 'Đang quét…' : (d.verdict==='bad' ? '⚠ Phát hiện lỗi nghiêm trọng' : (d.verdict==='warn' ? '⚠ Có cảnh báo' : '✔ Hệ thống sạch lỗi'));
+
+      inner = `
+      <section class="card" style="margin-bottom:14px">
+        <header>
+          <div>
+            <h2>Chẩn đoán Lịch sử Sập nguồn, BSOD &amp; Lỗi Phần cứng (Event Viewer)</h2>
+            <div class="note">Tự động đọc trực tiếp Windows Event Log (System + Application), lọc mã lỗi tắt đột ngột, màn hình xanh, quá nhiệt, WHEA, VGA và SSD.</div>
+          </div>
+          <span class="chip ${verdictCls}">${verdictLbl}</span>
+        </header>
+        <div class="ctl" style="margin-bottom:12px">
+          <div class="fld"><label>Khoảng thời gian</label>
+            <select data-chg="evDays">
+              ${[[7,'7 ngày gần nhất'],[30,'30 ngày gần nhất'],[90,'90 ngày gần nhất']].map(([v,n])=>`<option value="${v}" ${v===EV.days?'selected':''}>${n}</option>`).join('')}
+            </select>
+          </div>
+          <div class="fld" style="flex:1;min-width:200px"><label>Lọc nhanh theo mã lỗi / từ khóa</label>
+            <input id="evSearch" data-chg="evSearch" placeholder="VD: 41, 0x116, WHEA, quá nhiệt, SSD, VGA…" value="${esc(EV.q)}">
+          </div>
+          <button class="btn sm pri" data-act="evRescan" ${EV.loading?'disabled':''}>${EV.loading?'Đang quét…':'🔄 Quét lại'}</button>
+        </div>
+
+        ${EV.loading ? `<div class="note" style="padding:12px 0">Đang đọc &amp; phân tích Windows Event Viewer (${EV.days} ngày gần nhất)…</div>` : (d ? `
+        <div style="background:color-mix(in srgb,var(--${verdictCls==='acc'?'accent':verdictCls}) 8%,var(--bg));border:1px solid color-mix(in srgb,var(--${verdictCls==='acc'?'accent':verdictCls}) 35%,var(--line));border-radius:10px;padding:12px 14px;margin-bottom:12px">
+          <div style="font-weight:700;margin-bottom:${(d.diagNotes&&d.diagNotes.length)?'6px':'0'}">${esc(d.headline)}</div>
+          ${(d.diagNotes||[]).map(n => `<div style="font-size:13px;color:var(--muted);margin-top:4px">• ${esc(n)}</div>`).join('')}
+        </div>
+        <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">
+          ${EVCATS.map(([id,lbl]) => {
+            const c = id==='all' ? evs.length : (cnts[id]||0);
+            return `<button class="btn sm ${EV.cat===id?'pri':''}" data-act="evCat" data-arg="${id}">${lbl} (${c})</button>`;
+          }).join('')}
+        </div>
+        ${filtered.length ? filtered.map(x => `
+          <div style="border:1px solid color-mix(in srgb,var(--${x.sev==='bad'?'bad':'warn'}) 32%,var(--line));background:var(--bg);border-radius:10px;padding:12px 14px;margin-bottom:8px">
+            <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+              <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+                <span class="chip ${x.sev==='bad'?'bad':'warn'}">Event ${x.id}${x.stopCode?' · '+esc(x.stopCode):''}</span>
+                ${(x.repeat||1) > 1 ? `<span class="chip acc">×${x.repeat} lần</span>` : ''}
+                <b>${esc(x.title)}</b>
+              </div>
+              <span class="mono hint">${esc(x.time)} · ${esc(x.provider)}</span>
+            </div>
+            <div style="font-size:13px;margin-bottom:4px"><b>Nguyên nhân:</b> ${esc(x.cause)}</div>
+            <div style="font-size:13px;color:var(--good)"><b>Hướng kiểm tra / xử lý:</b> ${esc(x.fix)}</div>
+            ${x.raw ? `<details style="margin-top:6px"><summary class="hint" style="cursor:pointer">Xem chi tiết gốc Windows Event Viewer</summary><div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:4px;white-space:pre-wrap;word-break:break-word">${esc(x.raw)}</div></details>` : ''}
+          </div>`).join('')
+        : `<p class="note" style="margin:6px 0">Không có sự kiện nào khớp với bộ lọc hiện tại.</p>`}`
+        : `<p class="note" style="margin:6px 0">Mở <code class="mono">LapTool.exe</code> để quét Event Viewer thực tế trên máy.</p>`)}
+      </section>`;
+    } else {
+      const catItems = EV.catalog || [];
+      const filteredCat = catItems.filter(x => {
+        if(EV.kind !== 'all' && x.kind !== EV.kind) return false;
+        if(EV.cat !== 'all' && x.cat !== EV.cat) return false;
+        if(!qn) return true;
+        return normVn(`${x.code} ${x.title} ${x.cause} ${x.fix}`).includes(qn);
+      });
+
+      inner = `
+      <section class="card">
+        <header>
+          <div>
+            <h2>Từ điển Tra cứu Mã Lỗi Laptop / PC &amp; Màn hình xanh (BSOD)</h2>
+            <div class="note">Tra cứu offline nhanh 47 mã Event ID &amp; Stop Code BSOD thường gặp nhất kèm nguyên nhân và cách xử lý cho kỹ thuật viên.</div>
+          </div>
+          <span class="chip acc">${filteredCat.length} / ${catItems.length} mã lỗi</span>
+        </header>
+        <div class="ctl" style="margin-bottom:10px">
+          <div class="fld" style="flex:1;min-width:220px"><label>Nhập mã lỗi hoặc triệu chứng cần tra</label>
+            <input id="evSearch" data-chg="evSearch" placeholder="VD: 41, 0x116, 0x124, 0x1A, WHEA, 153, quá nhiệt, RAM, SSD, VGA…" value="${esc(EV.q)}">
+          </div>
+          <div class="row" style="gap:6px;align-self:flex-end">
+            ${[['all','Tất cả'],['event','Event Viewer ID'],['bsod','BSOD (0x...)']].map(([id,lbl])=>
+              `<button class="btn sm ${EV.kind===id?'pri':''}" data-act="evKind" data-arg="${id}">${lbl}</button>`
+            ).join('')}
+          </div>
+        </div>
+        <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">
+          ${EVCATS.map(([id,lbl])=>`<button class="btn sm ${EV.cat===id?'pri':''}" data-act="evCat" data-arg="${id}">${lbl}</button>`).join('')}
+        </div>
+        ${filteredCat.length ? `<div class="grid g2">${filteredCat.map(x => `
+          <div style="border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:5px">
+            <div class="row" style="justify-content:space-between;align-items:center;gap:6px">
+              <span class="chip ${x.sev==='bad'?'bad':'warn'} mono">${esc(x.code)}</span>
+              <span class="hint">${x.kind==='bsod'?'Màn hình xanh BSOD':'Windows Event ID'}</span>
+            </div>
+            <b style="font-size:13.5px">${esc(x.title)}</b>
+            <div style="font-size:12.5px;color:var(--muted)"><b>Nguyên nhân:</b> ${esc(x.cause)}</div>
+            <div style="font-size:12.5px;color:var(--good)"><b>Xử lý:</b> ${esc(x.fix)}</div>
+          </div>`).join('')}</div>`
+        : `<p class="note" style="margin:6px 0">Không tìm thấy mã lỗi phù hợp. Thử gõ ngắn hơn (VD: <code class="mono">41</code>, <code class="mono">0x116</code>, <code class="mono">RAM</code>, <code class="mono">SSD</code>).</p>`}
+      </section>`;
+    }
+
+    body = `
+    <div class="row" style="gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <button class="btn sm ${EV.mode==='scan'?'pri':''}" data-act="evMode" data-arg="scan">🔍 Quét Event Viewer máy này</button>
+      <button class="btn sm ${EV.mode==='catalog'?'pri':''}" data-act="evMode" data-arg="catalog">📚 Tra cứu 47+ Mã Lỗi &amp; BSOD</button>
+    </div>
+    ${inner}`;
   }
 
   $('#view').innerHTML =
@@ -3301,6 +3468,7 @@ function renderQc(){
       <div><h2>Trợ lý Kiểm định Laptop / PC cũ & Nhập máy (QC Checklist)</h2><div class="note">Tự động đối chiếu toàn bộ linh kiện trên máy để phát hiện hao mòn, thay thế linh kiện, thiếu driver hoặc sai cấu hình.</div></div>
       <div class="row">
         <button class="btn pri" data-act="report">Xuất Phiếu Báo Cáo HTML / PDF</button>
+        <button class="btn" data-act="openEvLog">🩺 Xem lịch sử sập nguồn &amp; BSOD</button>
         <button class="btn" data-act="go" data-arg="tests">Mở Test chức năng</button>
       </div>
     </header>
@@ -3363,6 +3531,25 @@ function updateLive(){
     const mn = +s.dataset.min, mx = Math.max(mn+1, +s.dataset.max), w = 200, h = 48;
     const p = d.map((v,i) => (i/(d.length-1)*w).toFixed(1)+','+(h-2-(Math.min(Math.max(v||0,mn),mx)-mn)/(mx-mn)*(h-4)).toFixed(1)).join(' ');
     s.innerHTML = `<polygon class="sa" points="0,${h} ${p} ${w},${h}"/><polyline class="sl" points="${p}"/>`;
+  });
+  $$('[data-fan-badge]').forEach(el => {
+    const fans = Array.isArray(L.fans) ? L.fans : [];
+    if(fans.length > 0){
+      const txt = fans.slice(0,2).map(f => Math.round(f.rpm||0).toLocaleString('vi-VN') + ' RPM').join(' · ');
+      el.textContent = '🌀 Quạt: ' + txt;
+      el.title = fans.map(f => `${f.name}: ${Math.round(f.rpm||0)} RPM`).join('\n') + (L.fanSource ? `\nNguồn: ${L.fanSource}` : '');
+      el.className = 'chip good';
+    } else if((L.fan1||0) > 0 || (L.fan2||0) > 0){
+      const parts = [];
+      if(L.fan1 > 0) parts.push(Math.round(L.fan1).toLocaleString('vi-VN') + ' RPM');
+      if(L.fan2 > 0) parts.push(Math.round(L.fan2).toLocaleString('vi-VN') + ' RPM');
+      el.textContent = '🌀 Quạt: ' + parts.join(' · ');
+      el.className = 'chip good';
+    } else {
+      el.textContent = '🌀 Quạt: BIOS khóa cảm biến';
+      el.title = 'BIOS/EC của máy không mở cảm biến tốc độ quạt RPM cho phần mềm ngoài (bình thường trên nhiều mẫu laptop văn phòng).';
+      el.className = 'chip';
+    }
   });
   $$('[data-core]').forEach(e => {
     const i = +e.dataset.core;
@@ -3469,6 +3656,11 @@ const ACT = {
   specgo: a => { specTab = a; location.hash === '#specs' ? (renderSpecs(), triggerViewEnter($('#specBody'))) : (location.hash = 'specs'); },
   toolTab: a => { toolTab = a; renderTools(); triggerViewEnter($('#view')); },
   toolQCat: a => { toolQuickCat = a; renderTools(); },
+  openEvLog: () => { toolTab = 'evlog'; EV.mode = 'scan'; location.hash = 'tools'; if(location.hash==='#tools'){ renderTools(); triggerViewEnter($('#view')); } },
+  evMode: a => { EV.mode = a; EV.cat = 'all'; renderTools(); },
+  evCat: a => { EV.cat = a; renderTools(); },
+  evKind: a => { EV.kind = a; renderTools(); },
+  evRescan: () => { loadEventViewer(true); },
   diskBench: async (arg, btn) => {
     const [letter, idx] = arg.split('|');
     if(!API.isReal) return toast('Mở LapDoctor.exe để đo tốc độ Đọc/Ghi phần cứng thực tế!');
@@ -4226,28 +4418,62 @@ const ACT = {
   scanBloat: () => {
     if(!API.isReal) return toast('Mở LapTool.exe để quét phần mềm cứng đầu!');
     modal({
-      title: 'Quét & Gỡ App Cứng Đầu (360 / WPS / Bloatware)',
+      title: '🧹 Quét & Gỡ App Cứng Đầu Pro (Win32 + Store AppX + Dọn tàn dư)',
       small: false, ok: '', cancel: 'Đóng',
-      body: `<div id="bloatBox"><div class="skel skel-line" style="width:72%"></div><div class="skel skel-line sm" style="width:45%"></div></div>`,
+      body: `<div id="bloatBox"><div class="skel skel-line" style="width:72%"></div><div class="skel skel-line sm" style="width:45%"></div></div>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+          <div class="row" style="gap:6px;flex-wrap:wrap">
+            <span class="hint">Tool gỡ tận gốc chính hãng:</span>
+            <button class="btn sm" id="dlMcpr">🛡 Tải MCPR (McAfee)</button>
+            <button class="btn sm" id="dlAvast">🛡 Tải AvastClear (Avast)</button>
+          </div>
+          <button class="btn sm" id="rescanBloat">🔄 Quét lại</button>
+        </div>`,
       mount: async dlg => {
-        try{
-          const r = await API.post('/api/tools/run/scan_bloat');
-          const apps = r.apps || [];
+        const doScan = async () => {
           const box = $('#bloatBox', dlg);
-          if(!apps.length){
-            box.innerHTML = `<div class="banner good"><b>✔ Máy sạch!</b><span>Không phát hiện phần mềm cứng đầu / bloatware phổ biến (360, WPS, McAfee, Avast, IObit, Segurazo…).</span></div>`;
-            return;
+          box.innerHTML = `<div class="skel skel-line" style="width:72%"></div><div class="skel skel-line sm" style="width:45%"></div>`;
+          try{
+            const r = await API.post('/api/tools/run/scan_bloat');
+            const apps = r.apps || [];
+            if(!apps.length){
+              box.innerHTML = `<div class="banner good"><b>✔ Máy sạch!</b><span>Không phát hiện phần mềm cứng đầu / bloatware OEM (360, WPS, McAfee, Avast, IObit, Segurazo, Store AppX…).</span></div>`;
+              return;
+            }
+            box.innerHTML = `<p class="note" style="margin-top:0">Phát hiện <b>${apps.length}</b> phần mềm có thể gây nặng máy / quảng cáo. Bấm <b>Gỡ bỏ</b> trước, sau đó bấm <b>🧹 Dọn tàn dư</b> để xóa sạch Task ngầm, Startup &amp; thư mục rác:</p>` +
+              apps.map((a, idx) => `<div class="li">
+                <div class="t">
+                  <div class="row" style="gap:6px;align-items:center"><b>${esc(a.name)}</b><span class="chip ${a.kind==='appx'?'acc':''}" style="font-size:11px;padding:1px 7px">${a.kind==='appx'?'Store AppX':'Win32'}</span></div>
+                  <small>Nhà phát hành: ${esc(a.publisher)}</small>
+                </div>
+                <div class="row" style="gap:6px;flex:none">
+                  <button class="btn sm bad" data-ubloat="${idx}">Gỡ bỏ</button>
+                  ${a.kind!=='appx' ? `<button class="btn sm" data-cbloat="${idx}" title="Tắt tiến trình, xóa Scheduled Task, khóa Startup và thư mục rác">🧹 Dọn tàn dư</button>` : ''}
+                </div>
+              </div>`).join('');
+            $$('[data-ubloat]', box).forEach(btn => btn.onclick = async () => {
+              const app = apps[+btn.dataset.ubloat];
+              btn.disabled = true; btn.textContent = 'Đang gỡ…';
+              const res = await API.post('/api/tools/run/uninstall_bloat', {cmd: app.cmd, name: app.name, kind: app.kind||'win32', pkgName: app.pkgName||''});
+              toast(res.message || 'Đã mở trình gỡ cài đặt!', 4500);
+              btn.disabled = false; btn.textContent = 'Gỡ bỏ';
+              if(app.kind === 'appx') doScan();
+            });
+            $$('[data-cbloat]', box).forEach(btn => btn.onclick = async () => {
+              const app = apps[+btn.dataset.cbloat];
+              btn.disabled = true; btn.textContent = 'Đang dọn…';
+              const res = await API.post('/api/tools/run/clean_bloat_leftovers', {name: app.name, installLoc: app.installLoc||''});
+              toast(res.message || 'Đã dọn tàn dư!', 5200);
+              btn.disabled = false; btn.textContent = '🧹 Dọn tàn dư';
+            });
+          }catch(e){
+            box.innerHTML = `<p class="note">Lỗi quét: ${esc(e.message)}</p>`;
           }
-          box.innerHTML = `<p class="note" style="margin-top:0">Phát hiện <b>${apps.length}</b> phần mềm có thể gây nặng máy / quảng cáo. Bấm <b>Gỡ bỏ</b> để khởi chạy trình gỡ chính chủ:</p>` +
-            apps.map((a, idx) => `<div class="li"><div class="t"><b>${esc(a.name)}</b><small>Nhà phát hành: ${esc(a.publisher)}</small></div><button class="btn sm bad" data-ubloat="${idx}">Gỡ bỏ</button></div>`).join('');
-          $$('[data-ubloat]', box).forEach(btn => btn.onclick = async () => {
-            const app = apps[+btn.dataset.ubloat];
-            const res = await API.post('/api/tools/run/uninstall_bloat', {cmd: app.cmd, name: app.name});
-            toast(res.message || 'Đã mở trình gỡ cài đặt!');
-          });
-        }catch(e){
-          $('#bloatBox', dlg).innerHTML = `<p class="note">Lỗi quét: ${esc(e.message)}</p>`;
-        }
+        };
+        $('#rescanBloat', dlg).onclick = doScan;
+        $('#dlMcpr', dlg).onclick = () => API.post('/api/open-url', {url:'https://download.mcafee.com/molbin/iss-loc/SupportTools/MCPR/MCPR.exe'});
+        $('#dlAvast', dlg).onclick = () => API.post('/api/open-url', {url:'https://files.avast.com/iavs9x/avastclear.exe'});
+        doScan();
       }
     });
   },
@@ -4306,6 +4532,7 @@ document.addEventListener('change', async e => {
   else if(c==='bkChk' && TSTATE && TSTATE.userFolders){ TSTATE.userFolders[+t.dataset.i].checked = t.checked; renderTools(); }
   else if(c==='bkDataDest'){ backupCfg.dataDest = t.value.trim(); }
   else if(c==='bkDrvDir'){ backupCfg.drvDir = t.value.trim(); }
+  else if(c==='evDays'){ EV.days = +t.value || 30; loadEventViewer(true); }
   else if(c==='cleanChk' && TSTATE){ TSTATE.cleanItems[+t.dataset.i].checked = t.checked; renderTools(); }
   else if(c==='startupToggle' && TSTATE){
     const app = TSTATE.startupApps[+t.dataset.i];
@@ -4337,6 +4564,14 @@ document.addEventListener('input', e => {
     renderTools();
     window.scrollTo(0, y);
     const inp = $('#toolSearch');
+    if(inp){ inp.focus(); try{ inp.setSelectionRange(pos, pos); }catch(err){} }
+  } else if(e.target.dataset.chg === 'evSearch'){
+    EV.q = e.target.value;
+    const pos = e.target.selectionStart;
+    const y = window.scrollY;
+    renderTools();
+    window.scrollTo(0, y);
+    const inp = $('#evSearch');
     if(inp){ inp.focus(); try{ inp.setSelectionRange(pos, pos); }catch(err){} }
   }
 });

@@ -86,6 +86,7 @@ $cscArgs = @(
     "$src\HardwareService.cs",
     "$src\StressService.cs",
     "$src\BurnInService.cs",
+    "$src\EventLogService.cs",
     "$src\ToolsService.cs",
     "$src\AppInstallerService.cs",
     "$src\LocalApiServer.cs",

@@ -504,7 +504,16 @@ namespace LapDoctor
                     return ScanStubbornApps();
 
                 case "uninstall_bloat":
-                    return UninstallStubbornApp(args.ContainsKey("cmd") ? args["cmd"] : "", args.ContainsKey("name") ? args["name"] : "");
+                    return UninstallStubbornApp(
+                        args.ContainsKey("cmd") ? args["cmd"] : "",
+                        args.ContainsKey("name") ? args["name"] : "",
+                        args.ContainsKey("kind") ? args["kind"] : "win32",
+                        args.ContainsKey("pkgName") ? args["pkgName"] : "");
+
+                case "clean_bloat_leftovers":
+                    return CleanStubbornLeftovers(
+                        args.ContainsKey("name") ? args["name"] : "",
+                        args.ContainsKey("installLoc") ? args["installLoc"] : "");
 
                 case "convert_font_clipboard":
                     return ConvertFontClipboard(args.ContainsKey("from") ? args["from"] : "auto", args.ContainsKey("to") ? args["to"] : "unicode");
@@ -1418,10 +1427,12 @@ namespace LapDoctor
         {
             string[] targets = new[]
             {
-                "360 Total Security", "360 Safe", "360Security", "WPS Office", "Kingsoft",
-                "McAfee", "Avast", "AVG Antivirus", "CCleaner", "ByteFence", "Segurazo",
+                "360 Total Security", "360 Safe", "360Security", "360se", "WPS Office", "Kingsoft",
+                "McAfee", "Avast", "AVG Antivirus", "AVG Secure", "Norton", "CCleaner", "ByteFence", "Segurazo",
                 "SAntivirus", "QQPCMgr", "Tencent", "RAV Endpoint", "Reason Cybersecurity",
-                "Driver Booster", "IObit", "Advanced SystemCare", "Baidu", "Sogou", "Web Companion"
+                "Driver Booster", "IObit", "Advanced SystemCare", "Baidu", "Sogou", "Web Companion",
+                "Lavasoft", "SlimCleaner", "PC App Store", "WaveBrowser", "OneBrowser",
+                "ExpressVPN", "WildTangent", "Dropbox Promotion", "Booking.com", "Opera GX", "Yandex"
             };
 
             var found = new List<Dictionary<string, object>>();
@@ -1448,18 +1459,22 @@ namespace LapDoctor
                                 string dn = Convert.ToString(sk.GetValue("DisplayName") ?? "").Trim();
                                 if (string.IsNullOrEmpty(dn)) continue;
                                 bool match = targets.Any(t => dn.IndexOf(t, StringComparison.OrdinalIgnoreCase) >= 0);
-                                if (!match || !seen.Add(dn)) continue;
+                                if (!match || !seen.Add("win32:" + dn)) continue;
 
                                 string pub = Convert.ToString(sk.GetValue("Publisher") ?? "—").Trim();
                                 string qCmd = Convert.ToString(sk.GetValue("QuietUninstallString") ?? "").Trim();
                                 string uCmd = Convert.ToString(sk.GetValue("UninstallString") ?? "").Trim();
-                                string cmd = !string.IsNullOrEmpty(qCmd) ? qCmd : uCmd;
+                                string cmd = !string.IsNullOrEmpty(uCmd) ? uCmd : qCmd;
+                                string loc = Convert.ToString(sk.GetValue("InstallLocation") ?? "").Trim();
 
                                 found.Add(new Dictionary<string, object>
                                 {
                                     { "name", dn },
                                     { "publisher", string.IsNullOrEmpty(pub) ? "—" : pub },
-                                    { "cmd", cmd }
+                                    { "cmd", cmd },
+                                    { "kind", "win32" },
+                                    { "pkgName", "" },
+                                    { "installLoc", loc }
                                 });
                             }
                         }
@@ -1468,6 +1483,37 @@ namespace LapDoctor
                 catch { }
             }
 
+            // Also scan OEM Microsoft Store (AppX) Bloatware (e.g., McAfee LiveSafe, Dropbox Promotion, WildTangent, Booking, TikTok...)
+            try
+            {
+                string ps =
+                    "$pats = @('McAfee','Dropbox','ExpressVPN','WildTangent','Booking','TikTok','ByteDance','King.com','WPS','360','Avast','AVG','Norton','IObit','CCleaner','Disney'); " +
+                    "Get-AppxPackage -ErrorAction SilentlyContinue | Where-Object { $n=$_.Name; ($pats | Where-Object { $n -match $_ }).Count -gt 0 } | " +
+                    "ForEach-Object { \"$($_.Name)|$($_.PackageFullName)|$($_.Publisher)\" }";
+                string outStr = RunCmdCapture("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + ps + "\"", 8000);
+                if (!string.IsNullOrWhiteSpace(outStr))
+                {
+                    foreach (var line in outStr.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        var p = line.Split('|');
+                        if (p.Length < 2) continue;
+                        string pkgShort = p[0].Trim();
+                        string pkgFull = p[1].Trim();
+                        if (string.IsNullOrEmpty(pkgShort) || !seen.Add("appx:" + pkgShort)) continue;
+                        found.Add(new Dictionary<string, object>
+                        {
+                            { "name", pkgShort + " (Store AppX)" },
+                            { "publisher", "Microsoft Store / OEM" },
+                            { "cmd", pkgFull },
+                            { "kind", "appx" },
+                            { "pkgName", pkgFull },
+                            { "installLoc", "" }
+                        });
+                    }
+                }
+            }
+            catch { }
+
             return new Dictionary<string, object>
             {
                 { "ok", true },
@@ -1475,15 +1521,167 @@ namespace LapDoctor
             };
         }
 
-        private Dictionary<string, object> UninstallStubbornApp(string cmd, string name)
+        private Dictionary<string, object> UninstallStubbornApp(string cmd, string name, string kind = "win32", string pkgName = "")
         {
-            if (string.IsNullOrWhiteSpace(cmd)) return Fail("Không tìm thấy lệnh gỡ cài đặt cho " + name);
+            if (string.Equals(kind, "appx", StringComparison.OrdinalIgnoreCase))
+            {
+                string pkg = !string.IsNullOrWhiteSpace(pkgName) ? pkgName : cmd;
+                if (string.IsNullOrWhiteSpace(pkg)) return Fail("Thiếu mã gói AppX cho " + name);
+                try
+                {
+                    string safePkg = pkg.Replace("'", "''");
+                    string shortName = pkg.Split('_')[0].Replace("'", "''");
+                    string ps =
+                        "Remove-AppxPackage -Package '" + safePkg + "' -ErrorAction SilentlyContinue; " +
+                        "Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like '*" + shortName + "*' } | Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue";
+                    RunCmdCapture("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + ps + "\"", 25000);
+                    return Ok("Đã gỡ sạch gói Store AppX OEM: " + name + " (không tự cài lại sau khi reset).");
+                }
+                catch (Exception ex) { return Fail("Lỗi gỡ AppX: " + ex.Message); }
+            }
+
+            if (string.IsNullOrWhiteSpace(cmd)) return Fail("Không tìm thấy lệnh gỡ cài đặt cho " + name + " — hãy bấm nút Dọn tàn dư!");
             try
             {
-                Process.Start(new ProcessStartInfo("cmd.exe", "/c " + cmd) { UseShellExecute = true });
-                return Ok("Đã khởi chạy trình gỡ cài đặt cho: " + name);
+                string fixedCmd = cmd.Trim();
+                // Many MSI entries store /I{GUID} instead of /X{GUID}
+                if (fixedCmd.IndexOf("msiexec", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                    fixedCmd.IndexOf("/I", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                    fixedCmd.IndexOf("/X", StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    fixedCmd = System.Text.RegularExpressions.Regex.Replace(fixedCmd, @"/I\b", "/X", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                }
+                Process.Start(new ProcessStartInfo("cmd.exe", "/c " + fixedCmd) { UseShellExecute = true });
+                return Ok("Đã khởi chạy trình gỡ cài đặt cho: " + name + ". Sau khi gỡ xong, bấm [🧹 Dọn tàn dư] để xóa sạch rác & tác vụ ngầm!");
             }
             catch (Exception ex) { return Fail("Không thể chạy trình gỡ: " + ex.Message); }
+        }
+
+        private Dictionary<string, object> CleanStubbornLeftovers(string name, string installLoc)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return Fail("Chưa xác định tên phần mềm cần dọn tàn dư.");
+
+            // Map app name to safe vendor token for process/task/startup/folder cleanup
+            string lower = name.ToLowerInvariant();
+            string token = "";
+            string[] procHints = new string[0];
+            if (lower.Contains("360")) { token = "360"; procHints = new[] { "360Tray", "QHSafeTray", "QHActiveDefense", "360rp", "360sd" }; }
+            else if (lower.Contains("wps") || lower.Contains("kingsoft")) { token = "Kingsoft"; procHints = new[] { "wps", "wpscloudsvr", "ksolaunch", "wpscenter", "wpsupdate" }; }
+            else if (lower.Contains("mcafee")) { token = "McAfee"; procHints = new[] { "McUICnt", "ModuleCoreService", "McAfee", "mcods", "mcshield" }; }
+            else if (lower.Contains("avast")) { token = "Avast"; procHints = new[] { "AvastUI", "AvastSvc", "afwServ" }; }
+            else if (lower.Contains("avg")) { token = "AVG"; procHints = new[] { "AVGUI", "AVGSvc" }; }
+            else if (lower.Contains("iobit") || lower.Contains("driver booster") || lower.Contains("systemcare")) { token = "IObit"; procHints = new[] { "DriverBooster", "ASC", "ASCTray", "IObit" }; }
+            else if (lower.Contains("ccleaner")) { token = "CCleaner"; procHints = new[] { "CCleaner", "CCleaner64", "CCUpdate" }; }
+            else if (lower.Contains("segurazo") || lower.Contains("santivirus")) { token = "Segurazo"; procHints = new[] { "SegurazoClient", "SegurazoService", "SAntivirus" }; }
+            else if (lower.Contains("rav ") || lower.Contains("reason")) { token = "Reason"; procHints = new[] { "RAVBg64", "rsEngineSvc", "rsUI" }; }
+            else if (lower.Contains("bytefence")) { token = "ByteFence"; procHints = new[] { "ByteFence", "rtop_svc" }; }
+            else if (lower.Contains("baidu")) { token = "Baidu"; procHints = new[] { "BaiduAn", "BaiduSd" }; }
+            else if (lower.Contains("tencent") || lower.Contains("qqpcmgr")) { token = "Tencent"; procHints = new[] { "QQPCTray", "QQPCRTP" }; }
+            else if (lower.Contains("norton")) { token = "Norton"; procHints = new[] { "NortonSecurity", "nsWscSvc" }; }
+            else
+            {
+                // First meaningful word >= 4 chars
+                var parts = name.Split(new[] { ' ', '(', ')', '-', '_' }, StringSplitOptions.RemoveEmptyEntries);
+                token = parts.FirstOrDefault(p => p.Length >= 4) ?? "";
+            }
+
+            if (token.Length < 3) return Fail("Không xác định được từ khóa an toàn để dọn tàn dư cho: " + name);
+
+            int killed = 0, tasksDel = 0, regDel = 0, dirsDel = 0;
+
+            // 1. Kill matching background processes
+            foreach (var ph in procHints)
+            {
+                try
+                {
+                    foreach (var p in Process.GetProcessesByName(ph))
+                    {
+                        try { p.Kill(); killed++; } catch { }
+                    }
+                }
+                catch { }
+            }
+
+            // 2. Delete matching Scheduled Tasks (prevents auto-resurrection)
+            try
+            {
+                string safeTok = token.Replace("'", "''");
+                string ps =
+                    "$n = 0; Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like '*" + safeTok + "*' -or $_.TaskPath -like '*" + safeTok + "*' } | " +
+                    "ForEach-Object { try { Unregister-ScheduledTask -TaskName $_.TaskName -TaskPath $_.TaskPath -Confirm:$false -ErrorAction Stop; $n++ } catch {} }; Write-Output $n";
+                string res = RunCmdCapture("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + ps + "\"", 8000);
+                int.TryParse((res ?? "").Trim(), out tasksDel);
+            }
+            catch { }
+
+            // 3. Remove matching Startup Run Registry entries
+            var runRoots = new[]
+            {
+                Tuple.Create(Registry.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run"),
+                Tuple.Create(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run"),
+                Tuple.Create(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run")
+            };
+            foreach (var rr in runRoots)
+            {
+                try
+                {
+                    using (var rk = rr.Item1.OpenSubKey(rr.Item2, true))
+                    {
+                        if (rk == null) continue;
+                        foreach (var vn in rk.GetValueNames())
+                        {
+                            string val = Convert.ToString(rk.GetValue(vn) ?? "");
+                            if (vn.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0 || val.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                try { rk.DeleteValue(vn, false); regDel++; } catch { }
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            // 4. Clean leftover vendor folders in AppData / ProgramData (and safe InstallLocation)
+            var baseDirs = new[]
+            {
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)
+            };
+            var toDelete = new List<string>();
+            foreach (var bd in baseDirs)
+            {
+                if (string.IsNullOrEmpty(bd) || !Directory.Exists(bd)) continue;
+                try
+                {
+                    foreach (var d in Directory.GetDirectories(bd))
+                    {
+                        string dn = Path.GetFileName(d);
+                        if (!string.IsNullOrEmpty(dn) && dn.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0)
+                            toDelete.Add(d);
+                    }
+                }
+                catch { }
+            }
+            if (!string.IsNullOrWhiteSpace(installLoc) && Directory.Exists(installLoc))
+            {
+                string full = Path.GetFullPath(installLoc).TrimEnd('\\');
+                string lowerFull = full.ToLowerInvariant();
+                // Safety guard: never delete root/Windows/Program Files directly
+                if (full.Length > 18 && !lowerFull.EndsWith("\\program files") && !lowerFull.EndsWith("\\program files (x86)") &&
+                    !lowerFull.Contains("\\windows\\") && full.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    toDelete.Add(full);
+                }
+            }
+            foreach (var dir in toDelete.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                try { Directory.Delete(dir, true); dirsDel++; } catch { }
+            }
+
+            return Ok(string.Format(
+                "Đã dọn tàn dư [{0}]: Tắt {1} tiến trình · Xóa {2} tác vụ ngầm (Task) · Xóa {3} khóa Startup · Dọn {4} thư mục rác.",
+                name, killed, tasksDel, regDel, dirsDel));
         }
 
         // ===================== OFFICE & VIETNAMESE FONT CONVERTER =====================

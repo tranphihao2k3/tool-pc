@@ -365,6 +365,10 @@ namespace LapDoctor
             catch { }
         }
 
+        private string _oemFanProvider = null; // null = not probed yet, "none", "asus", "hp", "win32"
+        private DateTime _lastOemFanPoll = DateTime.MinValue;
+        private List<Dictionary<string, object>> _cachedOemFans = new List<Dictionary<string, object>>();
+
         private void InitLibreHardwareMonitor()
         {
             try
@@ -375,12 +379,153 @@ namespace LapDoctor
                     IsGpuEnabled = true,
                     IsMemoryEnabled = true,
                     IsMotherboardEnabled = true,
+                    IsControllerEnabled = true,
                     IsStorageEnabled = true,
                     IsBatteryEnabled = true
                 };
                 _computer.Open();
             }
             catch { }
+        }
+
+        private List<Dictionary<string, object>> ReadLaptopOemFans(out string source)
+        {
+            source = "";
+            if (_oemFanProvider == "none") return _cachedOemFans;
+            if ((DateTime.UtcNow - _lastOemFanPoll).TotalMilliseconds < 1800 && _oemFanProvider != null)
+            {
+                source = _oemFanProvider == "asus" ? "ASUS WMI" : (_oemFanProvider == "hp" ? "HP BIOS WMI" : "Win32_Fan");
+                return _cachedOemFans;
+            }
+            _lastOemFanPoll = DateTime.UtcNow;
+
+            var list = new List<Dictionary<string, object>>();
+            try
+            {
+                // 1. ASUS Laptop ATK WMI (ROG / TUF / ZenBook / VivoBook)
+                if (_oemFanProvider == null || _oemFanProvider == "asus")
+                {
+                    try
+                    {
+                        using (var s = new ManagementObjectSearcher(@"root\wmi", "SELECT * FROM AsusAtkWmi_WMNB"))
+                        {
+                            foreach (ManagementObject obj in s.Get())
+                            {
+                                using (obj)
+                                {
+                                    // 0x00110013 = CPU Fan, 0x00110014 = GPU Fan (returns RPM / 100 or raw RPM depending on model)
+                                    uint[] devIds = new uint[] { 0x00110013u, 0x00110014u };
+                                    string[] names = new string[] { "Quạt CPU", "Quạt GPU" };
+                                    for (int i = 0; i < devIds.Length; i++)
+                                    {
+                                        try
+                                        {
+                                            var inP = obj.GetMethodParameters("DSTS");
+                                            inP["Device_ID"] = devIds[i];
+                                            var outP = obj.InvokeMethod("DSTS", inP, null);
+                                            if (outP != null && outP["device_status"] != null)
+                                            {
+                                                uint raw = Convert.ToUInt32(outP["device_status"]);
+                                                uint val = raw & 0xFFFFu;
+                                                if (val > 0 && val < 20000)
+                                                {
+                                                    double rpm = val < 150 ? val * 100.0 : val;
+                                                    list.Add(new Dictionary<string, object> { { "name", names[i] }, { "rpm", Math.Round(rpm, 0) } });
+                                                }
+                                            }
+                                        }
+                                        catch { }
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                        if (list.Count > 0)
+                        {
+                            _oemFanProvider = "asus";
+                            _cachedOemFans = list;
+                            source = "ASUS WMI";
+                            return list;
+                        }
+                    }
+                    catch { }
+                }
+
+                // 2. HP Laptop InstrumentedBIOS (Omen / Victus / EliteBook / ZBook)
+                if (_oemFanProvider == null || _oemFanProvider == "hp")
+                {
+                    try
+                    {
+                        using (var s = new ManagementObjectSearcher(@"root\HP\InstrumentedBIOS", "SELECT Name, CurrentReading FROM HP_BIOSNumericSensor"))
+                        {
+                            foreach (ManagementObject obj in s.Get())
+                            {
+                                using (obj)
+                                {
+                                    string n = (obj["Name"] ?? "").ToString();
+                                    if (n.IndexOf("Fan", StringComparison.OrdinalIgnoreCase) >= 0)
+                                    {
+                                        double rpm = 0;
+                                        if (obj["CurrentReading"] != null) double.TryParse(obj["CurrentReading"].ToString(), out rpm);
+                                        if (rpm >= 0 && rpm < 20000)
+                                            list.Add(new Dictionary<string, object> { { "name", n }, { "rpm", Math.Round(rpm, 0) } });
+                                    }
+                                }
+                            }
+                        }
+                        if (list.Count > 0)
+                        {
+                            _oemFanProvider = "hp";
+                            _cachedOemFans = list;
+                            source = "HP BIOS WMI";
+                            return list;
+                        }
+                    }
+                    catch { }
+                }
+
+                // 3. Standard Win32_Fan fallback (some Lenovo/Dell/Acer ACPI implementations)
+                if (_oemFanProvider == null || _oemFanProvider == "win32")
+                {
+                    try
+                    {
+                        using (var s = new ManagementObjectSearcher(@"root\cimv2", "SELECT Name, DesiredSpeed FROM Win32_Fan"))
+                        {
+                            int idx = 1;
+                            foreach (ManagementObject obj in s.Get())
+                            {
+                                using (obj)
+                                {
+                                    double rpm = 0;
+                                    if (obj["DesiredSpeed"] != null) double.TryParse(obj["DesiredSpeed"].ToString(), out rpm);
+                                    if (rpm > 0 && rpm < 20000)
+                                    {
+                                        string n = (obj["Name"] ?? ("Quạt #" + idx)).ToString();
+                                        list.Add(new Dictionary<string, object> { { "name", n }, { "rpm", Math.Round(rpm, 0) } });
+                                        idx++;
+                                    }
+                                }
+                            }
+                        }
+                        if (list.Count > 0)
+                        {
+                            _oemFanProvider = "win32";
+                            _cachedOemFans = list;
+                            source = "Win32_Fan";
+                            return list;
+                        }
+                    }
+                    catch { }
+                }
+
+                if (_oemFanProvider == null) _oemFanProvider = "none";
+            }
+            catch
+            {
+                if (_oemFanProvider == null) _oemFanProvider = "none";
+            }
+            _cachedOemFans = list;
+            return list;
         }
 
         public void ReinitSensors()
@@ -1854,6 +1999,8 @@ namespace LapDoctor
                 bool hasRealCpuTemp = false;
                 double gpuLoad = 0, gpuTemp = 0, gpuHotSpot = 0, gpuClock = 0, gpuMemClock = 0, gpuPower = 0, vramUsedGb = 0;
                 double fan1 = 0, fan2 = 0;
+                var fansList = new List<Dictionary<string, object>>();
+                string fanSource = "";
                 double v12 = 0, v5 = 0, v33 = 0, vcore = 0, gpuVolt = 0;
                 var diskTempList = new List<double>();
                 double maxDiskTemp = 0;
@@ -1926,8 +2073,13 @@ namespace LapDoctor
                                 }
                                 else if (s.SensorType == SensorType.Fan)
                                 {
-                                    if (fan2 == 0 && v > 0) fan2 = v;
-                                    else if (fan1 == 0 && v > 0) fan1 = v;
+                                    if (v > 0 && v < 20000)
+                                    {
+                                        fansList.Add(new Dictionary<string, object> { { "name", "Quạt GPU" + (string.IsNullOrWhiteSpace(s.Name) ? "" : " (" + s.Name + ")") }, { "rpm", Math.Round(v, 0) } });
+                                        if (string.IsNullOrEmpty(fanSource)) fanSource = "GPU Sensor";
+                                        if (fan2 == 0) fan2 = v;
+                                        else if (fan1 == 0) fan1 = v;
+                                    }
                                 }
                                 else if (s.SensorType == SensorType.Voltage && v > 0.1f && v < 3.0f && gpuVolt == 0)
                                 {
@@ -1937,14 +2089,26 @@ namespace LapDoctor
                         }
                         else if (hw.HardwareType == HardwareType.Motherboard)
                         {
+                            foreach (var s in hw.Sensors)
+                            {
+                                if (s.SensorType == SensorType.Fan && s.Value.HasValue && s.Value.Value > 0 && s.Value.Value < 20000)
+                                {
+                                    fansList.Add(new Dictionary<string, object> { { "name", s.Name ?? "Quạt hệ thống" }, { "rpm", Math.Round(s.Value.Value, 0) } });
+                                    if (string.IsNullOrEmpty(fanSource)) fanSource = "EC / Mainboard";
+                                    if (fan1 == 0) fan1 = s.Value.Value;
+                                    else if (fan2 == 0) fan2 = s.Value.Value;
+                                }
+                            }
                             foreach (var sub in hw.SubHardware)
                             {
                                 try { sub.Update(); } catch { continue; }
                                 foreach (var s in sub.Sensors)
                                 {
                                     if (!s.Value.HasValue) continue;
-                                    if (s.SensorType == SensorType.Fan && s.Value.Value > 0)
+                                    if (s.SensorType == SensorType.Fan && s.Value.Value > 0 && s.Value.Value < 20000)
                                     {
+                                        fansList.Add(new Dictionary<string, object> { { "name", s.Name ?? "Quạt hệ thống" }, { "rpm", Math.Round(s.Value.Value, 0) } });
+                                        if (string.IsNullOrEmpty(fanSource)) fanSource = "EC / SuperIO";
                                         if (fan1 == 0) fan1 = s.Value.Value;
                                         else if (fan2 == 0) fan2 = s.Value.Value;
                                     }
@@ -1969,6 +2133,19 @@ namespace LapDoctor
                                 }
                             }
                         }
+                        else if (hw.HardwareType == HardwareType.EmbeddedController || hw.HardwareType == HardwareType.Cooler)
+                        {
+                            foreach (var s in hw.Sensors)
+                            {
+                                if (s.SensorType == SensorType.Fan && s.Value.HasValue && s.Value.Value > 0 && s.Value.Value < 20000)
+                                {
+                                    fansList.Add(new Dictionary<string, object> { { "name", s.Name ?? "Quạt EC" }, { "rpm", Math.Round(s.Value.Value, 0) } });
+                                    if (string.IsNullOrEmpty(fanSource)) fanSource = "Embedded Controller";
+                                    if (fan1 == 0) fan1 = s.Value.Value;
+                                    else if (fan2 == 0) fan2 = s.Value.Value;
+                                }
+                            }
+                        }
                         else if (hw.HardwareType == HardwareType.Storage)
                         {
                             foreach (var s in hw.Sensors)
@@ -1982,6 +2159,20 @@ namespace LapDoctor
                                 }
                             }
                         }
+                    }
+                }
+
+                // Laptop OEM WMI Fan fallback (ASUS ATK WMI, HP InstrumentedBIOS, Win32_Fan) when LHM finds no fan sensors
+                if (fansList.Count == 0)
+                {
+                    string oemSrc;
+                    var oemFans = ReadLaptopOemFans(out oemSrc);
+                    if (oemFans != null && oemFans.Count > 0)
+                    {
+                        fansList.AddRange(oemFans);
+                        fanSource = oemSrc;
+                        if (fan1 == 0 && oemFans.Count > 0) fan1 = Convert.ToDouble(oemFans[0]["rpm"]);
+                        if (fan2 == 0 && oemFans.Count > 1) fan2 = Convert.ToDouble(oemFans[1]["rpm"]);
                     }
                 }
 
@@ -2047,6 +2238,8 @@ namespace LapDoctor
                     { "vramUsed", vramUsedGb },
                     { "fan1", Math.Round(fan1, 0) },
                     { "fan2", Math.Round(fan2, 0) },
+                    { "fans", fansList },
+                    { "fanSource", fanSource },
                     { "diskTemp", maxDiskTemp > 0 ? maxDiskTemp : (_diskTemps.Count > 0 ? _diskTemps.Max() : 0) },
                     { "diskTemps", diskTempList },
                     { "batW", sysWatts },

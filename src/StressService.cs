@@ -105,7 +105,7 @@ namespace LapDoctor
                 Preset = "1080p",
                 DetectedFurMarkPath = FindFurMarkExecutable("")
             };
-            _jobs["disk"] = new StressJobState { Kind = "disk", DurationSec = 60, Intensity = 1, TempLimit = 0, DiskDriveIndex = 0 };
+            _jobs["disk"] = new StressJobState { Kind = "disk", DurationSec = 60, Intensity = 1, TempLimit = 0, DiskDriveIndex = 0, Preset = "SEQ1M" };
             _tickTimer = new Timer(OnTick, null, 1000, 1000);
         }
 
@@ -878,18 +878,23 @@ namespace LapDoctor
                 const uint OPEN_EXISTING = 3;
                 const uint FILE_FLAG_NO_BUFFERING = 0x20000000;
                 const uint FILE_FLAG_SEQUENTIAL_SCAN = 0x08000000;
+                const uint FILE_FLAG_RANDOM_ACCESS = 0x10000000;
 
-                // Queue depth (parallel threads) like CrystalDiskMark SEQ1M Q8 for true NVMe max speed!
-                int workers = job.Intensity == 0 ? 2 : (job.Intensity == 1 ? 4 : 8);
-                uint chunkBytes = 1024 * 1024; // 1 MB aligned (SEQ1M)
+                bool isRnd4k = string.Equals(job.Preset, "RND4K", StringComparison.OrdinalIgnoreCase);
+                // Queue depth (parallel threads) like CrystalDiskMark SEQ1M Q8 / RND4K Q32
+                int workers = isRnd4k
+                    ? (job.Intensity == 0 ? 1 : (job.Intensity == 1 ? 8 : 16))
+                    : (job.Intensity == 0 ? 2 : (job.Intensity == 1 ? 4 : 8));
+                uint chunkBytes = isRnd4k ? 4096u : (1024u * 1024u); // 4 KB (RND4K) or 1 MB (SEQ1M)
+                uint ioFlags = FILE_FLAG_NO_BUFFERING | (isRnd4k ? FILE_FLAG_RANDOM_ACCESS : FILE_FLAG_SEQUENTIAL_SCAN);
                 string devPath = @"\\.\PhysicalDrive" + job.DiskDriveIndex;
 
                 // Probe whether raw PhysicalDrive Direct I/O is accessible (requires Admin)
-                SafeFileHandle probe = CreateFile(devPath, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, FILE_FLAG_NO_BUFFERING | FILE_FLAG_SEQUENTIAL_SCAN, IntPtr.Zero);
+                SafeFileHandle probe = CreateFile(devPath, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, ioFlags, IntPtr.Zero);
                 if (probe != null && !probe.IsInvalid)
                 {
                     probe.Dispose();
-                    job.DiskMode = string.Format("Direct I/O SEQ1M Q{0} · PhysicalDrive{1} (0 ghi)", workers, job.DiskDriveIndex);
+                    job.DiskMode = string.Format("Direct I/O {0} Q{1} · PhysicalDrive{2} (0 ghi)", isRnd4k ? "RND4K" : "SEQ1M", workers, job.DiskDriveIndex);
 
                     long totalBytes = 0;
                     long totalErrors = 0;
@@ -900,7 +905,7 @@ namespace LapDoctor
                         int workerId = w;
                         var th = new Thread(() =>
                         {
-                            SafeFileHandle h = CreateFile(devPath, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, FILE_FLAG_NO_BUFFERING | FILE_FLAG_SEQUENTIAL_SCAN, IntPtr.Zero);
+                            SafeFileHandle h = CreateFile(devPath, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, ioFlags, IntPtr.Zero);
                             if (h == null || h.IsInvalid) return;
 
                             // 4096-byte page-aligned unmanaged buffer (required by FILE_FLAG_NO_BUFFERING, zero GC copy!)
@@ -910,11 +915,12 @@ namespace LapDoctor
                             {
                                 using (h)
                                 {
-                                    // Each worker reads a distinct 512MB region to avoid overlapping cache/queue contention
-                                    long baseOffset = (long)workerId * 512L * 1024L * 1024L;
-                                    long maxSpan = 16L * 1024L * 1024L * 1024L; // 16 GB span per worker before wrapping
+                                    // Each worker reads a distinct region to avoid overlapping cache/queue contention
+                                    long baseOffset = (long)workerId * (isRnd4k ? 64L : 512L) * 1024L * 1024L;
+                                    long maxSpan = isRnd4k ? (1024L * 1024L * 1024L) : (16L * 1024L * 1024L * 1024L);
                                     long pos = baseOffset;
                                     long dummy;
+                                    var rng = new Random(Environment.TickCount ^ (workerId * 7919));
                                     if (!SetFilePointerEx(h, pos, out dummy, 0))
                                     {
                                         pos = 0;
@@ -923,12 +929,22 @@ namespace LapDoctor
 
                                     while (!_diskStop && job.Running)
                                     {
+                                        if (isRnd4k)
+                                        {
+                                            // 4KB aligned random offset within 1GB test zone (CrystalDiskMark RND4K style)
+                                            long blockIdx = rng.Next(0, 262144); // 262,144 * 4KB = 1 GB
+                                            pos = blockIdx * 4096L;
+                                            if (!SetFilePointerEx(h, pos, out dummy, 0))
+                                            {
+                                                pos = 0;
+                                                SetFilePointerEx(h, 0, out dummy, 0);
+                                            }
+                                        }
                                         uint nRead;
                                         bool ok = ReadFile(h, alignedPtr, chunkBytes, out nRead, IntPtr.Zero);
                                         if (!ok)
                                         {
                                             int err = Marshal.GetLastWin32Error();
-                                            // EOF (38) or invalid seek past small disk -> wrap cleanly to 0 without counting error
                                             if (err == 38 || err == 87 || err == 131)
                                             {
                                                 pos = 0;
@@ -951,11 +967,14 @@ namespace LapDoctor
                                             continue;
                                         }
                                         Interlocked.Add(ref totalBytes, nRead);
-                                        pos += nRead;
-                                        if (pos - baseOffset >= maxSpan)
+                                        if (!isRnd4k)
                                         {
-                                            pos = baseOffset;
-                                            SetFilePointerEx(h, pos, out dummy, 0);
+                                            pos += nRead;
+                                            if (pos - baseOffset >= maxSpan)
+                                            {
+                                                pos = baseOffset;
+                                                SetFilePointerEx(h, pos, out dummy, 0);
+                                            }
                                         }
                                     }
                                 }

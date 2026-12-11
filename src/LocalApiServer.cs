@@ -18,6 +18,7 @@ namespace LapDoctor
         private readonly ToolsService _tools;
         private readonly AppInstallerService _apps;
         private readonly PhoneLinkService _phone = new PhoneLinkService();
+        private readonly EventLogService _events = new EventLogService();
         private readonly TcpListener _listener;
         private readonly Thread _acceptThread;
         private volatile bool _running;
@@ -161,6 +162,17 @@ namespace LapDoctor
                 if (path == "/api/burnin/open-report")
                 {
                     return _burnIn.OpenLastReport();
+                }
+                if (path == "/api/events/scan")
+                {
+                    var args = JsonLite.ParseFlatObject(body);
+                    int days = 30;
+                    if (args.ContainsKey("days")) int.TryParse(args["days"], out days);
+                    return _events.ScanEvents(days);
+                }
+                if (path == "/api/events/catalog")
+                {
+                    return _events.GetCatalog();
                 }
                 if (path == "/api/stress/state")
                 {
