@@ -1,0 +1,8 @@
+# Runtime logs, reports & downloaded installers
+logs/
+reports/
+apps/
+tools/furmark/*
+!tools/furmark/HUONG-DAN-FURMARK.txt
+*.log
+*.tmp

@@ -1,0 +1,402 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Reflection;
+using System.Text;
+using System.Threading;
+
+namespace LapDoctor
+{
+    public class LocalApiServer : IDisposable
+    {
+        private readonly HardwareService _hw;
+        private readonly StressService _stress;
+        private readonly ToolsService _tools;
+        private readonly AppInstallerService _apps;
+        private readonly TcpListener _listener;
+        private readonly Thread _acceptThread;
+        private volatile bool _running;
+        private readonly string _uiHtml;
+
+        public int Port { get; private set; }
+        public Func<string> PickFurMarkDialogCallback { get; set; }
+        public Func<string, string> PickAppsFolderCallback { get; set; }
+        public Action RequestElevateCallback { get; set; }
+        public Action<string, string, string> OpenWarrantyUrlCallback { get; set; }
+        public Action<string> CopyClipboardCallback { get; set; }
+        public Action<bool> ToggleTaskbarWidgetCallback { get; set; }
+
+        public LocalApiServer(HardwareService hw, StressService stress, ToolsService tools, AppInstallerService apps, string uiHtml)
+        {
+            _hw = hw;
+            _stress = stress;
+            _tools = tools;
+            _apps = apps;
+            _uiHtml = uiHtml ?? "<h1>LapDoctor UI Missing</h1>";
+
+            _listener = new TcpListener(IPAddress.Loopback, 0);
+            _listener.Start();
+            Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
+            _running = true;
+
+            _acceptThread = new Thread(AcceptLoop)
+            {
+                IsBackground = true,
+                Name = "LapDoctor_HttpAccept"
+            };
+            _acceptThread.Start();
+        }
+
+        private void AcceptLoop()
+        {
+            while (_running)
+            {
+                try
+                {
+                    var client = _listener.AcceptTcpClient();
+                    ThreadPool.QueueUserWorkItem(_ => HandleClient(client));
+                }
+                catch
+                {
+                    if (!_running) break;
+                }
+            }
+        }
+
+        private void HandleClient(TcpClient client)
+        {
+            using (client)
+            {
+                try
+                {
+                    client.ReceiveTimeout = 10000;
+                    client.SendTimeout = 15000;
+                    using (var ns = client.GetStream())
+                    {
+                        string method, rawPath, body;
+                        if (!ReadHttpRequest(ns, out method, out rawPath, out body))
+                            return;
+
+                        if (method == "OPTIONS")
+                        {
+                            WriteHttpResponse(ns, "204 No Content", "text/plain", new byte[0]);
+                            return;
+                        }
+
+                        string path = rawPath;
+                        string query = "";
+                        int qIdx = rawPath.IndexOf('?');
+                        if (qIdx >= 0)
+                        {
+                            path = rawPath.Substring(0, qIdx);
+                            query = rawPath.Substring(qIdx + 1);
+                        }
+
+                        if (path == "/" || path == "/index.html")
+                        {
+                            byte[] htmlBytes = Encoding.UTF8.GetBytes(_uiHtml);
+                            WriteHttpResponse(ns, "200 OK", "text/html; charset=utf-8", htmlBytes);
+                            return;
+                        }
+
+                        object apiResult = RouteApi(method, path, query, body);
+                        string json = JsonLite.Serialize(apiResult);
+                        WriteHttpResponse(ns, "200 OK", "application/json; charset=utf-8", Encoding.UTF8.GetBytes(json));
+                    }
+                }
+                catch { }
+            }
+        }
+
+        private object RouteApi(string method, string path, string query, string body)
+        {
+            try
+            {
+                if (path == "/api/specs")
+                {
+                    bool force = query.IndexOf("refresh=1", StringComparison.OrdinalIgnoreCase) >= 0;
+                    return _hw.GetSpecsSnapshot(force);
+                }
+                if (path == "/api/wifi-profiles")
+                {
+                    return new Dictionary<string, object>
+                    {
+                        { "ok", true },
+                        { "profiles", HardwareService.ReadSavedWifiProfiles() }
+                    };
+                }
+                if (path == "/api/live")
+                {
+                    var live = _hw.GetLiveSnapshot();
+                    live["stress"] = _stress.GetAllState();
+                    return live;
+                }
+                if (path == "/api/stress/state")
+                {
+                    return _stress.GetAllState();
+                }
+                if (path.StartsWith("/api/stress/start/"))
+                {
+                    string kind = path.Substring("/api/stress/start/".Length);
+                    var args = JsonLite.ParseFlatObject(body);
+                    return _stress.StartJob(kind, args);
+                }
+                if (path.StartsWith("/api/stress/stop/"))
+                {
+                    string kind = path.Substring("/api/stress/stop/".Length);
+                    var args = JsonLite.ParseFlatObject(body);
+                    string why = args.ContainsKey("why") ? args["why"] : "Dừng thủ công";
+                    return _stress.StopJob(kind, why);
+                }
+                if (path == "/api/disk-bench")
+                {
+                    var args = JsonLite.ParseFlatObject(body);
+                    string letter = args.ContainsKey("letter") ? args["letter"] : "C";
+                    var br = StorageDeepInspector.RunLiveDiskBenchmark(letter);
+                    return new Dictionary<string, object>
+                    {
+                        { "ok", br.Ok },
+                        { "letter", br.DriveLetter },
+                        { "seqRead", br.SeqReadMBs },
+                        { "seqWrite", br.SeqWriteMBs },
+                        { "r4kRead", br.Rand4KReadMBs },
+                        { "r4kWrite", br.Rand4KWriteMBs },
+                        { "r4kReadIops", br.Rand4KReadIops },
+                        { "r4kWriteIops", br.Rand4KWriteIops },
+                        { "testedAt", br.TestedAt ?? "" },
+                        { "message", br.Message ?? "" }
+                    };
+                }
+                if (path == "/api/apps/catalog")
+                {
+                    return _apps.GetCatalogAndStatus();
+                }
+                if (path == "/api/apps/progress")
+                {
+                    return _apps.GetProgressSnapshot();
+                }
+                if (path == "/api/apps/start")
+                {
+                    var args = JsonLite.ParseFlatObject(body);
+                    string ids = args.ContainsKey("ids") ? args["ids"] : "";
+                    bool dlOnly = args.ContainsKey("downloadOnly") && (args["downloadOnly"] == "true" || args["downloadOnly"] == "1");
+                    return _apps.StartQueue(ids, dlOnly);
+                }
+                if (path == "/api/apps/stop")
+                {
+                    return _apps.StopQueue();
+                }
+                if (path == "/api/apps/pick-dir")
+                {
+                    string picked = PickAppsFolderCallback != null ? PickAppsFolderCallback(_apps.SaveDirectory) : "";
+                    if (!string.IsNullOrEmpty(picked))
+                        return _apps.SetSaveDirectory(picked);
+                    return new Dictionary<string, object> { { "ok", false }, { "message", "Đã hủy chọn thư mục." } };
+                }
+                if (path == "/api/apps/open-dir")
+                {
+                    return _apps.OpenSaveDirectory();
+                }
+                if (path == "/api/open-warranty")
+                {
+                    var args = JsonLite.ParseFlatObject(body);
+                    string url = args.ContainsKey("url") ? args["url"] : "";
+                    string title = args.ContainsKey("title") ? args["title"] : "Tra cứu bảo hành";
+                    string serial = args.ContainsKey("serial") ? args["serial"] : "";
+                    bool external = args.ContainsKey("external") && (args["external"] == "true" || args["external"] == "1");
+                    if (string.IsNullOrWhiteSpace(url) || (!url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)))
+                        return new Dictionary<string, object> { { "ok", false }, { "message", "Đường dẫn không hợp lệ." } };
+                    if (external)
+                    {
+                        if (!string.IsNullOrEmpty(serial) && CopyClipboardCallback != null)
+                            CopyClipboardCallback.Invoke(serial);
+                        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+                    }
+                    else if (OpenWarrantyUrlCallback != null)
+                        OpenWarrantyUrlCallback.Invoke(url, title, serial);
+                    else
+                        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+                    return new Dictionary<string, object> { { "ok", true }, { "message", "Đã mở trang " + title + (string.IsNullOrEmpty(serial) ? "" : (" (đã copy sẵn mã " + serial + ")")) } };
+                }
+                if (path == "/api/copy")
+                {
+                    var args = JsonLite.ParseFlatObject(body);
+                    string text = args.ContainsKey("text") ? args["text"] : "";
+                    if (!string.IsNullOrEmpty(text) && CopyClipboardCallback != null)
+                        CopyClipboardCallback.Invoke(text);
+                    return new Dictionary<string, object> { { "ok", true } };
+                }
+                if (path == "/api/stress/download-furmark")
+                {
+                    return StressService.DownloadFurMarkPortable();
+                }
+                if (path == "/api/pick-furmark")
+                {
+                    string picked = PickFurMarkDialogCallback != null ? PickFurMarkDialogCallback() : "";
+                    return new Dictionary<string, object> { { "ok", !string.IsNullOrEmpty(picked) }, { "path", picked ?? "" } };
+                }
+                if (path == "/api/tools/state")
+                {
+                    return _tools.GetToolsState();
+                }
+                if (path == "/api/tools/pick-folder")
+                {
+                    string picked = PickAppsFolderCallback != null ? PickAppsFolderCallback(AppDomain.CurrentDomain.BaseDirectory) : "";
+                    return new Dictionary<string, object> { { "ok", !string.IsNullOrEmpty(picked) }, { "path", picked ?? "" } };
+                }
+                if (path == "/api/tools/wifi-passwords")
+                {
+                    return _tools.ExecuteAction("wifi_passwords", new Dictionary<string, string>());
+                }
+                if (path.StartsWith("/api/tools/run/"))
+                {
+                    string act = path.Substring("/api/tools/run/".Length);
+                    var args = JsonLite.ParseFlatObject(body);
+                    return _tools.ExecuteAction(act, args);
+                }
+                if (path.StartsWith("/api/hwtest/"))
+                {
+                    string tid = path.Substring("/api/hwtest/".Length);
+                    return _tools.QueryHardwareTest(tid);
+                }
+                if (path == "/api/tray/minimize")
+                {
+                    if (ToggleTaskbarWidgetCallback != null)
+                        ToggleTaskbarWidgetCallback.Invoke(true);
+                    return new Dictionary<string, object> { { "ok", true }, { "message", "Đã thu nhỏ chạy ngầm & bật thanh thông số trên Taskbar." } };
+                }
+                if (path == "/api/tray/widget")
+                {
+                    if (ToggleTaskbarWidgetCallback != null)
+                        ToggleTaskbarWidgetCallback.Invoke(false);
+                    return new Dictionary<string, object> { { "ok", true }, { "message", "Đã bật/tắt thanh thông số nổi trên Taskbar." } };
+                }
+                if (path == "/api/elevate")
+                {
+                    if (_hw.IsAdmin)
+                        return new Dictionary<string, object> { { "ok", true }, { "message", "Ứng dụng đã có quyền Admin." } };
+
+                    ThreadPool.QueueUserWorkItem(_ =>
+                    {
+                        Thread.Sleep(250);
+                        if (RequestElevateCallback != null) RequestElevateCallback.Invoke();
+                    });
+                    return new Dictionary<string, object> { { "ok", true }, { "message", "Đang mở hộp thoại xin quyền Admin (UAC)…" } };
+                }
+                if (path.StartsWith("/api/shell/"))
+                {
+                    string target = path.Substring("/api/shell/".Length).ToLowerInvariant();
+                    LaunchSystemApplet(target);
+                    return new Dictionary<string, object> { { "ok", true }, { "message", "Đã mở công cụ Windows." } };
+                }
+
+                return new Dictionary<string, object> { { "ok", false }, { "error", "Not found: " + path } };
+            }
+            catch (Exception ex)
+            {
+                return new Dictionary<string, object> { { "ok", false }, { "message", ex.Message } };
+            }
+        }
+
+        private static void LaunchSystemApplet(string target)
+        {
+            try
+            {
+                string cmd = null;
+                switch (target)
+                {
+                    case "devmgmt": cmd = "devmgmt.msc"; break;
+                    case "diskmgmt": cmd = "diskmgmt.msc"; break;
+                    case "dxdiag": cmd = "dxdiag.exe"; break;
+                    case "relmon": cmd = "perfmon.exe"; break;
+                    case "taskmgr": cmd = "taskmgr.exe"; break;
+                    case "msinfo": cmd = "msinfo32.exe"; break;
+                    case "displays": cmd = "ms-settings:display"; break;
+                }
+                if (cmd != null)
+                {
+                    var psi = new ProcessStartInfo(cmd) { UseShellExecute = true };
+                    if (target == "relmon") psi.Arguments = "/rel";
+                    Process.Start(psi);
+                }
+            }
+            catch { }
+        }
+
+        private static bool ReadHttpRequest(NetworkStream ns, out string method, out string path, out string body)
+        {
+            method = ""; path = ""; body = "";
+            var headerBuf = new List<byte>(2048);
+            int matched = 0;
+            while (headerBuf.Count < 32768)
+            {
+                int b = ns.ReadByte();
+                if (b < 0) return false;
+                headerBuf.Add((byte)b);
+                if ((matched == 0 || matched == 2) && b == '\r') matched++;
+                else if ((matched == 1 || matched == 3) && b == '\n') matched++;
+                else matched = (b == '\r') ? 1 : 0;
+
+                if (matched == 4) break;
+            }
+
+            string headerStr = Encoding.ASCII.GetString(headerBuf.ToArray());
+            var lines = headerStr.Split(new[] { "\r\n" }, StringSplitOptions.None);
+            if (lines.Length == 0) return false;
+
+            var reqParts = lines[0].Split(' ');
+            if (reqParts.Length < 2) return false;
+            method = reqParts[0].ToUpperInvariant();
+            path = reqParts[1];
+
+            int contentLen = 0;
+            foreach (var ln in lines)
+            {
+                if (ln.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
+                {
+                    int.TryParse(ln.Substring(15).Trim(), out contentLen);
+                }
+            }
+
+            if (contentLen > 0 && contentLen < 5 * 1024 * 1024)
+            {
+                byte[] bodyBytes = new byte[contentLen];
+                int readTotal = 0;
+                while (readTotal < contentLen)
+                {
+                    int r = ns.Read(bodyBytes, readTotal, contentLen - readTotal);
+                    if (r <= 0) break;
+                    readTotal += r;
+                }
+                body = Encoding.UTF8.GetString(bodyBytes, 0, readTotal);
+            }
+            return true;
+        }
+
+        private static void WriteHttpResponse(NetworkStream ns, string status, string contentType, byte[] body)
+        {
+            string hdr = "HTTP/1.1 " + status + "\r\n" +
+                         "Content-Type: " + contentType + "\r\n" +
+                         "Content-Length: " + body.Length + "\r\n" +
+                         "Access-Control-Allow-Origin: *\r\n" +
+                         "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n" +
+                         "Access-Control-Allow-Headers: Content-Type\r\n" +
+                         "Cache-Control: no-store, no-cache\r\n" +
+                         "Connection: close\r\n\r\n";
+            byte[] hdrBytes = Encoding.ASCII.GetBytes(hdr);
+            ns.Write(hdrBytes, 0, hdrBytes.Length);
+            if (body.Length > 0)
+                ns.Write(body, 0, body.Length);
+            ns.Flush();
+        }
+
+        public void Dispose()
+        {
+            _running = false;
+            try { _listener.Stop(); } catch { }
+        }
+    }
+}
