@@ -415,8 +415,7 @@ const VIEWS = [
   ['stress','Stress Test'],
   ['tools','Tiện ích PC'],
   ['apps','Cài ứng dụng'],
-  ['warranty','Bảo hành'],
-  ['qc','Kiểm tra máy cũ']
+  ['warranty','Bảo hành']
 ];
 
 $('#nav').innerHTML =
@@ -3491,7 +3490,7 @@ function renderQc(){
 }
 
 /* ============ CẬP NHẬT REALTIME MỖI GIÂY & ĐỊNH TUYẾN ============ */
-const RENDER = {overview:renderOverview, specs:renderSpecs, tests:renderTests, stress:renderStress, tools:loadToolsAndRender, apps:loadAppsAndRender, warranty:renderWarranty, qc:renderQc};
+const RENDER = {overview:renderOverview, specs:renderSpecs, tests:renderTests, stress:renderStress, tools:loadToolsAndRender, apps:loadAppsAndRender, warranty:renderWarranty};
 
 function triggerViewEnter(el){
   if(!el) return;
@@ -4547,7 +4546,7 @@ const ACT = {
     false
   ),
   createRestore: () => runBackendActionModal('Tạo Điểm khôi phục Windows (System Restore)', 'Tạo một mốc khôi phục hệ thống an toàn (TOOL_CUA_HAO_Backup) trên ổ C: trước khi sửa lỗi hoặc cài driver.', 'Checkpoint-Computer -Description "TOOL_CUA_HAO_Backup" -RestorePointType MODIFY_SETTINGS', 'create_restore', {}, true, false),
-  rebootUefi: () => runBackendActionModal('Khởi động thẳng vào BIOS / UEFI', 'Máy tính sẽ tự động khởi động lại sau 5 giây và vào thẳng màn hình BIOS/UEFI. Hãy lưu mọi tài liệu đang làm việc trước khi xác nhận!', 'shutdown /r /fw /t 5', 'reboot_uefi', {}, true, true)
+  rebootUefi: () => runBackendActionModal('Khởi động thẳng vào BIOS / UEFI', 'Máy tính sẽ tự động khởi động lại sau 3 giây và vào thẳng màn hình BIOS/UEFI (nếu máy dùng Legacy hoặc không hỗ trợ /fw sẽ tự chuyển sang Advanced Startup). Hãy lưu mọi tài liệu trước khi xác nhận!', 'shutdown /r /fw /f /t 3 (fallback: shutdown /r /o /f /t 3)', 'reboot_uefi', {}, true, true)
 };
 
 document.addEventListener('click', e => {

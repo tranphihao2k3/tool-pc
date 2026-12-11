@@ -2727,9 +2727,73 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
 
         private Dictionary<string, object> RebootToUefiBios()
         {
-            if (!_hw.IsAdmin) return Fail("Khởi động thẳng vào BIOS/UEFI cần quyền Admin.");
-            string outTxt = RunCmdCapture("shutdown.exe", "/r /fw /t 5", 5000);
-            return Ok("Máy sẽ tự khởi động lại và vào thẳng màn hình BIOS/UEFI sau 5 giây!");
+            if (!_hw.IsAdmin) return Fail("Khởi động thẳng vào BIOS/UEFI cần chạy LapTool với quyền Administrator.");
+            string shutdownExe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "shutdown.exe");
+            if (!File.Exists(shutdownExe)) shutdownExe = "shutdown.exe";
+
+            // 1. Primary: Direct UEFI Firmware reboot (/r /fw /f /t 3)
+            int code1 = -1;
+            string out1 = "";
+            try
+            {
+                var psi = new ProcessStartInfo(shutdownExe, "/r /fw /f /t 3")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+                using (var p = Process.Start(psi))
+                {
+                    out1 = (p.StandardOutput.ReadToEnd() + "\n" + p.StandardError.ReadToEnd()).Trim();
+                    p.WaitForExit(5000);
+                    code1 = p.ExitCode;
+                }
+            }
+            catch (Exception ex) { out1 = ex.Message; }
+
+            if (code1 == 0)
+            {
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "message", "Đã kích hoạt lệnh! Máy sẽ tự khởi động lại và vào thẳng BIOS / UEFI sau 3 giây." },
+                    { "output", "✔ shutdown.exe /r /fw /f /t 3 → Thành công (ExitCode=0). Máy đang khởi động lại vào BIOS/UEFI…" }
+                };
+            }
+
+            // 2. Fallback: Advanced Startup (/r /o /f /t 3) for Legacy BIOS or boards blocking /fw directly
+            int code2 = -1;
+            string out2 = "";
+            try
+            {
+                var psi2 = new ProcessStartInfo(shutdownExe, "/r /o /f /t 3")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+                using (var p2 = Process.Start(psi2))
+                {
+                    out2 = (p2.StandardOutput.ReadToEnd() + "\n" + p2.StandardError.ReadToEnd()).Trim();
+                    p2.WaitForExit(5000);
+                    code2 = p2.ExitCode;
+                }
+            }
+            catch (Exception ex) { out2 = ex.Message; }
+
+            if (code2 == 0)
+            {
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "message", "Main không hỗ trợ /fw trực tiếp — đã chuyển sang chế độ Advanced Startup (/r /o) sau 3 giây!" },
+                    { "output", "⚠ /fw báo lỗi (" + out1 + ").\n✔ Đã tự chuyển sang: shutdown.exe /r /o /f /t 3 (Vào Troubleshoot → Advanced options → UEFI Firmware Settings)." }
+                };
+            }
+
+            return Fail("Không thể khởi động lại vào BIOS/UEFI (ExitCode " + code1 + "): " + (string.IsNullOrEmpty(out1) ? out2 : out1));
         }
 
         private Dictionary<string, object> ExecuteMaintCommand(string exe, string args, string okMsg)
