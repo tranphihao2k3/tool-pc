@@ -2,7 +2,12 @@
 logs/
 reports/
 apps/
+transfers/
+lunar_notes.txt
 tools/furmark/*
 !tools/furmark/HUONG-DAN-FURMARK.txt
+tools/office/*
+tools/scrcpy/*
+tools/acronis/*
 *.log
 *.tmp

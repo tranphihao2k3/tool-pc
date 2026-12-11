@@ -44,10 +44,27 @@
 - Cổng xuất hình HDMI / Type-C DP
 - Sạc, cổng nguồn & công suất nạp ACPI
 
-### 6. Tiện ích PC, Cài ứng dụng hàng loạt, Bảo hành & Kiểm tra máy cũ
-- **Tiện ích PC:** Xem mật khẩu Wi-Fi đã lưu, đổi nhanh DNS (`1.1.1.1` / `8.8.8.8`), vào thẳng BIOS/UEFI, sửa kẹt máy in (Spooler), tạo điểm khôi phục, sao lưu dữ liệu & Driver, dọn rác, tách phân vùng ổ đĩa và kiểm tra BitLocker.
-- **Cài ứng dụng nhanh:** Chọn gói phần mềm phổ biến (Văn phòng, Trình duyệt, Unikey, Zalo, Ultraview…) để tải về thư mục USB hoặc tự động cài đặt hàng loạt.
-- **Tra cứu Bảo hành & Kiểm tra máy cũ:** Tự động copy Serial/Service Tag và mở trang check bảo hành chính hãng; checklist 10 điểm khi kiểm tra laptop/PC cũ.
+### 6. Tiện ích PC, Office & Chuyển Font, Mạng LAN, Điện thoại & Lịch Âm 5D
+- **3 Preset Tối ưu 1-Click (`Cơ bản · Văn phòng · Gaming`):** Dọn rác tạm, giải phóng RAM chờ, làm mới DNS, tinh chỉnh Power Plan, Game Mode, SysMain & Telemetry chỉ với 1 chạm.
+- **Mạng LAN, Máy in & Gỡ Bloatware:**
+  - **Fix Share LAN & Máy in 1-Click** (`0x0000011b / 0x00000709 / 0x0000007c`, bật `AllowInsecureGuestAuth` cho Win 11 24H2, mở tường lửa & restart Spooler).
+  - **Quét 254 IP LAN** song song tìm máy tính chia sẻ thư mục (SMB) và máy in mạng, mở `\\IP` trực tiếp.
+  - **Nhận diện & Cài nhanh Máy in USB/LAN** (dò thiết bị thiếu driver, cài Driver WHQL Windows Update, Canon LBP 2900).
+  - **Gỡ App cứng đầu** (`360 Total Security`, `WPS Office`, `McAfee`, `Avast`, `IObit`…).
+- **Office & Chuyển mã Font Tiếng Việt 100% Offline:**
+  - **Chuyển mã Font `TCVN3 ↔ VNI-Windows ↔ Unicode`** tự động nhận diện bảng mã cho cả **Clipboard** lẫn **file Word `.docx`** (giữ nguyên định dạng, tự đổi font sang `Times New Roman`).
+  - **Fix trắng khung đăng nhập Office**, **Fix lỗi `0xC004F011`**, **Áp chuẩn hành chính NĐ30/2020** (A4, lề `2/2/3/1.5cm`, `Times New Roman 13pt`) và **Tải/Cài Offline Office (2016–365)** qua Microsoft ODT.
+- **Diệt Virus Shortcut, TreeSize Mini & Đổi định dạng ảnh:**
+  - Diệt virus shortcut USB/ổ đĩa (xóa `.lnk`/script độc hại, `autorun.inf` và hiện lại thư mục ẩn).
+  - **TreeSize Mini** phân tích dung lượng thư mục/file chiếm nhiều GB nhất (hỗ trợ xem sâu & mở Explorer).
+  - **Đổi định dạng ảnh Offline:** `PNG ↔ JPG ↔ BMP ↔ GIF ↔ TIFF ↔ ICO (256×256)`.
+- **Liên kết Điện thoại & Lịch Âm 5D Ngoài Desktop:**
+  - **Quét mã QR gửi/nhận File & đồng bộ Clipboard 2 chiều** qua Wi-Fi cho mọi iPhone/Android (không cần cài app).
+  - **Chiếu & Điều khiển Android 60 FPS** qua USB hoặc Wi-Fi (`ADB/Scrcpy`).
+  - **Widget Lịch Âm 5D kính trong suốt ngoài Desktop:** Âm lịch Việt Nam (UTC+7), Can Chi, ghi chú ngày, đếm ngược Tết Nguyên Đán và tùy chọn tự chạy cùng Windows (`--lunar`).
+- **Kho 49+ Ứng dụng, Driver WHQL, Phân vùng & Sao lưu:**
+  - Kho **49 phần mềm** (Văn phòng, Thư viện nền, App hãng Laptop, Tiện ích kỹ thuật) + nút **⬆ Nâng cấp tất cả** qua Winget.
+  - Quét thiết bị thiếu Driver WHQL, Format nhanh phân vùng dữ liệu (chặn an toàn ổ `C:`), kiểm tra **MBR → GPT** không mất dữ liệu (`mbr2gpt`), **Backup nhanh 1-Click (Wi-Fi + Desktop + Documents + Zalo)**, gọi Acronis bung `.TIB`, kiểm tra Bản quyền Win/Office và Tra cứu Bảo hành.
 
 ---
 
@@ -68,6 +85,9 @@ Toolpc/
 │   ├── ToolsService.cs          # Tiện ích hệ thống, Backup/Restore, Xuất phiếu báo cáo
 │   ├── AppInstallerService.cs   # Quản lý tải & cài đặt phần mềm hàng loạt
 │   ├── JsonLite.cs              # JSON serializer/parser nhẹ không phụ thuộc ngoài
+│   ├── VietnameseFontConverter.cs # Chuyển mã Font TCVN3 <-> VNI <-> Unicode (Clipboard & .docx)
+│   ├── PhoneLinkService.cs      # Máy chủ QR gửi/nhận File & Clipboard LAN + Scrcpy Android
+│   ├── LunarCalendarWidget.cs   # Widget Lịch Âm 5D trong suốt ngoài Desktop
 │   ├── LapDoctor-UI.html        # Giao diện chính (nhúng vào LapTool.exe khi build)
 │   └── packages/                # Thư viện NuGet đi kèm (WebView2, LibreHardwareMonitor, DiskInfoToolkit...)
 └── tools/furmark/           # Thư mục đặt FurMark Portable (tùy chọn)

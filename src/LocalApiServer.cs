@@ -16,6 +16,7 @@ namespace LapDoctor
         private readonly StressService _stress;
         private readonly ToolsService _tools;
         private readonly AppInstallerService _apps;
+        private readonly PhoneLinkService _phone = new PhoneLinkService();
         private readonly TcpListener _listener;
         private readonly Thread _acceptThread;
         private volatile bool _running;
@@ -23,11 +24,14 @@ namespace LapDoctor
 
         public int Port { get; private set; }
         public Func<string> PickFurMarkDialogCallback { get; set; }
+        public Func<string> PickDocxDialogCallback { get; set; }
+        public Func<string> PickImageDialogCallback { get; set; }
         public Func<string, string> PickAppsFolderCallback { get; set; }
         public Action RequestElevateCallback { get; set; }
         public Action<string, string, string> OpenWarrantyUrlCallback { get; set; }
         public Action<string> CopyClipboardCallback { get; set; }
         public Action<bool> ToggleTaskbarWidgetCallback { get; set; }
+        public Action ToggleLunarWidgetCallback { get; set; }
 
         public LocalApiServer(HardwareService hw, StressService stress, ToolsService tools, AppInstallerService apps, string uiHtml)
         {
@@ -189,6 +193,10 @@ namespace LapDoctor
                 {
                     return _apps.StopQueue();
                 }
+                if (path == "/api/apps/upgrade-all")
+                {
+                    return _apps.StartUpgradeAll();
+                }
                 if (path == "/api/apps/pick-dir")
                 {
                     string picked = PickAppsFolderCallback != null ? PickAppsFolderCallback(_apps.SaveDirectory) : "";
@@ -238,6 +246,16 @@ namespace LapDoctor
                     string picked = PickFurMarkDialogCallback != null ? PickFurMarkDialogCallback() : "";
                     return new Dictionary<string, object> { { "ok", !string.IsNullOrEmpty(picked) }, { "path", picked ?? "" } };
                 }
+                if (path == "/api/pick-docx")
+                {
+                    string picked = PickDocxDialogCallback != null ? PickDocxDialogCallback() : "";
+                    return new Dictionary<string, object> { { "ok", !string.IsNullOrEmpty(picked) }, { "path", picked ?? "" } };
+                }
+                if (path == "/api/pick-image")
+                {
+                    string picked = PickImageDialogCallback != null ? PickImageDialogCallback() : "";
+                    return new Dictionary<string, object> { { "ok", !string.IsNullOrEmpty(picked) }, { "path", picked ?? "" } };
+                }
                 if (path == "/api/tools/state")
                 {
                     return _tools.GetToolsState();
@@ -273,6 +291,31 @@ namespace LapDoctor
                     if (ToggleTaskbarWidgetCallback != null)
                         ToggleTaskbarWidgetCallback.Invoke(false);
                     return new Dictionary<string, object> { { "ok", true }, { "message", "Đã bật/tắt thanh thông số nổi trên Taskbar." } };
+                }
+                if (path == "/api/lunar/toggle")
+                {
+                    if (ToggleLunarWidgetCallback != null)
+                        ToggleLunarWidgetCallback.Invoke();
+                    return new Dictionary<string, object> { { "ok", true }, { "message", "Đã bật / tắt Lịch Âm 5D ngoài Desktop!" } };
+                }
+                if (path == "/api/phone/status")
+                {
+                    return _phone.GetStatus();
+                }
+                if (path == "/api/phone/start")
+                {
+                    return _phone.StartServer();
+                }
+                if (path == "/api/phone/stop")
+                {
+                    return _phone.StopServer();
+                }
+                if (path == "/api/phone/scrcpy")
+                {
+                    var args = JsonLite.ParseFlatObject(body);
+                    bool wireless = args.ContainsKey("wireless") && (args["wireless"] == "1" || args["wireless"] == "true");
+                    string ip = args.ContainsKey("ip") ? args["ip"] : "";
+                    return PhoneLinkService.LaunchScrcpy(wireless, ip);
                 }
                 if (path == "/api/elevate")
                 {

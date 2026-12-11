@@ -48,13 +48,23 @@ namespace LapDoctor
             // Optional automatic UAC elevation on first double-click unless --no-elevate or --smoke-test is passed
             bool noElevate = false;
             bool smokeTest = false;
+            bool lunarOnly = false;
             if (args != null)
             {
                 foreach (var a in args)
                 {
                     if (string.Equals(a, "--no-elevate", StringComparison.OrdinalIgnoreCase)) noElevate = true;
                     if (string.Equals(a, "--smoke-test", StringComparison.OrdinalIgnoreCase)) { smokeTest = true; noElevate = true; }
+                    if (string.Equals(a, "--lunar", StringComparison.OrdinalIgnoreCase)) { lunarOnly = true; noElevate = true; }
                 }
+            }
+
+            if (lunarOnly)
+            {
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                Application.Run(new LunarCalendarWidgetForm());
+                return 0;
             }
 
             if (!noElevate && !IsCurrentlyAdmin())
@@ -282,6 +292,7 @@ namespace LapDoctor
         private WebView2 _webView;
         private NotifyIcon _trayIcon;
         private TaskbarMonitorForm _miniBar;
+        private LunarCalendarWidgetForm _lunarWidget;
         private bool _forceExit;
         private bool _isFullscreen;
         private FormWindowState _prevWindowState;
@@ -314,6 +325,42 @@ namespace LapDoctor
                     {
                         Title = "Chọn tệp chạy FurMark (furmark.exe)",
                         Filter = "FurMark Executable (furmark*.exe)|furmark*.exe;FurMark*.exe|Tất cả file .exe (*.exe)|*.exe"
+                    })
+                    {
+                        if (ofd.ShowDialog(this) == DialogResult.OK)
+                            picked = ofd.FileName;
+                    }
+                }));
+                return picked;
+            };
+
+            server.PickDocxDialogCallback = () =>
+            {
+                string picked = "";
+                Invoke(new Action(() =>
+                {
+                    using (var ofd = new OpenFileDialog
+                    {
+                        Title = "Chọn file Word (.docx) cần chuyển mã Font Tiếng Việt",
+                        Filter = "Word Document (*.docx)|*.docx"
+                    })
+                    {
+                        if (ofd.ShowDialog(this) == DialogResult.OK)
+                            picked = ofd.FileName;
+                    }
+                }));
+                return picked;
+            };
+
+            server.PickImageDialogCallback = () =>
+            {
+                string picked = "";
+                Invoke(new Action(() =>
+                {
+                    using (var ofd = new OpenFileDialog
+                    {
+                        Title = "Chọn file ảnh cần đổi định dạng",
+                        Filter = "Hình ảnh (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff)|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff|Tất cả (*.*)|*.*"
                     })
                     {
                         if (ofd.ShowDialog(this) == DialogResult.OK)
@@ -443,6 +490,21 @@ namespace LapDoctor
                             if (_miniBar.Visible) _miniBar.Hide();
                             else _miniBar.ShowDocked();
                         }
+                    }));
+                }
+                catch { }
+            };
+
+            server.ToggleLunarWidgetCallback = () =>
+            {
+                try
+                {
+                    BeginInvoke(new Action(() =>
+                    {
+                        if (_lunarWidget == null || _lunarWidget.IsDisposed)
+                            _lunarWidget = new LunarCalendarWidgetForm();
+                        if (_lunarWidget.Visible) _lunarWidget.Hide();
+                        else _lunarWidget.Show();
                     }));
                 }
                 catch { }

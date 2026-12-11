@@ -5,10 +5,13 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Management;
+using System.Net;
 using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.ServiceProcess;
 using System.Text;
+using System.Threading.Tasks;
 using Microsoft.Win32;
 
 namespace LapDoctor
@@ -416,6 +419,9 @@ namespace LapDoctor
                 case "boost":
                     return ExecuteOneClickBoost();
 
+                case "opt_preset":
+                    return ExecuteOptimizationPreset(args.ContainsKey("preset") ? args["preset"] : "basic");
+
                 case "ram_free":
                     double freedMb = FreeWorkingSetMemory();
                     return Ok("Đã giải phóng " + freedMb.ToString("0") + " MB RAM chờ!");
@@ -478,6 +484,78 @@ namespace LapDoctor
 
                 case "fix_spooler":
                     return FixPrintSpooler();
+
+                case "fix_lan_share":
+                    return FixLanShareAndPrinterErrors();
+
+                case "lan_scan":
+                    return ScanLan254Hosts();
+
+                case "open_unc":
+                    return OpenUncPath(args.ContainsKey("ip") ? args["ip"] : "");
+
+                case "detect_printers":
+                    return DetectAllPrinters();
+
+                case "printer_action":
+                    return ExecutePrinterHelper(args.ContainsKey("mode") ? args["mode"] : "wizard");
+
+                case "scan_bloat":
+                    return ScanStubbornApps();
+
+                case "uninstall_bloat":
+                    return UninstallStubbornApp(args.ContainsKey("cmd") ? args["cmd"] : "", args.ContainsKey("name") ? args["name"] : "");
+
+                case "convert_font_clipboard":
+                    return ConvertFontClipboard(args.ContainsKey("from") ? args["from"] : "auto", args.ContainsKey("to") ? args["to"] : "unicode");
+
+                case "convert_font_text":
+                    return ConvertFontTextDirect(args.ContainsKey("text") ? args["text"] : "", args.ContainsKey("from") ? args["from"] : "auto", args.ContainsKey("to") ? args["to"] : "unicode");
+
+                case "convert_font_docx":
+                    return ConvertFontDocxAction(args.ContainsKey("path") ? args["path"] : "", args.ContainsKey("from") ? args["from"] : "auto", args.ContainsKey("to") ? args["to"] : "unicode");
+
+                case "fix_office_login":
+                    return FixOfficeBlankLogin();
+
+                case "fix_office_0xc004f011":
+                    return FixOfficeError0xC004F011();
+
+                case "office_nd30":
+                    return ApplyWordNd30Standard();
+
+                case "office_odt":
+                    return RunOfficeOdtInstaller(args.ContainsKey("ver") ? args["ver"] : "2021", args.ContainsKey("mode") ? args["mode"] : "download");
+
+                case "clean_shortcut_virus":
+                    return CleanShortcutVirusOnDrive(args.ContainsKey("drive") ? args["drive"] : "");
+
+                case "treesize_scan":
+                    return ScanTreeSizeMini(args.ContainsKey("path") ? args["path"] : "C:\\");
+
+                case "open_folder":
+                    return OpenFolderSafe(args.ContainsKey("path") ? args["path"] : "");
+
+                case "convert_image":
+                    return ConvertImageFormat(args.ContainsKey("path") ? args["path"] : "", args.ContainsKey("format") ? args["format"] : "jpg");
+
+                case "scan_missing_drivers":
+                    return ScanMissingDriversWhql();
+
+                case "format_volume":
+                    return FormatDataVolumeSafe(args.ContainsKey("letter") ? args["letter"] : "", args.ContainsKey("fs") ? args["fs"] : "NTFS", args.ContainsKey("label") ? args["label"] : "Data");
+
+                case "mbr2gpt_check":
+                    return CheckMbr2GptConversion();
+
+                case "backup_quick_all":
+                    return BackupQuickZaloWifiDocs(args.ContainsKey("dest") ? args["dest"] : "");
+
+                case "open_tib_tool":
+                    return OpenAcronisTibTool();
+
+                case "license_status":
+                    return GetWinOfficeLicenseStatus();
 
                 case "set_dns":
                     return SetQuickDns(args.ContainsKey("mode") ? args["mode"] : "cf");
@@ -609,6 +687,43 @@ namespace LapDoctor
 
             return Ok(string.Format("Đã tối ưu: Giải phóng {0:0} MB RAM chờ, dọn {1:0.1} MB tệp tạm, làm mới DNS & bật chế độ Hiệu năng cao!",
                 freedRamMb, bytes / 1048576.0));
+        }
+
+        private Dictionary<string, object> ExecuteOptimizationPreset(string preset)
+        {
+            preset = (preset ?? "basic").ToLowerInvariant();
+            long bytes = 0; int cnt = 0;
+            CleanFolderSafe(Path.GetTempPath(), ref bytes, ref cnt);
+            double freedRamMb = FreeWorkingSetMemory();
+            RunCmdCapture("ipconfig.exe", "/flushdns", 2500);
+
+            if (preset == "gaming")
+            {
+                SetPowerScheme(2); // Hiệu năng cao
+                ApplySystemTweak("gameMode", true);
+                ApplySystemTweak("perfVisuals", true);
+                ApplySystemTweak("sysMainOff", true);
+                ApplySystemTweak("diagOff", true);
+                return Ok(string.Format("Đã áp dụng Preset GAMING: Bật Hiệu năng cao + Game Mode, tắt SysMain & Telemetry, dọn {0:0.1} MB rác & giải phóng {1:0} MB RAM!",
+                    bytes / 1048576.0, freedRamMb));
+            }
+            if (preset == "office")
+            {
+                SetPowerScheme(1); // Cân bằng
+                ApplySystemTweak("gameMode", false);
+                ApplySystemTweak("perfVisuals", true);
+                ApplySystemTweak("sysMainOff", false);
+                ApplySystemTweak("diagOff", true);
+                return Ok(string.Format("Đã áp dụng Preset VĂN PHÒNG: Cân bằng pin/hiệu năng, tăng tốc phản hồi giao diện, tắt Telemetry, dọn {0:0.1} MB rác & giải phóng {1:0} MB RAM!",
+                    bytes / 1048576.0, freedRamMb));
+            }
+
+            // basic
+            SetPowerScheme(1); // Cân bằng
+            ApplySystemTweak("perfVisuals", false);
+            ApplySystemTweak("diagOff", true);
+            return Ok(string.Format("Đã áp dụng Preset CƠ BẢN: Dọn {0:0.1} MB tệp tạm, làm mới DNS, tắt Telemetry & giải phóng {1:0} MB RAM chờ!",
+                bytes / 1048576.0, freedRamMb));
         }
 
         public static double FreeWorkingSetMemory()
@@ -1007,6 +1122,1099 @@ namespace LapDoctor
                 { "ok", true },
                 { "message", "Đã xóa sạch lệnh in bị kẹt và khởi động lại dịch vụ Print Spooler!" },
                 { "output", outTxt }
+            };
+        }
+
+        private Dictionary<string, object> FixLanShareAndPrinterErrors()
+        {
+            if (!_hw.IsAdmin) return Fail("Fix lỗi Share LAN (0x11b / 0x709 / 0x7c) yêu cầu quyền Admin.");
+            var log = new StringBuilder();
+            try
+            {
+                // 1. Fix 0x0000011b
+                using (var k = Registry.LocalMachine.CreateSubKey(@"SYSTEM\CurrentControlSet\Control\Print"))
+                {
+                    if (k != null) k.SetValue("RpcAuthnLevelPrivacyEnabled", 0, RegistryValueKind.DWord);
+                }
+                log.AppendLine("[OK] Đã set RpcAuthnLevelPrivacyEnabled = 0 (Fix 0x0000011b)");
+
+                // 2. Fix 0x00000709 & 0x0000007c (Win 11 22H2+ RPC Named Pipes)
+                using (var k = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC"))
+                {
+                    if (k != null)
+                    {
+                        k.SetValue("RpcUseNamedPipeProtocol", 1, RegistryValueKind.DWord);
+                        k.SetValue("RpcProtocols", 7, RegistryValueKind.DWord);
+                    }
+                }
+                log.AppendLine("[OK] Đã bật RPC over Named Pipes (Fix 0x00000709 / 0x0000007c)");
+
+                // 3. Fix Win 11 24H2 Guest Share access
+                using (var k = Registry.LocalMachine.CreateSubKey(@"SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters"))
+                {
+                    if (k != null) k.SetValue("AllowInsecureGuestAuth", 1, RegistryValueKind.DWord);
+                }
+                log.AppendLine("[OK] Đã bật AllowInsecureGuestAuth = 1 (Truy cập thư mục & máy in LAN không mật khẩu)");
+
+                // 4. Enable File & Printer Sharing firewall rules + Restart Spooler
+                RunCmdCapture("netsh.exe", "advfirewall firewall set rule group=\"File and Printer Sharing\" new enable=Yes", 5000);
+                log.AppendLine("[OK] Đã mở tường lửa File and Printer Sharing");
+
+                RunCmdCapture("cmd.exe", "/c net stop spooler & net start spooler", 10000);
+                log.AppendLine("[OK] Đã khởi động lại dịch vụ Print Spooler");
+
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "message", "Đã fix hoàn tất lỗi Share LAN & Máy in (0x11b / 0x709 / 0x7c)!" },
+                    { "output", log.ToString() }
+                };
+            }
+            catch (Exception ex)
+            {
+                return Fail("Lỗi khi áp dụng cấu hình LAN: " + ex.Message);
+            }
+        }
+
+        private Dictionary<string, object> ScanLan254Hosts()
+        {
+            string localIp = "";
+            string prefix = "";
+            try
+            {
+                foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (ni.OperationalStatus != OperationalStatus.Up) continue;
+                    if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback || ni.NetworkInterfaceType == NetworkInterfaceType.Tunnel) continue;
+                    var props = ni.GetIPProperties();
+                    if (props.GatewayAddresses.Count == 0) continue;
+                    foreach (var ua in props.UnicastAddresses)
+                    {
+                        if (ua.Address.AddressFamily == AddressFamily.InterNetwork)
+                        {
+                            string ip = ua.Address.ToString();
+                            if (ip.StartsWith("169.254.")) continue;
+                            localIp = ip;
+                            int lastDot = ip.LastIndexOf('.');
+                            if (lastDot > 0) prefix = ip.Substring(0, lastDot + 1);
+                            break;
+                        }
+                    }
+                    if (!string.IsNullOrEmpty(prefix)) break;
+                }
+            }
+            catch { }
+
+            if (string.IsNullOrEmpty(prefix))
+                return Fail("Không tìm thấy card mạng LAN/Wi-Fi đang kết nối để quét 254 IP.");
+
+            var found = new List<Dictionary<string, object>>();
+            var lockObj = new object();
+
+            Parallel.For(1, 255, new ParallelOptions { MaxDegreeOfParallelism = 64 }, i =>
+            {
+                string ip = prefix + i;
+                bool has445 = ProbeTcpPort(ip, 445, 260);
+                bool has9100 = ProbeTcpPort(ip, 9100, 220);
+                bool has631 = !has9100 && ProbeTcpPort(ip, 631, 220);
+                if (!has445 && !has9100 && !has631) return;
+
+                string hostName = ip;
+                try
+                {
+                    var entry = Dns.GetHostEntry(ip);
+                    if (entry != null && !string.IsNullOrWhiteSpace(entry.HostName))
+                        hostName = entry.HostName;
+                }
+                catch { }
+
+                var shares = new List<string>();
+                if (has445)
+                {
+                    try
+                    {
+                        string nv = RunCmdCapture("net.exe", "view \\\\" + ip, 1400);
+                        foreach (var raw in (nv ?? "").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            string ln = raw.Trim();
+                            if (ln.IndexOf(" Print", StringComparison.OrdinalIgnoreCase) >= 0 || ln.IndexOf(" Disk", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                string[] parts = ln.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                                if (parts.Length >= 2)
+                                    shares.Add(parts[0] + " (" + (ln.IndexOf(" Print", StringComparison.OrdinalIgnoreCase) >= 0 ? "Máy in" : "Thư mục") + ")");
+                            }
+                        }
+                    }
+                    catch { }
+                }
+
+                lock (lockObj)
+                {
+                    found.Add(new Dictionary<string, object>
+                    {
+                        { "ip", ip },
+                        { "idx", i },
+                        { "host", hostName },
+                        { "smb", has445 },
+                        { "printerPort", has9100 || has631 },
+                        { "shares", shares }
+                    });
+                }
+            });
+
+            found.Sort((a, b) => Convert.ToInt32(a["idx"]).CompareTo(Convert.ToInt32(b["idx"])));
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "localIp", localIp },
+                { "subnet", prefix + "1–254" },
+                { "hosts", found }
+            };
+        }
+
+        private static bool ProbeTcpPort(string ip, int port, int timeoutMs)
+        {
+            try
+            {
+                using (var tcp = new TcpClient())
+                {
+                    var ar = tcp.BeginConnect(ip, port, null, null);
+                    if (!ar.AsyncWaitHandle.WaitOne(timeoutMs, false)) return false;
+                    tcp.EndConnect(ar);
+                    return true;
+                }
+            }
+            catch { return false; }
+        }
+
+        private Dictionary<string, object> OpenUncPath(string ip)
+        {
+            ip = (ip ?? "").Trim();
+            if (string.IsNullOrEmpty(ip)) return Fail("Thiếu địa chỉ IP.");
+            try
+            {
+                Process.Start("explorer.exe", "\\\\" + ip);
+                return Ok("Đã mở chia sẻ LAN \\\\" + ip);
+            }
+            catch (Exception ex) { return Fail(ex.Message); }
+        }
+
+        private Dictionary<string, object> DetectAllPrinters()
+        {
+            var installed = new List<Dictionary<string, object>>();
+            var pnpDevices = new List<Dictionary<string, object>>();
+
+            try
+            {
+                using (var s = new ManagementObjectSearcher("SELECT Name, DriverName, PortName, Default, WorkOffline, PrinterStatus FROM Win32_Printer"))
+                {
+                    foreach (ManagementObject mo in s.Get())
+                    {
+                        string name = Convert.ToString(mo["Name"] ?? "");
+                        if (string.IsNullOrWhiteSpace(name)) continue;
+                        string low = name.ToLowerInvariant();
+                        if (low.Contains("onenote") || low.Contains("microsoft print to pdf") || low.Contains("microsoft xps") || low.Contains("fax"))
+                            continue;
+                        installed.Add(new Dictionary<string, object>
+                        {
+                            { "name", name },
+                            { "driver", Convert.ToString(mo["DriverName"] ?? "—") },
+                            { "port", Convert.ToString(mo["PortName"] ?? "—") },
+                            { "isDefault", mo["Default"] != null && Convert.ToBoolean(mo["Default"]) },
+                            { "offline", mo["WorkOffline"] != null && Convert.ToBoolean(mo["WorkOffline"]) }
+                        });
+                    }
+                }
+            }
+            catch { }
+
+            try
+            {
+                using (var s = new ManagementObjectSearcher("SELECT Name, DeviceID, PNPClass, ConfigManagerErrorCode, Status FROM Win32_PnPEntity"))
+                {
+                    foreach (ManagementObject mo in s.Get())
+                    {
+                        string pnpClass = Convert.ToString(mo["PNPClass"] ?? "");
+                        string devId = Convert.ToString(mo["DeviceID"] ?? "");
+                        string name = Convert.ToString(mo["Name"] ?? "");
+                        int err = mo["ConfigManagerErrorCode"] != null ? Convert.ToInt32(mo["ConfigManagerErrorCode"]) : 0;
+
+                        bool isPrinter = pnpClass.Equals("Printer", StringComparison.OrdinalIgnoreCase)
+                            || pnpClass.Equals("PrintQueue", StringComparison.OrdinalIgnoreCase)
+                            || devId.IndexOf("USBPRINT", StringComparison.OrdinalIgnoreCase) >= 0
+                            || (err != 0 && (name.IndexOf("Canon", StringComparison.OrdinalIgnoreCase) >= 0
+                                || name.IndexOf("LBP", StringComparison.OrdinalIgnoreCase) >= 0
+                                || name.IndexOf("LaserJet", StringComparison.OrdinalIgnoreCase) >= 0
+                                || name.IndexOf("Brother", StringComparison.OrdinalIgnoreCase) >= 0
+                                || name.IndexOf("Epson", StringComparison.OrdinalIgnoreCase) >= 0
+                                || name.IndexOf("Printer", StringComparison.OrdinalIgnoreCase) >= 0));
+
+                        if (!isPrinter) continue;
+                        string low = name.ToLowerInvariant();
+                        if (low.Contains("root print queue") || low.Contains("microsoft print to pdf") || low.Contains("microsoft xps") || low.Contains("onenote") || low.Contains("fax"))
+                            continue;
+
+                        pnpDevices.Add(new Dictionary<string, object>
+                        {
+                            { "name", string.IsNullOrWhiteSpace(name) ? devId : name },
+                            { "deviceId", devId },
+                            { "errCode", err },
+                            { "missingDriver", err != 0 }
+                        });
+                    }
+                }
+            }
+            catch { }
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "installed", installed },
+                { "pnp", pnpDevices }
+            };
+        }
+
+        private Dictionary<string, object> ExecutePrinterHelper(string mode)
+        {
+            mode = (mode ?? "wizard").ToLowerInvariant();
+            try
+            {
+                if (mode == "whql")
+                {
+                    if (_hw.IsAdmin) RunCmdCapture("pnputil.exe", "/scan-devices", 10000);
+                    Process.Start(new ProcessStartInfo("ms-settings:windowsupdate-optionalupdates") { UseShellExecute = true });
+                    return Ok("Đã quét lại thiết bị PnP & mở Windows Optional Driver Updates (30.000+ driver WHQL)!");
+                }
+                if (mode == "canon2900")
+                {
+                    string localInf = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"tools\drivers\canon2900");
+                    if (Directory.Exists(localInf) && _hw.IsAdmin)
+                    {
+                        string outTxt = RunCmdCapture("pnputil.exe", "/add-driver \"" + localInf + "\\*.inf\" /subdirs /install", 30000);
+                        return new Dictionary<string, object> { { "ok", true }, { "message", "Đã nạp Driver Canon LBP 2900 từ thư mục USB!" }, { "output", outTxt } };
+                    }
+                    Process.Start(new ProcessStartInfo("https://vn.canon/vi/support/0100278201") { UseShellExecute = true });
+                    return Ok("Đã mở trang tải chính chủ Driver Canon LBP 2900 (64-bit)!");
+                }
+                Process.Start("rundll32.exe", "printui.dll,PrintUIEntry /il");
+                return Ok("Đã mở trình thêm Máy in Windows (Add Printer Wizard).");
+            }
+            catch (Exception ex) { return Fail(ex.Message); }
+        }
+
+        private Dictionary<string, object> ScanStubbornApps()
+        {
+            string[] targets = new[]
+            {
+                "360 Total Security", "360 Safe", "360Security", "WPS Office", "Kingsoft",
+                "McAfee", "Avast", "AVG Antivirus", "CCleaner", "ByteFence", "Segurazo",
+                "SAntivirus", "QQPCMgr", "Tencent", "RAV Endpoint", "Reason Cybersecurity",
+                "Driver Booster", "IObit", "Advanced SystemCare", "Baidu", "Sogou", "Web Companion"
+            };
+
+            var found = new List<Dictionary<string, object>>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var roots = new[]
+            {
+                Tuple.Create(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+                Tuple.Create(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+                Tuple.Create(Registry.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall")
+            };
+
+            foreach (var r in roots)
+            {
+                try
+                {
+                    using (var key = r.Item1.OpenSubKey(r.Item2))
+                    {
+                        if (key == null) continue;
+                        foreach (var sub in key.GetSubKeyNames())
+                        {
+                            using (var sk = key.OpenSubKey(sub))
+                            {
+                                if (sk == null) continue;
+                                string dn = Convert.ToString(sk.GetValue("DisplayName") ?? "").Trim();
+                                if (string.IsNullOrEmpty(dn)) continue;
+                                bool match = targets.Any(t => dn.IndexOf(t, StringComparison.OrdinalIgnoreCase) >= 0);
+                                if (!match || !seen.Add(dn)) continue;
+
+                                string pub = Convert.ToString(sk.GetValue("Publisher") ?? "—").Trim();
+                                string qCmd = Convert.ToString(sk.GetValue("QuietUninstallString") ?? "").Trim();
+                                string uCmd = Convert.ToString(sk.GetValue("UninstallString") ?? "").Trim();
+                                string cmd = !string.IsNullOrEmpty(qCmd) ? qCmd : uCmd;
+
+                                found.Add(new Dictionary<string, object>
+                                {
+                                    { "name", dn },
+                                    { "publisher", string.IsNullOrEmpty(pub) ? "—" : pub },
+                                    { "cmd", cmd }
+                                });
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "apps", found }
+            };
+        }
+
+        private Dictionary<string, object> UninstallStubbornApp(string cmd, string name)
+        {
+            if (string.IsNullOrWhiteSpace(cmd)) return Fail("Không tìm thấy lệnh gỡ cài đặt cho " + name);
+            try
+            {
+                Process.Start(new ProcessStartInfo("cmd.exe", "/c " + cmd) { UseShellExecute = true });
+                return Ok("Đã khởi chạy trình gỡ cài đặt cho: " + name);
+            }
+            catch (Exception ex) { return Fail("Không thể chạy trình gỡ: " + ex.Message); }
+        }
+
+        // ===================== OFFICE & VIETNAMESE FONT CONVERTER =====================
+        private Dictionary<string, object> ConvertFontClipboard(string fromEnc, string toEnc)
+        {
+            string clipIn = "";
+            string clipOut = "";
+            string detected = fromEnc;
+            Exception err = null;
+
+            var t = new System.Threading.Thread(() =>
+            {
+                try
+                {
+                    if (System.Windows.Forms.Clipboard.ContainsText())
+                    {
+                        clipIn = System.Windows.Forms.Clipboard.GetText();
+                        if (string.Equals(fromEnc, "auto", StringComparison.OrdinalIgnoreCase))
+                            detected = VietnameseFontConverter.DetectEncoding(clipIn);
+                        clipOut = VietnameseFontConverter.ConvertText(clipIn, detected, toEnc);
+                        if (!string.IsNullOrEmpty(clipOut))
+                            System.Windows.Forms.Clipboard.SetText(clipOut);
+                    }
+                }
+                catch (Exception ex) { err = ex; }
+            });
+            t.SetApartmentState(System.Threading.ApartmentState.STA);
+            t.Start();
+            t.Join(3000);
+
+            if (err != null) return Fail("Lỗi đọc/ghi Clipboard: " + err.Message);
+            if (string.IsNullOrEmpty(clipIn)) return Fail("Clipboard hiện đang trống — hãy Copy đoạn văn bản cần chuyển mã trước!");
+
+            string preview = clipOut.Length > 240 ? (clipOut.Substring(0, 240) + "…") : clipOut;
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "detected", detected },
+                { "result", clipOut },
+                { "message", string.Format("Đã chuyển mã Clipboard ({0} → {1}) và lưu sẵn vào Clipboard (bấm Ctrl+V để dán)!", detected.ToUpperInvariant(), toEnc.ToUpperInvariant()) },
+                { "preview", preview }
+            };
+        }
+
+        private Dictionary<string, object> ConvertFontTextDirect(string text, string fromEnc, string toEnc)
+        {
+            if (string.IsNullOrEmpty(text)) return Fail("Vui lòng nhập hoặc dán văn bản cần chuyển mã.");
+            string detected = string.Equals(fromEnc, "auto", StringComparison.OrdinalIgnoreCase)
+                ? VietnameseFontConverter.DetectEncoding(text)
+                : fromEnc;
+            string res = VietnameseFontConverter.ConvertText(text, detected, toEnc);
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "detected", detected },
+                { "result", res },
+                { "message", "Đã chuyển mã xong (" + detected.ToUpperInvariant() + " → " + toEnc.ToUpperInvariant() + ")!" }
+            };
+        }
+
+        private Dictionary<string, object> ConvertFontDocxAction(string path, string fromEnc, string toEnc)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+                return Fail("Vui lòng chọn file Word (.docx) hợp lệ.");
+            try
+            {
+                int runs;
+                string outFile = VietnameseFontConverter.ConvertDocxFile(path, fromEnc, toEnc, out runs);
+                try { Process.Start("explorer.exe", "/select,\"" + outFile + "\""); } catch { }
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "outPath", outFile },
+                    { "runs", runs },
+                    { "message", string.Format("Thành công! Đã chuyển {0} đoạn chữ và lưu file mới tại: {1}", runs, outFile) }
+                };
+            }
+            catch (Exception ex)
+            {
+                return Fail("Lỗi chuyển mã file .docx: " + ex.Message);
+            }
+        }
+
+        private Dictionary<string, object> FixOfficeBlankLogin()
+        {
+            var log = new StringBuilder();
+            try
+            {
+                // 1. Set ADAL/WAM override keys to fix white sign-in window
+                using (var k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Office\16.0\Common\Identity"))
+                {
+                    if (k != null)
+                    {
+                        k.SetValue("EnableADAL", 1, RegistryValueKind.DWord);
+                        k.SetValue("DisableADALatopWAMOverride", 1, RegistryValueKind.DWord);
+                        k.SetValue("DisableAADWAM", 1, RegistryValueKind.DWord);
+                    }
+                }
+                log.AppendLine("[OK] Đã thiết lập EnableADAL=1 & DisableAADWAM=1 (Fix trắng khung đăng nhập Office)");
+
+                // 2. Clear cached Office Identity / Licensing tokens safely
+                string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                string[] dirs = new[]
+                {
+                    Path.Combine(localApp, @"Microsoft\Office\16.0\Licensing"),
+                    Path.Combine(localApp, @"Microsoft\IdentityCache")
+                };
+                long b = 0; int c = 0;
+                foreach (var d in dirs) CleanFolderSafe(d, ref b, ref c);
+                log.AppendLine("[OK] Đã xóa cache đăng nhập Office cũ (" + c + " tệp)");
+
+                // 3. Ensure TLS 1.2 enabled for Schannel / WinHTTP
+                using (var k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Internet Settings"))
+                {
+                    if (k != null) k.SetValue("SecureProtocols", 2720, RegistryValueKind.DWord); // TLS 1.2 + 1.1 + 1.0
+                }
+                log.AppendLine("[OK] Đã bật chuẩn bảo mật TLS 1.2 cho khung đăng nhập Office");
+
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "message", "Đã fix xong lỗi trắng khung đăng nhập Office! Hãy mở lại Word / Excel để đăng nhập." },
+                    { "output", log.ToString() }
+                };
+            }
+            catch (Exception ex) { return Fail("Lỗi fix đăng nhập Office: " + ex.Message); }
+        }
+
+        private Dictionary<string, object> FixOfficeError0xC004F011()
+        {
+            if (!_hw.IsAdmin) return Fail("Fix lỗi 0xC004F011 cần chạy quyền Admin.");
+            var log = new StringBuilder();
+            try
+            {
+                log.AppendLine(RunCmdCapture("cmd.exe", "/c net stop sppsvc & net start sppsvc", 10000));
+                log.AppendLine(RunCmdCapture("cmd.exe", "/c net stop ClickToRunSvc & net start ClickToRunSvc", 10000));
+                string[] osppPaths = new[]
+                {
+                    @"C:\Program Files\Microsoft Office\Office16\OSPP.VBS",
+                    @"C:\Program Files (x86)\Microsoft Office\Office16\OSPP.VBS"
+                };
+                string ospp = osppPaths.FirstOrDefault(File.Exists);
+                if (!string.IsNullOrEmpty(ospp))
+                {
+                    log.AppendLine("=== Trạng thái giấy phép Office (OSPP.VBS) ===");
+                    log.AppendLine(RunCmdCapture("cscript.exe", "//nologo \"" + ospp + "\" /dstatus", 12000));
+                }
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "message", "Đã khởi động lại Software Protection (sppsvc) & ClickToRunSvc để khắc phục lỗi 0xC004F011!" },
+                    { "output", log.ToString() }
+                };
+            }
+            catch (Exception ex) { return Fail("Lỗi xử lý 0xC004F011: " + ex.Message); }
+        }
+
+        private Dictionary<string, object> ApplyWordNd30Standard()
+        {
+            var log = new StringBuilder();
+            try
+            {
+                // Set Word measurement unit to Centimeters (1) in Registry
+                using (var k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Office\16.0\Word\Options"))
+                {
+                    if (k != null) k.SetValue("MeasurementUnits", 1, RegistryValueKind.DWord);
+                }
+                log.AppendLine("[OK] Đã chuyển đơn vị thước đo Word sang Centimet (cm)");
+
+                // Apply Decree 30/2020/ND-CP defaults to Normal.dotm via Word COM if Microsoft Word is installed
+                string ps = @"
+$ErrorActionPreference='Stop'
+$word = New-Object -ComObject Word.Application
+$word.Visible = $false
+try {
+  $nt = $word.NormalTemplate
+  $doc = $nt.OpenAsDocument()
+  $doc.PageSetup.PaperSize = 7 # wdPaperA4
+  $doc.PageSetup.TopMargin = $word.CentimetersToPoints(2.0)
+  $doc.PageSetup.BottomMargin = $word.CentimetersToPoints(2.0)
+  $doc.PageSetup.LeftMargin = $word.CentimetersToPoints(3.0)
+  $doc.PageSetup.RightMargin = $word.CentimetersToPoints(1.5)
+  $st = $doc.Styles.Item('Normal')
+  $st.Font.Name = 'Times New Roman'
+  $st.Font.Size = 13
+  $st.ParagraphFormat.LineSpacingRule = 0
+  $st.ParagraphFormat.SpaceAfter = 6
+  $doc.Save()
+  $doc.Close()
+  Write-Output 'OK_COM'
+} finally {
+  $word.Quit()
+}";
+                string res = RunCmdCapture("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + ps.Replace("\"", "\\\"") + "\"", 18000);
+                if (res.IndexOf("OK_COM", StringComparison.OrdinalIgnoreCase) >= 0)
+                    log.AppendLine("[OK] Đã cập nhật Normal.dotm chuẩn Nghị định 30/2020/NĐ-CP: Khổ A4, Lề Trên 2cm · Dưới 2cm · Trái 3cm · Phải 1.5cm, Font Times New Roman 13pt!");
+                else
+                    log.AppendLine("[Lưu ý] Đã đặt đơn vị cm trong Registry. Không gọi được Word COM (có thể chưa cài Microsoft Word hoặc Word đang mở).");
+
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "message", "Đã áp dụng cấu hình hành chính chuẩn NĐ30/2020 cho Microsoft Word!" },
+                    { "output", log.ToString() }
+                };
+            }
+            catch (Exception ex) { return Fail("Lỗi áp chuẩn NĐ30: " + ex.Message); }
+        }
+
+        private Dictionary<string, object> RunOfficeOdtInstaller(string ver, string mode)
+        {
+            try
+            {
+                string officeDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"tools\office");
+                Directory.CreateDirectory(officeDir);
+
+                string prodId = "ProPlus2021Volume";
+                string channel = "PerpetualVL2021";
+                if (ver == "365") { prodId = "O365ProPlusRetail"; channel = "Current"; }
+                else if (ver == "2024") { prodId = "ProPlus2024Volume"; channel = "PerpetualVL2024"; }
+                else if (ver == "2019") { prodId = "ProPlus2019Volume"; channel = "PerpetualVL2019"; }
+                else if (ver == "2016") { prodId = "ProPlusRetail"; channel = "Current"; }
+
+                string cfgXml = string.Format(
+                    "<Configuration>\r\n" +
+                    "  <Add OfficeClientEdition=\"64\" Channel=\"{0}\">\r\n" +
+                    "    <Product ID=\"{1}\">\r\n" +
+                    "      <Language ID=\"en-us\" />\r\n" +
+                    "      <Language ID=\"vi-vn\" />\r\n" +
+                    "      <ExcludeApp ID=\"Access\" />\r\n" +
+                    "      <ExcludeApp ID=\"Groove\" />\r\n" +
+                    "      <ExcludeApp ID=\"Lync\" />\r\n" +
+                    "      <ExcludeApp ID=\"OneDrive\" />\r\n" +
+                    "      <ExcludeApp ID=\"OneNote\" />\r\n" +
+                    "      <ExcludeApp ID=\"Outlook\" />\r\n" +
+                    "      <ExcludeApp ID=\"Publisher\" />\r\n" +
+                    "      <ExcludeApp ID=\"Teams\" />\r\n" +
+                    "    </Product>\r\n" +
+                    "  </Add>\r\n" +
+                    "  <Display Level=\"Full\" AcceptEULA=\"TRUE\" />\r\n" +
+                    "</Configuration>\r\n", channel, prodId);
+
+                string cfgPath = Path.Combine(officeDir, "office_" + ver + ".xml");
+                File.WriteAllText(cfgPath, cfgXml, Encoding.UTF8);
+
+                string setupExe = Path.Combine(officeDir, "setup.exe");
+                if (!File.Exists(setupExe))
+                {
+                    // Try downloading official Office Deployment Tool via winget
+                    RunCmdCapture("winget.exe", "download --id Microsoft.OfficeDeploymentTool --exact -d \"" + officeDir + "\" --accept-package-agreements --accept-source-agreements --disable-interactivity", 45000);
+                    var odtExe = Directory.GetFiles(officeDir, "officedeploymenttool*.exe").FirstOrDefault();
+                    if (!string.IsNullOrEmpty(odtExe))
+                        RunCmdCapture(odtExe, "/quiet /extract:\"" + officeDir + "\"", 20000);
+                }
+
+                if (!File.Exists(setupExe))
+                {
+                    try { Process.Start("explorer.exe", officeDir); } catch { }
+                    return new Dictionary<string, object>
+                    {
+                        { "ok", true },
+                        { "message", "Đã tạo sẵn file cấu hình " + Path.GetFileName(cfgPath) + " tại tools\\office\\. Hãy tải setup.exe (Office Deployment Tool) đặt vào thư mục này rồi chạy lại!" }
+                    };
+                }
+
+                string arg = (mode == "install")
+                    ? ("/configure \"" + cfgPath + "\"")
+                    : ("/download \"" + cfgPath + "\"");
+                Process.Start(new ProcessStartInfo(setupExe, arg) { WorkingDirectory = officeDir, UseShellExecute = true });
+
+                return Ok((mode == "install" ? "Đang khởi chạy cài đặt Office " : "Đang tải bộ cài Offline Office ") + ver + " (Word + Excel + PowerPoint · EN/VI) tại tools\\office\\!");
+            }
+            catch (Exception ex) { return Fail("Lỗi Office ODT: " + ex.Message); }
+        }
+
+        // ===================== TASK 4: SHORTCUT VIRUS CLEANER, TREESIZE MINI & IMAGE CONVERTER =====================
+        private Dictionary<string, object> CleanShortcutVirusOnDrive(string driveInput)
+        {
+            string drv = (driveInput ?? "").Trim().TrimEnd('\\', '/');
+            if (drv.Length == 1) drv += ":";
+            if (drv.Length != 2 || drv[1] != ':')
+                return Fail("Vui lòng chọn ổ đĩa hoặc USB hợp lệ (ví dụ D:, E:).");
+            string root = drv + "\\";
+            if (!Directory.Exists(root))
+                return Fail("Không tìm thấy ổ đĩa " + root);
+
+            var protectedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "System Volume Information", "$RECYCLE.BIN", "$Recycle.Bin", "Recovery",
+                "Windows", "Program Files", "Program Files (x86)", "ProgramData", "Boot", "PerfLogs", "MSOCache"
+            };
+            string[] badLnkPatterns = new[] { "cmd.exe", "wscript", "cscript", "powershell", "rundll32", "mshta", ".vbs", ".vbe", ".js", ".jse", ".bat", ".scr" };
+
+            int delLnk = 0, delScripts = 0, unhidden = 0;
+            var log = new StringBuilder();
+            log.AppendLine("=== Quét & Diệt Virus Shortcut trên " + root + " ===");
+
+            try
+            {
+                // 1. Check root files for autorun.inf, suspicious scripts & malicious .lnk shortcuts
+                foreach (var f in Directory.GetFiles(root))
+                {
+                    try
+                    {
+                        string name = Path.GetFileName(f);
+                        string ext = Path.GetExtension(f).ToLowerInvariant();
+
+                        if (name.Equals("autorun.inf", StringComparison.OrdinalIgnoreCase) || ext == ".vbs" || ext == ".vbe" || ext == ".jse" || ext == ".wsf")
+                        {
+                            File.SetAttributes(f, FileAttributes.Normal);
+                            File.Delete(f);
+                            delScripts++;
+                            log.AppendLine("[ĐÃ XÓA] Tệp độc hại: " + name);
+                            continue;
+                        }
+
+                        if (ext == ".lnk")
+                        {
+                            byte[] raw = File.ReadAllBytes(f);
+                            string ascii = Encoding.ASCII.GetString(raw).ToLowerInvariant();
+                            string utf16 = Encoding.Unicode.GetString(raw).ToLowerInvariant();
+                            bool malicious = badLnkPatterns.Any(p => ascii.Contains(p) || utf16.Contains(p));
+                            if (malicious)
+                            {
+                                File.SetAttributes(f, FileAttributes.Normal);
+                                File.Delete(f);
+                                delLnk++;
+                                log.AppendLine("[ĐÃ XÓA] Shortcut virus: " + name);
+                                continue;
+                            }
+                        }
+
+                        var attr = File.GetAttributes(f);
+                        if ((attr & (FileAttributes.Hidden | FileAttributes.System)) != 0 && !name.StartsWith("pagefile", StringComparison.OrdinalIgnoreCase) && !name.StartsWith("hiberfil", StringComparison.OrdinalIgnoreCase) && !name.StartsWith("swapfile", StringComparison.OrdinalIgnoreCase) && !name.StartsWith("bootmgr", StringComparison.OrdinalIgnoreCase))
+                        {
+                            File.SetAttributes(f, attr & ~(FileAttributes.Hidden | FileAttributes.System));
+                            unhidden++;
+                            log.AppendLine("[HIỆN LẠI] Tệp bị ẩn: " + name);
+                        }
+                    }
+                    catch { }
+                }
+
+                // 2. Restore hidden/system folders in root (classic USB shortcut virus hides real folders!)
+                foreach (var d in Directory.GetDirectories(root))
+                {
+                    try
+                    {
+                        string name = Path.GetFileName(d);
+                        if (protectedNames.Contains(name)) continue;
+
+                        var di = new DirectoryInfo(d);
+                        if ((di.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0)
+                        {
+                            di.Attributes = di.Attributes & ~(FileAttributes.Hidden | FileAttributes.System);
+                            unhidden++;
+                            log.AppendLine("[HIỆN LẠI] Thư mục bị ẩn: " + name);
+                        }
+                    }
+                    catch { }
+                }
+            }
+            catch (Exception ex)
+            {
+                return Fail("Lỗi khi quét " + root + ": " + ex.Message);
+            }
+
+            if (delLnk == 0 && delScripts == 0 && unhidden == 0)
+                log.AppendLine("✔ Không phát hiện virus shortcut hay thư mục bị ẩn trên " + root);
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "message", string.Format("Hoàn tất quét {0}: Xóa {1} shortcut độc hại, {2} script/autorun, hiện lại {3} thư mục/tệp bị ẩn!", root, delLnk, delScripts, unhidden) },
+                { "output", log.ToString() }
+            };
+        }
+
+        private Dictionary<string, object> ScanTreeSizeMini(string targetPath)
+        {
+            targetPath = (targetPath ?? "C:\\").Trim();
+            if (targetPath.Length == 2 && targetPath[1] == ':') targetPath += "\\";
+            if (!Directory.Exists(targetPath))
+                return Fail("Không tìm thấy thư mục: " + targetPath);
+
+            var items = new List<Dictionary<string, object>>();
+            var lockObj = new object();
+            long grandTotal = 0;
+
+            try
+            {
+                string[] subDirs = Directory.GetDirectories(targetPath);
+                Parallel.ForEach(subDirs, new ParallelOptions { MaxDegreeOfParallelism = Math.Min(8, Math.Max(2, Environment.ProcessorCount)) }, dir =>
+                {
+                    try
+                    {
+                        var di = new DirectoryInfo(dir);
+                        if ((di.Attributes & FileAttributes.ReparsePoint) != 0) return;
+                        long sz = ComputeDirSizeSafe(dir, 0);
+                        System.Threading.Interlocked.Add(ref grandTotal, sz);
+                        lock (lockObj)
+                        {
+                            items.Add(new Dictionary<string, object>
+                            {
+                                { "name", di.Name },
+                                { "path", dir },
+                                { "isDir", true },
+                                { "bytes", sz },
+                                { "gb", Math.Round(sz / 1073741824.0, 2) },
+                                { "mb", Math.Round(sz / 1048576.0, 1) }
+                            });
+                        }
+                    }
+                    catch { }
+                });
+
+                // Top-level files in targetPath
+                foreach (var f in Directory.GetFiles(targetPath))
+                {
+                    try
+                    {
+                        var fi = new FileInfo(f);
+                        long sz = fi.Length;
+                        grandTotal += sz;
+                        if (sz >= 5 * 1048576) // show files >= 5 MB
+                        {
+                            items.Add(new Dictionary<string, object>
+                            {
+                                { "name", fi.Name },
+                                { "path", f },
+                                { "isDir", false },
+                                { "bytes", sz },
+                                { "gb", Math.Round(sz / 1073741824.0, 2) },
+                                { "mb", Math.Round(sz / 1048576.0, 1) }
+                            });
+                        }
+                    }
+                    catch { }
+                }
+            }
+            catch (Exception ex)
+            {
+                return Fail("Lỗi quét dung lượng: " + ex.Message);
+            }
+
+            items.Sort((a, b) => Convert.ToInt64(b["bytes"]).CompareTo(Convert.ToInt64(a["bytes"])));
+            if (items.Count > 30) items.RemoveRange(30, items.Count - 30);
+
+            foreach (var it in items)
+            {
+                long b = Convert.ToInt64(it["bytes"]);
+                it["pct"] = grandTotal > 0 ? Math.Round(b * 100.0 / grandTotal, 1) : 0.0;
+            }
+
+            string parent = "";
+            try
+            {
+                var p = Directory.GetParent(targetPath.TrimEnd('\\'));
+                if (p != null) parent = p.FullName;
+            }
+            catch { }
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "path", targetPath },
+                { "parent", parent },
+                { "totalGb", Math.Round(grandTotal / 1073741824.0, 2) },
+                { "items", items }
+            };
+        }
+
+        private static long ComputeDirSizeSafe(string path, int depth)
+        {
+            if (depth > 14) return 0;
+            long total = 0;
+            try
+            {
+                foreach (var f in Directory.GetFiles(path))
+                {
+                    try { total += new FileInfo(f).Length; } catch { }
+                }
+                foreach (var d in Directory.GetDirectories(path))
+                {
+                    try
+                    {
+                        var attr = File.GetAttributes(d);
+                        if ((attr & FileAttributes.ReparsePoint) != 0) continue; // skip junctions/symlinks
+                        total += ComputeDirSizeSafe(d, depth + 1);
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+            return total;
+        }
+
+        private Dictionary<string, object> OpenFolderSafe(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return Fail("Đường dẫn trống.");
+            try
+            {
+                if (File.Exists(path))
+                    Process.Start("explorer.exe", "/select,\"" + path + "\"");
+                else if (Directory.Exists(path))
+                    Process.Start("explorer.exe", "\"" + path + "\"");
+                else
+                    return Fail("Không tìm thấy đường dẫn: " + path);
+                return Ok("Đã mở trong Windows Explorer.");
+            }
+            catch (Exception ex) { return Fail(ex.Message); }
+        }
+
+        private Dictionary<string, object> ConvertImageFormat(string inputPath, string targetFmt)
+        {
+            if (string.IsNullOrWhiteSpace(inputPath) || !File.Exists(inputPath))
+                return Fail("Vui lòng chọn file ảnh hợp lệ.");
+            targetFmt = (targetFmt ?? "jpg").ToLowerInvariant().TrimStart('.');
+            try
+            {
+                string dir = Path.GetDirectoryName(inputPath) ?? "";
+                string baseName = Path.GetFileNameWithoutExtension(inputPath);
+                string outExt = targetFmt == "jpeg" ? "jpg" : targetFmt;
+                string outPath = Path.Combine(dir, baseName + "_converted." + outExt);
+
+                using (var img = System.Drawing.Image.FromFile(inputPath))
+                {
+                    if (outExt == "jpg")
+                    {
+                        var jpgEnc = System.Drawing.Imaging.ImageCodecInfo.GetImageEncoders()
+                            .FirstOrDefault(c => c.FormatID == System.Drawing.Imaging.ImageFormat.Jpeg.Guid);
+                        if (jpgEnc != null)
+                        {
+                            var ep = new System.Drawing.Imaging.EncoderParameters(1);
+                            ep.Param[0] = new System.Drawing.Imaging.EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 92L);
+                            img.Save(outPath, jpgEnc, ep);
+                        }
+                        else img.Save(outPath, System.Drawing.Imaging.ImageFormat.Jpeg);
+                    }
+                    else if (outExt == "png") img.Save(outPath, System.Drawing.Imaging.ImageFormat.Png);
+                    else if (outExt == "bmp") img.Save(outPath, System.Drawing.Imaging.ImageFormat.Bmp);
+                    else if (outExt == "gif") img.Save(outPath, System.Drawing.Imaging.ImageFormat.Gif);
+                    else if (outExt == "tiff" || outExt == "tif") img.Save(outPath, System.Drawing.Imaging.ImageFormat.Tiff);
+                    else if (outExt == "ico")
+                    {
+                        using (var bmp = new System.Drawing.Bitmap(img, new System.Drawing.Size(256, 256)))
+                        using (var ms = new MemoryStream())
+                        {
+                            bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+                            byte[] pngData = ms.ToArray();
+                            using (var fs = new FileStream(outPath, FileMode.Create, FileAccess.Write))
+                            using (var bw = new BinaryWriter(fs))
+                            {
+                                // Standard PNG-in-ICO header (256x256)
+                                bw.Write((short)0); bw.Write((short)1); bw.Write((short)1);
+                                bw.Write((byte)0); bw.Write((byte)0); bw.Write((byte)0); bw.Write((byte)0);
+                                bw.Write((short)1); bw.Write((short)32);
+                                bw.Write(pngData.Length); bw.Write(22);
+                                bw.Write(pngData);
+                            }
+                        }
+                    }
+                    else return Fail("Chưa hỗ trợ định dạng đích: " + outExt);
+                }
+
+                try { Process.Start("explorer.exe", "/select,\"" + outPath + "\""); } catch { }
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "outPath", outPath },
+                    { "message", "Đã chuyển đổi ảnh sang " + outExt.ToUpperInvariant() + " tại: " + outPath }
+                };
+            }
+            catch (Exception ex) { return Fail("Lỗi chuyển đổi ảnh: " + ex.Message); }
+        }
+
+        // ===================== TASK 7 & 8: WHQL DRIVERS, FORMAT/MBR2GPT, QUICK BACKUP, TIB & LICENSE =====================
+        private Dictionary<string, object> ScanMissingDriversWhql()
+        {
+            var missing = new List<Dictionary<string, object>>();
+            try
+            {
+                using (var s = new ManagementObjectSearcher("SELECT Name, DeviceID, ConfigManagerErrorCode, Manufacturer FROM Win32_PnPEntity WHERE ConfigManagerErrorCode != 0"))
+                {
+                    foreach (ManagementObject mo in s.Get())
+                    {
+                        missing.Add(new Dictionary<string, object>
+                        {
+                            { "name", Convert.ToString(mo["Name"] ?? "Unknown Device") },
+                            { "id", Convert.ToString(mo["DeviceID"] ?? "") },
+                            { "code", Convert.ToInt32(mo["ConfigManagerErrorCode"] ?? 0) },
+                            { "maker", Convert.ToString(mo["Manufacturer"] ?? "—") }
+                        });
+                    }
+                }
+            }
+            catch { }
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "devices", missing },
+                { "message", missing.Count == 0 ? "Tất cả thiết bị đã nhận đủ Driver chuẩn!" : ("Phát hiện " + missing.Count + " thiết bị thiếu hoặc lỗi Driver.") }
+            };
+        }
+
+        private Dictionary<string, object> FormatDataVolumeSafe(string letter, string fs, string label)
+        {
+            if (!_hw.IsAdmin) return Fail("Format phân vùng yêu cầu quyền Admin.");
+            letter = (letter ?? "").Trim().TrimEnd(':', '\\').ToUpperInvariant();
+            if (letter.Length != 1 || letter == "C")
+                return Fail("An toàn hệ thống: Không cho phép Format ổ C: (ổ chứa Windows)!");
+
+            string sysDrive = (Environment.GetEnvironmentVariable("SystemDrive") ?? "C:").TrimEnd(':').ToUpperInvariant();
+            if (letter == sysDrive)
+                return Fail("Không cho phép Format phân vùng đang chứa hệ điều hành (" + sysDrive + ":)!");
+
+            fs = (fs ?? "NTFS").ToUpperInvariant();
+            if (fs != "NTFS" && fs != "EXFAT" && fs != "FAT32") fs = "NTFS";
+            string safeLabel = string.Concat((label ?? "Data").Where(ch => char.IsLetterOrDigit(ch) || ch == ' ' || ch == '_' || ch == '-')).Trim();
+            if (string.IsNullOrEmpty(safeLabel)) safeLabel = "Data";
+
+            string ps = string.Format("Format-Volume -DriveLetter '{0}' -FileSystem {1} -NewFileSystemLabel '{2}' -Confirm:$false -Force", letter, fs, safeLabel);
+            string outTxt = RunCmdCapture("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + ps + "\"", 30000);
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "message", string.Format("Đã Format nhanh ổ {0}: sang định dạng {1} (Nhãn: {2})!", letter, fs, safeLabel) },
+                { "output", outTxt }
+            };
+        }
+
+        private Dictionary<string, object> CheckMbr2GptConversion()
+        {
+            if (!_hw.IsAdmin) return Fail("Kiểm tra chuyển đổi MBR → GPT cần chạy quyền Admin.");
+            string outTxt = RunCmdCapture("mbr2gpt.exe", "/validate /allowFullOS", 15000);
+            bool valid = outTxt.IndexOf("completed successfully", StringComparison.OrdinalIgnoreCase) >= 0;
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "valid", valid },
+                { "message", valid
+                    ? "Ổ đĩa đạt chuẩn chuyển MBR → GPT không mất dữ liệu! (Chạy: mbr2gpt /convert /allowFullOS trong CMD Admin rồi đổi BIOS sang UEFI)"
+                    : "Đã kiểm tra trạng thái phân vùng GPT/MBR (nếu ổ đã là GPT thì không cần chuyển đổi)." },
+                { "output", outTxt }
+            };
+        }
+
+        private Dictionary<string, object> BackupQuickZaloWifiDocs(string destRoot)
+        {
+            if (string.IsNullOrWhiteSpace(destRoot))
+                destRoot = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "backup_" + DateTime.Now.ToString("yyyyMMdd_HHmm"));
+            else
+                destRoot = Path.Combine(destRoot, "LapTool_Backup_" + DateTime.Now.ToString("yyyyMMdd_HHmm"));
+
+            var log = new StringBuilder();
+            try
+            {
+                Directory.CreateDirectory(destRoot);
+                log.AppendLine("=== Sao lưu nhanh vào: " + destRoot + " ===");
+
+                // 1. Export all Wi-Fi profiles (with clear key)
+                string wifiDir = Path.Combine(destRoot, "WiFi_Profiles");
+                Directory.CreateDirectory(wifiDir);
+                RunCmdCapture("netsh.exe", "wlan export profile key=clear folder=\"" + wifiDir + "\"", 10000);
+                log.AppendLine("[OK] Đã xuất toàn bộ hồ sơ Wi-Fi vào WiFi_Profiles\\");
+
+                // 2. Copy Desktop, Documents, Zalo Received Files (using robocopy fast copy)
+                string userProf = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                var targets = new[]
+                {
+                    Tuple.Create("Desktop", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)),
+                    Tuple.Create("Documents", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)),
+                    Tuple.Create("Zalo_Files", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Zalo Received Files"))
+                };
+                foreach (var t in targets)
+                {
+                    if (Directory.Exists(t.Item2))
+                    {
+                        string dst = Path.Combine(destRoot, t.Item1);
+                        RunCmdCapture("robocopy.exe", string.Format("\"{0}\" \"{1}\" /E /R:1 /W:1 /MT:4 /NFL /NDL /NJH /NJS", t.Item2, dst), 60000);
+                        log.AppendLine("[OK] Đã sao lưu " + t.Item1);
+                    }
+                }
+
+                try { Process.Start("explorer.exe", "\"" + destRoot + "\""); } catch { }
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "path", destRoot },
+                    { "message", "Đã sao lưu xong Wi-Fi + Desktop + Documents + Zalo tại: " + destRoot },
+                    { "output", log.ToString() }
+                };
+            }
+            catch (Exception ex) { return Fail("Lỗi sao lưu nhanh: " + ex.Message); }
+        }
+
+        private Dictionary<string, object> OpenAcronisTibTool()
+        {
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            string[] cands = new[]
+            {
+                Path.Combine(baseDir, @"tools\acronis\TrueImage.exe"),
+                @"C:\Program Files (x86)\Acronis\TrueImageHome\TrueImage.exe",
+                @"C:\Program Files\Acronis\TrueImageHome\TrueImage.exe",
+                @"C:\Program Files (x86)\Common Files\Acronis\TrueImageHome\TrueImageHomeService.exe"
+            };
+            string exe = cands.FirstOrDefault(File.Exists);
+            if (!string.IsNullOrEmpty(exe))
+            {
+                try { Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true }); } catch { }
+                return Ok("Đã mở Acronis True Image để bung / mount ảnh .TIB!");
+            }
+            string acDir = Path.Combine(baseDir, @"tools\acronis");
+            Directory.CreateDirectory(acDir);
+            try { Process.Start("explorer.exe", acDir); } catch { }
+            return Ok("Chưa cài Acronis True Image trên máy. Bạn có thể chép bản Acronis Portable vào tools\\acronis\\TrueImage.exe để gọi 1 chạm!");
+        }
+
+        private Dictionary<string, object> GetWinOfficeLicenseStatus()
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("=== 1. BẢN QUYỀN WINDOWS ===");
+            sb.AppendLine(RunCmdCapture("cscript.exe", "//nologo \"%SystemRoot%\\System32\\slmgr.vbs\" /dli", 8000).Trim());
+            sb.AppendLine(RunCmdCapture("cscript.exe", "//nologo \"%SystemRoot%\\System32\\slmgr.vbs\" /xpr", 8000).Trim());
+
+            sb.AppendLine("\n=== 2. BẢN QUYỀN MICROSOFT OFFICE ===");
+            string[] ospps = new[]
+            {
+                @"C:\Program Files\Microsoft Office\Office16\OSPP.VBS",
+                @"C:\Program Files (x86)\Microsoft Office\Office16\OSPP.VBS"
+            };
+            string ospp = ospps.FirstOrDefault(File.Exists);
+            if (!string.IsNullOrEmpty(ospp))
+                sb.AppendLine(RunCmdCapture("cscript.exe", "//nologo \"" + ospp + "\" /dstatus", 10000).Trim());
+            else
+                sb.AppendLine("Không tìm thấy cài đặt Microsoft Office (Office16).");
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "message", "Đã kiểm tra xong trạng thái bản quyền Windows & Office!" },
+                { "output", sb.ToString() }
             };
         }
 

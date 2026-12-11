@@ -2000,6 +2000,7 @@ let backupCfg = {dataDest:'', drvDir:''};
 let toolTab = 'quick';
 const TOOLTABS = [
   ['quick',  '⚡ Tiện ích nhanh & Sửa lỗi'],
+  ['office', '📄 Office & Chuyển Font'],
   ['backup', '💾 Sao lưu Data & Driver'],
   ['opt',    '🚀 Dọn rác & Tối ưu'],
   ['disk',   '💽 Ổ cứng & BitLocker']
@@ -2071,6 +2072,77 @@ function renderTools(){
         <button class="btn sm" data-act="fixSpooler">Xóa lệnh kẹt & Sửa</button>
       </div>
       <div class="act">
+        <h3>🔗 Fix Share LAN &amp; Máy in (0x11b/0x709/0x7c)</h3>
+        <p>Sửa dứt điểm lỗi kết nối máy in &amp; thư mục chia sẻ LAN trên Win 10/11 22H2–24H2.</p>
+        <button class="btn sm pri" data-act="fixLanShare">Fix LAN 1-Click</button>
+      </div>
+      <div class="act">
+        <h3>📡 Quét 254 IP LAN (Máy in &amp; Share)</h3>
+        <p>Quét toàn bộ mạng nội bộ tìm máy tính chia sẻ thư mục (SMB) và máy in mạng.</p>
+        <button class="btn sm pri" data-act="lanScan">Quét 254 IP LAN</button>
+      </div>
+      <div class="act">
+        <h3>🖨 Nhận diện &amp; Cài Máy in USB/LAN</h3>
+        <p>Dò máy in cắm USB (kể cả thiếu driver), hỗ trợ cài Canon 2900 &amp; driver WHQL.</p>
+        <button class="btn sm" data-act="detectPrinters">Quét &amp; Cài máy in</button>
+      </div>
+      <div class="act">
+        <h3>🧹 Gỡ App Cứng Đầu (360 / WPS / Bloat)</h3>
+        <p>Quét các phần mềm hay gây nặng máy (360, WPS, McAfee, Avast, IObit…) để gỡ nhanh.</p>
+        <button class="btn sm bad" data-act="scanBloat">Quét &amp; Gỡ ngay</button>
+      </div>
+      <div class="act">
+        <h3>🦠 Diệt Virus Shortcut USB / Ổ đĩa</h3>
+        <p>Xóa shortcut/script độc hại, autorun.inf và hiện lại toàn bộ thư mục bị virus ẩn.</p>
+        <button class="btn sm pri" data-act="shortcutVirus">Quét &amp; Diệt Shortcut</button>
+      </div>
+      <div class="act">
+        <h3>📊 TreeSize Mini (Phân tích dung lượng)</h3>
+        <p>Quét nhanh xem thư mục/file nào đang chiếm nhiều GB nhất trên ổ đĩa để dọn gọn.</p>
+        <button class="btn sm pri" data-act="treeSize">Phân tích ổ đĩa</button>
+      </div>
+      <div class="act">
+        <h3>🖼 Đổi định dạng ảnh Offline</h3>
+        <p>Chuyển nhanh ảnh PNG ↔ JPG ↔ BMP ↔ GIF ↔ TIFF ↔ ICO (256px) ngay trên máy.</p>
+        <button class="btn sm" data-act="imgConvert">Đổi định dạng ảnh</button>
+      </div>
+      <div class="act">
+        <h3>📱 Liên kết Điện thoại (QR &amp; Scrcpy)</h3>
+        <p>Quét QR gửi/nhận file &amp; Clipboard 2 chiều cho iPhone/Android + chiếu màn hình Android 60 FPS.</p>
+        <button class="btn sm pri" data-act="phoneLink">Mở Liên kết ĐT</button>
+      </div>
+      <div class="act">
+        <h3>🌙 Lịch Âm 5D Ngoài Desktop</h3>
+        <p>Widget kính trong suốt xem Âm/Dương lịch, Can Chi, ghi chú ngày, đếm ngược Tết &amp; tự chạy cùng Win.</p>
+        <button class="btn sm good" data-act="lunarToggle">Bật / Tắt Lịch Âm 5D</button>
+      </div>
+      <div class="act">
+        <h3>🧩 Quét &amp; Cài Driver WHQL</h3>
+        <p>Dò thiết bị thiếu driver (chấm than vàng) và mở Windows Update Driver WHQL chính chủ.</p>
+        <button class="btn sm" data-act="scanDrivers">Quét thiếu Driver</button>
+      </div>
+      <div class="act">
+        <h3>💾 Backup nhanh Zalo + Wi-Fi + Data</h3>
+        <p>Sao lưu 1 chạm toàn bộ hồ sơ Wi-Fi, Desktop, Documents &amp; File Zalo sang USB / ổ ngoài.</p>
+        <button class="btn sm pri" data-act="quickBackupAll">Backup nhanh 1-Click</button>
+      </div>
+      <div class="act">
+        <h3>🛡 Bản quyền Win/Office &amp; Bung .TIB</h3>
+        <p>Kiểm tra chi tiết trạng thái bản quyền Windows/Office hoặc mở Acronis bung ảnh .TIB.</p>
+        <div class="row" style="gap:6px">
+          <button class="btn sm" data-act="licenseCheck">Xem bản quyền</button>
+          <button class="btn sm" data-act="openTib">Bung .TIB</button>
+        </div>
+      </div>
+      <div class="act">
+        <h3>💽 Format Ổ Dữ Liệu &amp; MBR → GPT</h3>
+        <p>Format nhanh phân vùng dữ liệu (chặn format ổ C:) hoặc kiểm tra chuyển MBR → GPT không mất dữ liệu.</p>
+        <div class="row" style="gap:6px">
+          <button class="btn sm warn" data-act="formatDataVol">Format ổ dữ liệu</button>
+          <button class="btn sm" data-act="mbr2gptCheck">Kiểm tra MBR→GPT</button>
+        </div>
+      </div>
+      <div class="act">
         <h3>🖥 Restart Taskbar / Explorer</h3>
         <p>Sửa nhanh lỗi đơ Taskbar, mất icon hoặc treo Explorer không cần tắt máy.</p>
         <button class="btn sm" data-act="restartExp">Restart Explorer</button>
@@ -2112,6 +2184,73 @@ function renderTools(){
         ].map(([id,n,d,c,adm])=>`<div class="act" style="background:var(--surface2)"><h3>${n}</h3><p>${d}</p><button class="btn sm" data-act="maint" data-arg="${encodeURIComponent(JSON.stringify([id,n,d,c,adm]))}">Xem lệnh & Chạy</button></div>`).join('')}
       </div>
     </section>`;
+  } else if(toolTab === 'office'){
+    body = `
+    <div class="grid g2" style="align-items:start">
+      <section class="card">
+        <header>
+          <div><h2>🔤 Chuyển mã Font Tiếng Việt Offline</h2><div class="note">Hỗ trợ TCVN3 (.VnTime) ↔ VNI-Windows ↔ Unicode cho Clipboard &amp; file Word (.docx).</div></div>
+          <span class="chip good">100% Offline</span>
+        </header>
+        <div class="ctl" style="margin-bottom:10px">
+          <div class="fld"><label>Bảng mã nguồn</label>
+            <select id="fcFrom"><option value="auto" selected>Tự nhận diện</option><option value="tcvn3">TCVN3 (.VnTime)</option><option value="vni">VNI-Windows</option><option value="unicode">Unicode</option></select>
+          </div>
+          <div class="fld"><label>Bảng mã đích</label>
+            <select id="fcTo"><option value="unicode" selected>Unicode (Times New Roman)</option><option value="tcvn3">TCVN3 (.VnTime)</option><option value="vni">VNI-Windows</option></select>
+          </div>
+        </div>
+        <div class="row" style="gap:8px;margin-bottom:12px">
+          <button class="btn pri" data-act="fcClip">📋 Chuyển mã Clipboard ngay</button>
+          <button class="btn good" data-act="fcDocx">📄 Chọn &amp; Chuyển file .docx</button>
+        </div>
+        <div class="fld" style="margin-bottom:8px">
+          <label>Hoặc dán nhanh văn bản vào đây để chuyển thử:</label>
+          <textarea id="fcIn" rows="3" style="width:100%;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:inherit;font-family:inherit;resize:vertical" placeholder="Dán đoạn chữ bị lỗi font TCVN3 / VNI vào đây…"></textarea>
+        </div>
+        <div class="row" style="gap:8px;margin-bottom:8px">
+          <button class="btn sm pri" data-act="fcText">Chuyển đoạn chữ trên</button>
+          <button class="btn sm" data-act="fcCopyOut">Copy kết quả</button>
+        </div>
+        <textarea id="fcOut" rows="3" readonly style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--good);font-family:inherit;resize:vertical" placeholder="Kết quả chuyển mã sẽ hiện ở đây…"></textarea>
+      </section>
+
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <section class="card">
+          <header><h2>🛠 Sửa lỗi Microsoft Office &amp; Chuẩn NĐ30</h2></header>
+          <div class="li">
+            <div class="t"><b>Fix trắng khung đăng nhập Office</b><small>Xóa cache Identity/WAM, bật ADAL &amp; TLS 1.2 khi cửa sổ đăng nhập bị trắng xóa.</small></div>
+            <button class="btn sm pri" data-act="fixOfficeLogin">Fix ngay</button>
+          </div>
+          <div class="li">
+            <div class="t"><b>Fix lỗi bản quyền 0xC004F011</b><small>Khởi động lại dịch vụ Software Protection (sppsvc), ClickToRun &amp; kiểm tra OSPP.</small></div>
+            <button class="btn sm" data-act="fixOffice011">Fix &amp; Kiểm tra</button>
+          </div>
+          <div class="li">
+            <div class="t"><b>Áp chuẩn hành chính NĐ30/2020 cho Word</b><small>Khổ A4 · Lề Trên 2cm, Dưới 2cm, Trái 3cm, Phải 1.5cm · Times New Roman 13pt.</small></div>
+            <button class="btn sm good" data-act="officeNd30">Áp chuẩn NĐ30</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <header><h2>📦 Cài / Tải Offline Microsoft Office (2016–365)</h2><span class="chip acc">Chính chủ ODT</span></header>
+          <p class="note" style="margin:0 0 10px">Tự tạo file cấu hình gọn nhẹ (Word + Excel + PowerPoint · 64-bit · Anh/Việt) bằng Microsoft Office Deployment Tool.</p>
+          <div class="ctl" style="margin-bottom:0">
+            <div class="fld" style="flex:1;min-width:170px"><label>Phiên bản Office</label>
+              <select id="offVer">
+                <option value="2021" selected>Office 2021 LTSC (Khuyên dùng)</option>
+                <option value="2024">Office 2024 LTSC</option>
+                <option value="365">Microsoft 365 Apps</option>
+                <option value="2019">Office 2019 ProPlus</option>
+                <option value="2016">Office 2016 ProPlus</option>
+              </select>
+            </div>
+            <button class="btn" data-act="officeOdt" data-arg="download">⬇ Tải Offline về USB</button>
+            <button class="btn pri" data-act="officeOdt" data-arg="install">⚡ Cài đặt 1-Click</button>
+          </div>
+        </section>
+      </div>
+    </div>`;
   } else if(toolTab === 'backup'){
     body = `
     <div class="grid g2" style="align-items:start">
@@ -2156,6 +2295,28 @@ function renderTools(){
     </div>`;
   } else if(toolTab === 'opt'){
     body = `
+    <section class="card" style="margin-bottom:14px">
+      <header>
+        <div><h2>3 Preset Tối Ưu Hệ Thống 1-Click</h2><div class="note">Chọn cấu hình tối ưu phù hợp nhu cầu máy — tự động dọn rác tạm, giải phóng RAM, làm mới DNS và tinh chỉnh Windows.</div></div>
+      </header>
+      <div class="grid g3">
+        <div class="act">
+          <h3>⚡ Preset Cơ Bản</h3>
+          <p>Dọn rác tạm, giải phóng RAM chờ, làm mới DNS &amp; tắt Telemetry nhẹ nhàng, giữ nguyên giao diện mặc định.</p>
+          <button class="btn sm pri" data-act="optPreset" data-arg="basic">Áp dụng Cơ bản</button>
+        </div>
+        <div class="act">
+          <h3>💼 Preset Văn Phòng</h3>
+          <p>Cân bằng pin &amp; hiệu năng, tăng tốc độ phản hồi cửa sổ, tắt Telemetry để máy văn phòng mượt và mát.</p>
+          <button class="btn sm pri" data-act="optPreset" data-arg="office">Áp dụng Văn phòng</button>
+        </div>
+        <div class="act">
+          <h3>🎮 Preset Gaming</h3>
+          <p>Bật Hiệu năng cao + Windows Game Mode, tắt SysMain/Telemetry &amp; giảm hiệu ứng nền để tối đa FPS.</p>
+          <button class="btn sm good" data-act="optPreset" data-arg="gaming">Áp dụng Gaming</button>
+        </div>
+      </div>
+    </section>
     <div class="grid g2" style="align-items:start">
       <div style="display:flex;flex-direction:column;gap:14px">
         <section class="card">
@@ -2402,7 +2563,8 @@ function renderApps(){
       <div class="row">
         ${running
           ? `<button class="btn bad" data-act="appStop">■ Dừng ngay</button>`
-          : `<button class="btn" data-act="appStartDl" ${selCount===0?'disabled':''}>💾 Chỉ tải về thư mục lưu (${selCount})</button>
+          : `<button class="btn good" data-act="appUpgradeAll" title="Nâng cấp hàng loạt các phần mềm đã cài trên máy qua Winget">⬆ Nâng cấp tất cả</button>
+             <button class="btn" data-act="appStartDl" ${selCount===0?'disabled':''}>💾 Chỉ tải về thư mục lưu (${selCount})</button>
              <button class="btn pri" data-act="appStartInst" ${selCount===0?'disabled':''}>⬇ Tải về & Tự động cài đặt (${selCount})</button>`}
       </div>
     </div>
@@ -2941,6 +3103,12 @@ const ACT = {
     const r = await API.post('/api/apps/stop');
     toast(r.message || 'Đã dừng tiến trình');
   },
+  appUpgradeAll: async () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để nâng cấp hàng loạt qua Winget!');
+    const r = await API.post('/api/apps/upgrade-all');
+    toast(r.message || 'Đang kiểm tra nâng cấp…');
+    if(r.ok){ if(APPS_DATA) APPS_DATA.progress.running = true; renderApps(); startAppsProgressPoll(); }
+  },
   shell: async target => { if(API.isReal) await API.post('/api/shell/' + target); else toast('Mở LapDoctor.exe để gọi công cụ hệ thống'); },
   copyTxt: async txt => {
     if(!txt || txt==='—') return;
@@ -2994,6 +3162,15 @@ const ACT = {
     runBackendActionModal('Dọn dẹp tệp rác hệ thống', `Sẽ dọn sạch ${items.length} hạng mục đã chọn (ước tính giải phóng khoảng ${gb.toFixed(2)} GB). Các tệp cá nhân và tài liệu không bị ảnh hưởng.`, `Clean categories: [${ids}] (%TEMP%, Windows\\Temp, SoftwareDistribution\\Download, RecycleBin, ShaderCache)`, 'clean', {ids}, false, false);
   },
   boostExec: () => runBackendActionModal('Tăng tốc máy tính 1 chạm', 'Thực hiện đồng thời: Giải phóng vùng nhớ RAM chờ (EmptyWorkingSet), dọn tệp tạm %TEMP%, làm mới bộ đệm DNS và kích hoạt cấu hình nguồn Hiệu năng cao.', 'EmptyWorkingSet(*) + Clean(%TEMP%) + ipconfig /flushdns + powercfg /setactive SCHEME_MIN', 'boost', {}, false, false),
+  optPreset: preset => {
+    const map = {
+      basic: ['Preset Cơ Bản', 'Dọn %TEMP%, giải phóng RAM chờ, làm mới DNS và tắt Telemetry nền.', 'CleanTemp + EmptyWorkingSet + FlushDNS + Power Balanced'],
+      office: ['Preset Văn Phòng', 'Cân bằng pin & hiệu năng, tối ưu tốc độ phản hồi giao diện và tắt Telemetry.', 'CleanTemp + EmptyWorkingSet + PerfVisuals + Power Balanced'],
+      gaming: ['Preset Gaming', 'Kích hoạt Hiệu năng cao + Windows Game Mode, tắt SysMain & Telemetry để tối ưu FPS.', 'CleanTemp + EmptyWorkingSet + GameMode + HighPerf + Disable SysMain']
+    };
+    const [t, d, cmd] = map[preset] || map.basic;
+    runBackendActionModal(t, d, cmd, 'opt_preset', {preset}, false, false);
+  },
   freeRam: async () => {
     if(!API.isReal) return toast('Mở LapDoctor.exe để giải phóng RAM thật');
     const r = await API.post('/api/tools/run/ram_free');
@@ -3105,6 +3282,371 @@ const ACT = {
     runBackendActionModal(map[0], map[1], map[2], 'set_dns', {mode}, true, false);
   },
   fixSpooler: () => runBackendActionModal('Sửa lỗi kẹt hàng đợi Máy in (Print Spooler)', 'Dừng dịch vụ Print Spooler, xóa sạch toàn bộ lệnh in đang bị treo trong System32\\spool\\PRINTERS rồi khởi động lại dịch vụ.', 'net stop spooler & del /Q /F /S "%systemroot%\\System32\\spool\\PRINTERS\\*.*" & net start spooler', 'fix_spooler', {}, true, false),
+  fixLanShare: () => runBackendActionModal('Fix lỗi Share LAN & Máy in (0x11b / 0x709 / 0x7c)', 'Tự động cấu hình Registry RPC (RpcAuthnLevelPrivacyEnabled=0, RpcUseNamedPipeProtocol=1), bật AllowInsecureGuestAuth cho Win 11 24H2, mở Firewall File & Printer Sharing và khởi động lại Spooler.', 'RegSet(Print\\RPC + LanmanWorkstation) + Firewall FileAndPrinterSharing + Restart Spooler', 'fix_lan_share', {}, true, false),
+  lanScan: () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để quét 254 IP mạng LAN thực tế!');
+    modal({
+      title: 'Quét 254 IP mạng LAN (Máy in & Thư mục Share)',
+      small: false, ok: '', cancel: 'Đóng',
+      body: `<div id="lanScanBox"><p class="note">Đang quét song song 254 địa chỉ IP trong mạng nội bộ (cổng 445 SMB, 9100 RAW, 631 IPP)… vui lòng chờ ~2 giây.</p><div class="skel skel-line" style="width:80%"></div><div class="skel skel-line sm" style="width:55%"></div></div>`,
+      mount: async dlg => {
+        try{
+          const r = await API.post('/api/tools/run/lan_scan');
+          const box = $('#lanScanBox', dlg);
+          if(!r.ok){ box.innerHTML = `<div class="banner"><b>Lỗi:</b><span>${esc(r.message)}</span></div>`; return; }
+          const hosts = r.hosts || [];
+          box.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px">
+            <span class="hint">Máy hiện tại: <b class="mono">${esc(r.localIp)}</b> · Dải quét: <b class="mono">${esc(r.subnet)}</b></span>
+            <span class="chip good">Tìm thấy ${hosts.length} thiết bị</span>
+          </div>` + (hosts.length ? hosts.map(h => `
+            <div class="li">
+              <div class="t">
+                <b><span class="mono">${esc(h.ip)}</span> · ${esc(h.host)}</b>
+                <small>${h.smb?'<span class="chip acc" style="margin-right:4px">SMB Share</span>':''}${h.printerPort?'<span class="chip good" style="margin-right:4px">Cổng Máy in LAN</span>':''}${(h.shares&&h.shares.length)?('Chia sẻ: '+h.shares.map(esc).join(', ')):''}</small>
+              </div>
+              <button class="btn sm pri" data-openunc="${esc(h.ip)}">Mở \\\\${esc(h.ip)}</button>
+            </div>`).join('') : '<p class="note">Không phát hiện máy tính chia sẻ (SMB) hoặc máy in mạng nào đang mở trong dải IP này.</p>');
+          $$('[data-openunc]', box).forEach(btn => btn.onclick = async () => {
+            const res = await API.post('/api/tools/run/open_unc', {ip: btn.dataset.openunc});
+            toast(res.message || 'Đã mở Explorer!');
+          });
+        }catch(e){
+          $('#lanScanBox', dlg).innerHTML = `<p class="note">Lỗi quét LAN: ${esc(e.message)}</p>`;
+        }
+      }
+    });
+  },
+  detectPrinters: () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để dò máy in USB/LAN!');
+    modal({
+      title: 'Nhận diện & Cài đặt nhanh Máy in USB / LAN',
+      small: false, ok: '', cancel: 'Đóng',
+      body: `<div class="row" style="margin-bottom:12px;gap:8px">
+               <button class="btn sm pri" id="prWhql">⚡ Quét &amp; Cài Driver WHQL (Windows Update)</button>
+               <button class="btn sm good" id="prCanon">🖨 Cài / Tải Canon LBP 2900 (64-bit)</button>
+               <button class="btn sm" id="prWiz">➕ Mở trình thêm Máy in Windows</button>
+             </div>
+             <div id="prBox"><div class="skel skel-line" style="width:70%"></div><div class="skel skel-line sm" style="width:45%"></div></div>`,
+      mount: async dlg => {
+        const runHelper = async mode => {
+          const r = await API.post('/api/tools/run/printer_action', {mode});
+          toast(r.message || 'Hoàn tất!', 4200);
+        };
+        $('#prWhql', dlg).onclick = () => runHelper('whql');
+        $('#prCanon', dlg).onclick = () => runHelper('canon2900');
+        $('#prWiz', dlg).onclick = () => runHelper('wizard');
+        try{
+          const r = await API.post('/api/tools/run/detect_printers');
+          const inst = r.installed || [], pnp = r.pnp || [];
+          $('#prBox', dlg).innerHTML = `
+            <div class="lbl" style="margin-bottom:6px">Thiết bị Máy in PnP / USB phát hiện (${pnp.length})</div>
+            ${pnp.length ? pnp.map(p => `<div class="li"><div class="t"><b>${esc(p.name)}</b><small class="mono">${esc(p.deviceId)}</small></div><span class="chip ${p.missingDriver?'bad':'good'}">${p.missingDriver?'⚠ Thiếu Driver (Code '+p.errCode+')':'✔ Đã nhận Driver'}</span></div>`).join('') : '<p class="note" style="margin:0 0 12px">Chưa thấy máy in USB nào đang cắm trực tiếp.</p>'}
+            <div class="lbl" style="margin:12px 0 6px">Máy in vật lý đã cài trên Windows (${inst.length})</div>
+            ${inst.length ? inst.map(p => `<div class="li"><div class="t"><b>${esc(p.name)}</b><small>Driver: ${esc(p.driver)} · Cổng: ${esc(p.port)}</small></div><span class="chip ${p.offline?'warn':'good'}">${p.isDefault?'Mặc định · ':''}${p.offline?'Offline':'Sẵn sàng'}</span></div>`).join('') : '<p class="note" style="margin:0">Chưa có máy in vật lý nào được cài đặt.</p>'}`;
+        }catch(e){
+          $('#prBox', dlg).innerHTML = `<p class="note">Lỗi đọc máy in: ${esc(e.message)}</p>`;
+        }
+      }
+    });
+  },
+  fcClip: async () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để chuyển mã Clipboard!');
+    const from = ($('#fcFrom')||{}).value || 'auto', to = ($('#fcTo')||{}).value || 'unicode';
+    const r = await API.post('/api/tools/run/convert_font_clipboard', {from, to});
+    toast(r.message || 'Hoàn tất!', 4500);
+    if(r.ok && $('#fcOut')) $('#fcOut').value = r.result || '';
+  },
+  fcText: async () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để chuyển mã!');
+    const from = ($('#fcFrom')||{}).value || 'auto', to = ($('#fcTo')||{}).value || 'unicode';
+    const text = ($('#fcIn')||{}).value || '';
+    const r = await API.post('/api/tools/run/convert_font_text', {text, from, to});
+    if(r.ok && $('#fcOut')) $('#fcOut').value = r.result || '';
+    toast(r.message || 'Hoàn tất!');
+  },
+  fcCopyOut: async () => {
+    const val = ($('#fcOut')||{}).value || '';
+    if(!val) return toast('Chưa có kết quả để Copy!');
+    try{ await navigator.clipboard.writeText(val); toast('Đã copy kết quả chuyển mã!'); }catch(e){ toast('Không thể copy.'); }
+  },
+  fcDocx: async () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để chọn & chuyển mã file .docx!');
+    const pk = await API.get('/api/pick-docx');
+    if(!pk || !pk.ok || !pk.path) return;
+    const from = ($('#fcFrom')||{}).value || 'auto', to = ($('#fcTo')||{}).value || 'unicode';
+    toast('Đang chuyển mã file Word (.docx)…');
+    const r = await API.post('/api/tools/run/convert_font_docx', {path: pk.path, from, to});
+    toast(r.message || 'Hoàn tất!', 5000);
+  },
+  fixOfficeLogin: () => runBackendActionModal('Fix trắng khung đăng nhập Office', 'Xóa cache đăng nhập cũ (Licensing / IdentityCache), thiết lập EnableADAL=1, DisableAADWAM=1 và bật TLS 1.2 để khắc phục lỗi trắng màn hình khi đăng nhập Microsoft 365 / Office.', 'RegSet(Office\\16.0\\Common\\Identity) + Clear IdentityCache + Enable TLS 1.2', 'fix_office_login', {}, false, false),
+  fixOffice011: () => runBackendActionModal('Fix lỗi bản quyền Office 0xC004F011', 'Khởi động lại dịch vụ Software Protection (sppsvc), ClickToRunSvc và xuất báo cáo trạng thái giấy phép qua OSPP.VBS.', 'net restart sppsvc & ClickToRunSvc & cscript OSPP.VBS /dstatus', 'fix_office_0xc004f011', {}, true, false),
+  officeNd30: () => runBackendActionModal('Áp chuẩn hành chính NĐ30/2020 cho Word', 'Thiết lập thước đo Centimet (cm), khổ A4, lề Trên 2cm · Dưới 2cm · Trái 3cm · Phải 1.5cm và Font mặc định Times New Roman 13pt vào Normal.dotm (nên đóng Word trước khi chạy).', 'Word Normal.dotm -> A4 (2/2/3/1.5cm) + Times New Roman 13pt', 'office_nd30', {}, false, false),
+  officeOdt: async mode => {
+    if(!API.isReal) return toast('Mở LapTool.exe để dùng Microsoft Office Deployment Tool!');
+    const ver = ($('#offVer')||{}).value || '2021';
+    toast((mode==='install'?'Đang chuẩn bị cài đặt Office ':'Đang tải bộ cài Offline Office ') + ver + '…', 4500);
+    const r = await API.post('/api/tools/run/office_odt', {ver, mode});
+    toast(r.message || 'Hoàn tất!', 5000);
+  },
+  shortcutVirus: () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để quét virus shortcut!');
+    const vols = (TSTATE && TSTATE.volumes && TSTATE.volumes.length) ? TSTATE.volumes : [{letter:'C',label:'Windows'},{letter:'D',label:'Data'},{letter:'E',label:'USB'}];
+    modal({
+      title: 'Diệt Virus Shortcut USB / Ổ đĩa & Hiện thư mục bị ẩn',
+      small: true, ok: 'Quét & Diệt ngay', cancel: 'Đóng',
+      body: `<p style="margin-top:0">Chọn ổ đĩa hoặc USB nghi nhiễm virus shortcut. Công cụ sẽ xóa <code class="mono">.lnk</code> độc hại, <code class="mono">autorun.inf</code>, script <code class="mono">.vbs/.js</code> và khôi phục lại các thư mục bị ẩn (<code class="mono">attrib -s -h</code>) an toàn.</p>
+             <div class="fld" style="margin-bottom:10px"><label>Chọn ổ đĩa / USB cần quét</label>
+               <select id="svDrive">${vols.map(v=>`<option value="${v.letter}:">${v.letter}: ${esc(v.label||'')}</option>`).join('')}</select>
+             </div>
+             <pre class="cmd" id="svOut" style="display:none"></pre>`,
+      onOk: async (close, dlg, btn) => {
+        const drive = ($('#svDrive', dlg)||{}).value || 'D:';
+        btn.textContent = 'Đang quét…';
+        const r = await API.post('/api/tools/run/clean_shortcut_virus', {drive});
+        toast(r.message || 'Hoàn tất!', 5000);
+        if(r.output){
+          const out = $('#svOut', dlg);
+          out.style.display = 'block';
+          out.textContent = r.output;
+        }
+        btn.textContent = 'Quét lại';
+        return false;
+      }
+    });
+  },
+  treeSize: () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để phân tích dung lượng ổ đĩa!');
+    const vols = (TSTATE && TSTATE.volumes && TSTATE.volumes.length) ? TSTATE.volumes : [{letter:'C',label:'Windows'}];
+    modal({
+      title: 'TreeSize Mini — Phân tích dung lượng ổ đĩa',
+      small: false, ok: '', cancel: 'Đóng',
+      body: `<div class="ctl" style="margin-bottom:10px">
+               <div class="fld"><label>Ổ đĩa</label>
+                 <select id="tsDrive">${vols.map(v=>`<option value="${v.letter}:\\">${v.letter}:\\ (${esc(v.label||'')})</option>`).join('')}</select>
+               </div>
+               <div class="fld" style="flex:1;min-width:220px"><label>Đường dẫn hiện tại</label>
+                 <input id="tsPath" class="mono" value="${vols[0].letter}:\\">
+               </div>
+               <button class="btn sm" id="tsUp" style="display:none">⬆ Lên 1 cấp</button>
+               <button class="btn sm pri" id="tsGo">Quét dung lượng</button>
+             </div>
+             <div id="tsBox"><p class="note">Bấm <b>Quét dung lượng</b> để thống kê các thư mục &amp; file lớn nhất.</p></div>`,
+      mount: dlg => {
+        let curParent = '';
+        const runScan = async path => {
+          $('#tsPath', dlg).value = path;
+          $('#tsBox', dlg).innerHTML = `<p class="note">Đang tính dung lượng <b class="mono">${esc(path)}</b>…</p><div class="skel skel-line" style="width:82%"></div><div class="skel skel-line sm" style="width:60%"></div>`;
+          try{
+            const r = await API.post('/api/tools/run/treesize_scan', {path});
+            if(!r.ok){ $('#tsBox', dlg).innerHTML = `<div class="banner"><b>Lỗi:</b><span>${esc(r.message)}</span></div>`; return; }
+            curParent = r.parent || '';
+            $('#tsUp', dlg).style.display = curParent ? 'inline-flex' : 'none';
+            const items = r.items || [];
+            $('#tsBox', dlg).innerHTML = `
+              <div class="row" style="justify-content:space-between;margin-bottom:8px">
+                <span class="hint">Tổng dung lượng quét được: <b class="num">${r.totalGb} GB</b></span>
+                <span class="chip acc">Top ${items.length} mục lớn nhất</span>
+              </div>
+              <div style="max-height:380px;overflow-y:auto;padding-right:4px">
+                ${items.map((it, idx) => `
+                  <div style="padding:7px 0;border-bottom:1px solid var(--line)">
+                    <div class="row" style="justify-content:space-between;margin-bottom:4px">
+                      <span style="font-size:13px">${it.isDir?'📁':'📄'} <b>${esc(it.name)}</b></span>
+                      <div class="row" style="gap:6px">
+                        <span class="mono" style="font-weight:600">${it.gb>=1?(it.gb+' GB'):(it.mb+' MB')} <span class="hint">(${it.pct}%)</span></span>
+                        ${it.isDir ? `<button class="btn sm" data-tsin="${idx}">Xem sâu</button>` : ''}
+                        <button class="btn sm" data-tsopen="${idx}">Mở</button>
+                      </div>
+                    </div>
+                    <div class="bar ${it.pct>=35?'warn':''}"><i style="width:${Math.min(100, Math.max(2, it.pct))}%"></i></div>
+                  </div>`).join('')}
+              </div>`;
+            $$('[data-tsin]', dlg).forEach(b => b.onclick = () => runScan(items[+b.dataset.tsin].path));
+            $$('[data-tsopen]', dlg).forEach(b => b.onclick = () => API.post('/api/tools/run/open_folder', {path: items[+b.dataset.tsopen].path}));
+          }catch(e){
+            $('#tsBox', dlg).innerHTML = `<p class="note">Lỗi quét: ${esc(e.message)}</p>`;
+          }
+        };
+        $('#tsDrive', dlg).onchange = e => runScan(e.target.value);
+        $('#tsGo', dlg).onclick = () => runScan($('#tsPath', dlg).value.trim());
+        $('#tsUp', dlg).onclick = () => curParent && runScan(curParent);
+        runScan(vols[0].letter + ':\\');
+      }
+    });
+  },
+  imgConvert: () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để chuyển đổi định dạng ảnh!');
+    modal({
+      title: 'Đổi định dạng file ảnh Offline',
+      small: true, ok: 'Chọn ảnh & Chuyển đổi', cancel: 'Đóng',
+      body: `<p style="margin-top:0">Hỗ trợ chuyển đổi qua lại giữa <b>PNG, JPG (chất lượng 92%), BMP, GIF, TIFF, ICO (256×256)</b> hoàn toàn offline, không ghi đè file gốc.</p>
+             <div class="fld"><label>Định dạng ảnh đích muốn xuất ra</label>
+               <select id="imgFmt">
+                 <option value="jpg" selected>JPG (Nhẹ, phổ biến)</option>
+                 <option value="png">PNG (Không nén mất nét)</option>
+                 <option value="ico">ICO (Icon Windows 256×256)</option>
+                 <option value="bmp">BMP</option>
+                 <option value="gif">GIF</option>
+                 <option value="tiff">TIFF</option>
+               </select>
+             </div>`,
+      onOk: async (close, dlg) => {
+        const fmt = ($('#imgFmt', dlg)||{}).value || 'jpg';
+        const pk = await API.get('/api/pick-image');
+        if(!pk || !pk.ok || !pk.path) return false;
+        const r = await API.post('/api/tools/run/convert_image', {path: pk.path, format: fmt});
+        toast(r.message || 'Hoàn tất!', 4500);
+        return false;
+      }
+    });
+  },
+  phoneLink: () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để dùng Liên kết Điện thoại (QR & Scrcpy)!');
+    modal({
+      title: 'Liên Kết Điện Thoại (QR Gửi/Nhận File & Scrcpy Android 60 FPS)',
+      small: false, ok: '', cancel: 'Đóng',
+      body: `<div id="plBox"><div class="skel skel-line" style="width:75%"></div><div class="skel skel-line sm" style="width:50%"></div></div>`,
+      mount: dlg => {
+        const render = async () => {
+          const st = await API.get('/api/phone/status');
+          const qrImg = st.running && st.url
+            ? `<img src="https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=${encodeURIComponent(st.url)}" alt="QR" style="width:170px;height:170px;border-radius:10px;background:#fff;padding:6px;border:1px solid var(--line)">`
+            : `<div style="width:170px;height:170px;border-radius:10px;border:1px dashed var(--line);display:grid;place-items:center;text-align:center;color:var(--muted);font-size:12px;padding:10px">Bấm <b>Bật máy chủ QR</b> để tạo mã quét</div>`;
+          $('#plBox', dlg).innerHTML = `
+            <div class="grid g2" style="align-items:start">
+              <div class="card" style="background:var(--bg)">
+                <header><h2>📡 Gửi/Nhận File &amp; Clipboard 2 chiều</h2><span class="chip ${st.running?'good':''}">${st.running?'● Đang phát Wi-Fi':'Đang tắt'}</span></header>
+                <div class="split" style="align-items:flex-start;margin-bottom:10px">
+                  ${qrImg}
+                  <div class="grow">
+                    <p class="note" style="margin-top:0">Dùng Camera iPhone/Android (cùng Wi-Fi) quét mã QR để gửi/nhận file &amp; đồng bộ Clipboard không cần cài app.</p>
+                    ${st.running ? `<div class="mono" style="font-size:12.5px;margin-bottom:8px;color:var(--accent)">${esc(st.url)}</div>` : ''}
+                    <div class="row" style="gap:6px">
+                      ${st.running
+                        ? `<button class="btn sm bad" id="plStop">Dừng máy chủ</button><button class="btn sm" id="plOpenDir">Mở thư mục transfers</button>`
+                        : `<button class="btn sm pri" id="plStart">Bật máy chủ QR</button>`}
+                    </div>
+                  </div>
+                </div>
+                <div class="lbl" style="margin-bottom:4px">File trong thư mục transfers (${(st.files||[]).length})</div>
+                <div style="max-height:130px;overflow-y:auto">
+                  ${(st.files&&st.files.length) ? st.files.map(f=>`<div class="li" style="padding:5px 0"><div class="t"><b style="font-size:12.5px">${esc(f.name)}</b><small>${f.sizeMb} MB · ${esc(f.date)}</small></div></div>`).join('') : '<span class="hint">Chưa có file gửi/nhận.</span>'}
+                </div>
+              </div>
+              <div class="card" style="background:var(--bg)">
+                <header><h2>📱 Chiếu &amp; Điều khiển Android 60 FPS</h2><span class="chip ${st.scrcpyPath?'good':'warn'}">${st.scrcpyPath?'✔ Có Scrcpy':'Chưa cài Scrcpy'}</span></header>
+                <p class="note" style="margin-top:0">Bật <b>USB Debugging</b> trên điện thoại Android, cắm cáp USB rồi bấm nút bên dưới (nếu chưa có Scrcpy, tool tự mở Winget cài chính chủ).</p>
+                <div class="row" style="margin-bottom:12px">
+                  <button class="btn sm pri" id="plUsb">⚡ Chiếu qua cáp USB (60 FPS)</button>
+                </div>
+                <div class="fld" style="margin-bottom:8px"><label>Hoặc chiếu không dây qua Wi-Fi (nhập IP điện thoại):</label>
+                  <div class="row" style="flex-wrap:nowrap"><input id="plIp" placeholder="192.168.1.50:5555" style="flex:1;min-width:0"><button class="btn sm good" id="plWifi">Kết nối Wi-Fi</button></div>
+                </div>
+              </div>
+            </div>`;
+          const bStart = $('#plStart', dlg); if(bStart) bStart.onclick = async () => { const r = await API.post('/api/phone/start'); if(!r.ok) toast(r.message||'Lỗi!'); render(); };
+          const bStop = $('#plStop', dlg); if(bStop) bStop.onclick = async () => { await API.post('/api/phone/stop'); render(); };
+          const bOpen = $('#plOpenDir', dlg); if(bOpen) bOpen.onclick = () => API.post('/api/tools/run/open_folder', {path: st.transferDir});
+          $('#plUsb', dlg).onclick = async () => { const r = await API.post('/api/phone/scrcpy', {wireless:'0'}); toast(r.message||'Hoàn tất!', 4200); };
+          $('#plWifi', dlg).onclick = async () => { const ip = ($('#plIp', dlg)||{}).value||''; const r = await API.post('/api/phone/scrcpy', {wireless:'1', ip}); toast(r.message||'Hoàn tất!', 4200); };
+        };
+        render();
+      }
+    });
+  },
+  lunarToggle: async () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để bật Widget Lịch Âm 5D ngoài Desktop!');
+    const r = await API.post('/api/lunar/toggle');
+    toast(r.message || 'Đã bật/tắt Lịch Âm 5D!');
+  },
+  scanDrivers: () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để quét thiết bị thiếu Driver!');
+    modal({
+      title: 'Quét thiết bị thiếu Driver & Cài Driver WHQL',
+      small: false, ok: '', cancel: 'Đóng',
+      body: `<div class="row" style="margin-bottom:10px;gap:8px">
+               <button class="btn sm pri" id="drvWhqlBtn">⚡ Quét &amp; Cài Driver WHQL (Windows Update)</button>
+               <button class="btn sm" data-act="shell" data-arg="devmgmt">Mở Device Manager</button>
+             </div>
+             <div id="drvBox"><div class="skel skel-line" style="width:70%"></div></div>`,
+      mount: async dlg => {
+        $('#drvWhqlBtn', dlg).onclick = async () => {
+          const r = await API.post('/api/tools/run/printer_action', {mode:'whql'});
+          toast(r.message || 'Đã mở Windows Optional Driver Updates!', 4200);
+        };
+        const r = await API.post('/api/tools/run/scan_missing_drivers');
+        const devs = r.devices || [];
+        $('#drvBox', dlg).innerHTML = devs.length
+          ? devs.map(d => `<div class="li"><div class="t"><b>${esc(d.name)}</b><small class="mono">${esc(d.id)}</small></div><span class="chip bad">Code ${d.code}</span></div>`).join('')
+          : `<div class="banner good"><b>✔ Đủ Driver!</b><span>Tất cả thiết bị phần cứng đều đã nhận driver chuẩn, không có dấu chấm than vàng.</span></div>`;
+      }
+    });
+  },
+  quickBackupAll: async () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để sao lưu nhanh!');
+    const pk = await API.get('/api/tools/pick-folder');
+    const dest = (pk && pk.ok && pk.path) ? pk.path : '';
+    toast('Đang sao lưu Wi-Fi + Desktop + Documents + Zalo…', 5000);
+    const r = await API.post('/api/tools/run/backup_quick_all', {dest});
+    toast(r.message || 'Hoàn tất sao lưu!', 5000);
+  },
+  openTib: async () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để mở công cụ bung ảnh .TIB!');
+    const r = await API.post('/api/tools/run/open_tib_tool');
+    toast(r.message || 'Hoàn tất!', 4500);
+  },
+  licenseCheck: () => runBackendActionModal('Kiểm tra Bản quyền Windows & Microsoft Office', 'Đọc chi tiết trạng thái kích hoạt Windows (slmgr /dli & /xpr) và giấy phép Microsoft Office (OSPP.VBS /dstatus).', 'slmgr.vbs /dli + /xpr & OSPP.VBS /dstatus', 'license_status', {}, false, false),
+  mbr2gptCheck: () => runBackendActionModal('Kiểm tra chuyển đổi MBR → GPT (Không mất dữ liệu)', 'Chạy kiểm tra an toàn mbr2gpt /validate /allowFullOS để xác nhận ổ đĩa hệ thống có đủ điều kiện chuyển sang GPT (UEFI) mà không cần cài lại Win hay không.', 'mbr2gpt.exe /validate /allowFullOS', 'mbr2gpt_check', {}, true, false),
+  formatDataVol: () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để Format phân vùng dữ liệu!');
+    const vols = ((TSTATE && TSTATE.volumes) || []).filter(v => !v.isOs && v.letter.toUpperCase() !== 'C');
+    if(!vols.length) return toast('Không tìm thấy phân vùng dữ liệu nào khác ngoài ổ C: Windows!');
+    modal({
+      title: 'Format nhanh phân vùng dữ liệu (An toàn — Chặn ổ C:)',
+      small: true, danger: true, ok: 'Format ngay', cancel: 'Huỷ',
+      body: `<div class="banner"><b>Cảnh báo mất dữ liệu:</b><span>Toàn bộ dữ liệu trên phân vùng được chọn sẽ bị xóa sạch! Ổ C: (Windows) luôn được bảo vệ và không thể chọn.</span></div>
+             <div class="ctl" style="margin-bottom:0">
+               <div class="fld"><label>Chọn ổ dữ liệu</label><select id="fmLet">${vols.map(v=>`<option value="${v.letter}">${v.letter}: ${esc(v.label||'')} (${v.totalGb} GB)</option>`).join('')}</select></div>
+               <div class="fld"><label>Định dạng</label><select id="fmFs"><option>NTFS</option><option>exFAT</option><option>FAT32</option></select></div>
+               <div class="fld" style="flex:1"><label>Nhãn ổ mới</label><input id="fmLbl" value="Data"></div>
+             </div>`,
+      onOk: async (close, dlg) => {
+        const letter = ($('#fmLet', dlg)||{}).value, fs = ($('#fmFs', dlg)||{}).value, label = ($('#fmLbl', dlg)||{}).value;
+        const r = await API.post('/api/tools/run/format_volume', {letter, fs, label});
+        toast(r.message || 'Hoàn tất!', 4500);
+        if(location.hash === '#tools') loadToolsAndRender();
+        return true;
+      }
+    });
+  },
+  scanBloat: () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để quét phần mềm cứng đầu!');
+    modal({
+      title: 'Quét & Gỡ App Cứng Đầu (360 / WPS / Bloatware)',
+      small: false, ok: '', cancel: 'Đóng',
+      body: `<div id="bloatBox"><div class="skel skel-line" style="width:72%"></div><div class="skel skel-line sm" style="width:45%"></div></div>`,
+      mount: async dlg => {
+        try{
+          const r = await API.post('/api/tools/run/scan_bloat');
+          const apps = r.apps || [];
+          const box = $('#bloatBox', dlg);
+          if(!apps.length){
+            box.innerHTML = `<div class="banner good"><b>✔ Máy sạch!</b><span>Không phát hiện phần mềm cứng đầu / bloatware phổ biến (360, WPS, McAfee, Avast, IObit, Segurazo…).</span></div>`;
+            return;
+          }
+          box.innerHTML = `<p class="note" style="margin-top:0">Phát hiện <b>${apps.length}</b> phần mềm có thể gây nặng máy / quảng cáo. Bấm <b>Gỡ bỏ</b> để khởi chạy trình gỡ chính chủ:</p>` +
+            apps.map((a, idx) => `<div class="li"><div class="t"><b>${esc(a.name)}</b><small>Nhà phát hành: ${esc(a.publisher)}</small></div><button class="btn sm bad" data-ubloat="${idx}">Gỡ bỏ</button></div>`).join('');
+          $$('[data-ubloat]', box).forEach(btn => btn.onclick = async () => {
+            const app = apps[+btn.dataset.ubloat];
+            const res = await API.post('/api/tools/run/uninstall_bloat', {cmd: app.cmd, name: app.name});
+            toast(res.message || 'Đã mở trình gỡ cài đặt!');
+          });
+        }catch(e){
+          $('#bloatBox', dlg).innerHTML = `<p class="note">Lỗi quét: ${esc(e.message)}</p>`;
+        }
+      }
+    });
+  },
   restartExp: async () => {
     if(!API.isReal) return toast('Mở LapTool.exe để chạy lệnh');
     const r = await API.post('/api/tools/run/restart_explorer', {});

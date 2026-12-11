@@ -227,6 +227,66 @@ namespace LapDoctor
                     FileName = "LibreOffice.msi", SilentArgs = "/qn /norestart", WingetId = "TheDocumentFoundation.LibreOffice",
                     DetectKeywords = new[] { "LibreOffice", "Microsoft Office", "Microsoft 365" }
                 },
+                new AppCatalogItem {
+                    Id = "firefox", Name = "Mozilla Firefox", Category = "office", DefaultOfficePack = false,
+                    Description = "Trình duyệt web nhanh, bảo mật cao và tiết kiệm RAM.",
+                    FileName = "FirefoxSetup.exe", SilentArgs = "/S", WingetId = "Mozilla.Firefox",
+                    DetectKeywords = new[] { "Mozilla Firefox" }
+                },
+                new AppCatalogItem {
+                    Id = "telegram", Name = "Telegram Desktop", Category = "office", DefaultOfficePack = false,
+                    Description = "Ứng dụng nhắn tin, gửi file dung lượng lớn tốc độ cao.",
+                    FileName = "TelegramSetup.exe", SilentArgs = "/VERYSILENT /NORESTART", WingetId = "Telegram.TelegramDesktop",
+                    DetectKeywords = new[] { "Telegram Desktop" }
+                },
+                new AppCatalogItem {
+                    Id = "zoom", Name = "Zoom Workplace", Category = "office", DefaultOfficePack = false,
+                    Description = "Họp trực tuyến, học online và chia sẻ màn hình phổ biến.",
+                    FileName = "ZoomInstaller.msi", SilentArgs = "/qn /norestart", WingetId = "Zoom.Zoom",
+                    DetectKeywords = new[] { "Zoom" }
+                },
+                new AppCatalogItem {
+                    Id = "teams", Name = "Microsoft Teams", Category = "office", DefaultOfficePack = false,
+                    Description = "Làm việc nhóm, họp online và tích hợp Microsoft 365.",
+                    FileName = "MSTeams.exe", WingetId = "Microsoft.Teams",
+                    DetectKeywords = new[] { "Microsoft Teams" }
+                },
+                new AppCatalogItem {
+                    Id = "sumatrapdf", Name = "SumatraPDF (Siêu nhẹ)", Category = "office", DefaultOfficePack = false,
+                    Description = "Đọc PDF, EPUB, MOBI khởi động tức thì dưới 1 giây.",
+                    FileName = "SumatraPDF.exe", SilentArgs = "-s -install", WingetId = "SumatraPDF.SumatraPDF",
+                    DetectKeywords = new[] { "SumatraPDF" }
+                },
+                new AppCatalogItem {
+                    Id = "notepadpp", Name = "Notepad++", Category = "office", DefaultOfficePack = false,
+                    Description = "Trình soạn thảo văn bản & code siêu nhẹ thay thế Notepad.",
+                    FileName = "npp.Installer.exe", SilentArgs = "/S", WingetId = "Notepad++.Notepad++",
+                    DetectKeywords = new[] { "Notepad++" }
+                },
+                new AppCatalogItem {
+                    Id = "discord", Name = "Discord", Category = "office", DefaultOfficePack = false,
+                    Description = "Chat voice, stream màn hình và kết nối cộng đồng gaming/làm việc.",
+                    FileName = "DiscordSetup.exe", SilentArgs = "-s", WingetId = "Discord.Discord",
+                    DetectKeywords = new[] { "Discord" }
+                },
+                new AppCatalogItem {
+                    Id = "spotify", Name = "Spotify", Category = "office", DefaultOfficePack = false,
+                    Description = "Nghe nhạc, podcast trực tuyến chất lượng cao.",
+                    FileName = "SpotifySetup.exe", WingetId = "Spotify.Spotify",
+                    DetectKeywords = new[] { "Spotify" }
+                },
+                new AppCatalogItem {
+                    Id = "obs", Name = "OBS Studio", Category = "office", DefaultOfficePack = false,
+                    Description = "Quay màn hình và livestream chuyên nghiệp miễn phí.",
+                    FileName = "OBS-Studio.exe", SilentArgs = "/S", WingetId = "OBSProject.OBSStudio",
+                    DetectKeywords = new[] { "OBS Studio" }
+                },
+                new AppCatalogItem {
+                    Id = "sharex", Name = "ShareX (Chụp & Quay màn hình)", Category = "office", DefaultOfficePack = false,
+                    Description = "Chụp ảnh màn hình, ghi GIF, trích xuất chữ OCR và chỉnh sửa nhanh.",
+                    FileName = "ShareX-Setup.exe", SilentArgs = "/VERYSILENT /NORESTART", WingetId = "ShareX.ShareX",
+                    DetectKeywords = new[] { "ShareX" }
+                },
 
                 // ============ 2. THƯ VIỆN NỀN & CHỐNG LỖI THIẾU DLL ============
                 new AppCatalogItem {
@@ -261,6 +321,12 @@ namespace LapDoctor
                     Description = "Driver có chữ ký số Microsoft WHQL giúp đọc +12V/+5V/+3.3V, VCore và nhiệt độ CPU trên Windows 11 24H2/25H2.",
                     FileName = "PawnIO_setup.exe", WingetId = "namazso.PawnIO", SilentArgs = "-install -silent",
                     DetectKeywords = new[] { "PawnIO" }
+                },
+                new AppCatalogItem {
+                    Id = "temurin21", Name = "Eclipse Temurin JRE 21 (Java)", Category = "runtime", DefaultOfficePack = false,
+                    Description = "Môi trường chạy Java Runtime chuẩn mã nguồn mở, nhẹ và bảo mật.",
+                    FileName = "Temurin21.msi", SilentArgs = "/qn /norestart", WingetId = "EclipseAdoptium.Temurin.21.JRE",
+                    DetectKeywords = new[] { "Temurin", "Java" }
                 },
 
                 // ============ 3. PHẦN MỀM ĐIỀU KHIỂN CHÍNH HÃNG LAPTOP (OEM) ============
@@ -363,6 +429,31 @@ namespace LapDoctor
                     Id = "revo", Name = "Revo Uninstaller Free", Category = "util",
                     Description = "Gỡ sạch tận gốc ứng dụng rác và khóa Registry còn sót lại.",
                     FileName = "RevoUninstaller.exe", SilentArgs = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART", WingetId = "RevoUninstaller.RevoUninstaller", DetectKeywords = new[] { "Revo Uninstaller" }
+                },
+                new AppCatalogItem {
+                    Id = "hwinfo", Name = "HWiNFO64", Category = "util",
+                    Description = "Đọc cảm biến phần cứng chuyên sâu toàn bộ hệ thống.",
+                    FileName = "HWiNFO64.exe", SilentArgs = "/VERYSILENT /NORESTART", WingetId = "REALiX.HWiNFO", DetectKeywords = new[] { "HWiNFO" }
+                },
+                new AppCatalogItem {
+                    Id = "cdm", Name = "CrystalDiskMark", Category = "util",
+                    Description = "Đo tốc độ đọc/ghi tuần tự và 4K chuẩn quốc tế cho SSD/HDD.",
+                    FileName = "CrystalDiskMark.exe", SilentArgs = "/VERYSILENT /NORESTART", WingetId = "CrystalDewWorld.CrystalDiskMark", DetectKeywords = new[] { "CrystalDiskMark" }
+                },
+                new AppCatalogItem {
+                    Id = "rufus", Name = "Rufus (Tạo USB Boot)", Category = "util",
+                    Description = "Công cụ tạo USB cài Windows 10/11 chuẩn UEFI/Legacy phổ biến nhất.",
+                    FileName = "rufus.exe", WingetId = "Rufus.Rufus", DetectKeywords = new[] { "Rufus" }
+                },
+                new AppCatalogItem {
+                    Id = "afterburner", Name = "MSI Afterburner", Category = "util",
+                    Description = "Theo dõi FPS/nhiệt độ trong game (OSD) và điều chỉnh quạt VGA.",
+                    FileName = "MSIAfterburnerSetup.exe", SilentArgs = "/S", WingetId = "Guru3D.Afterburner", DetectKeywords = new[] { "MSI Afterburner" }
+                },
+                new AppCatalogItem {
+                    Id = "vscode", Name = "Visual Studio Code", Category = "util",
+                    Description = "Trình soạn thảo mã nguồn chuyên nghiệp, nhẹ và đa năng.",
+                    FileName = "VSCodeSetup.exe", SilentArgs = "/VERYSILENT /NORESTART /MERGETASKS=!runcode", WingetId = "Microsoft.VisualStudioCode", DetectKeywords = new[] { "Visual Studio Code" }
                 }
             };
         }
@@ -646,6 +737,103 @@ namespace LapDoctor
                 { "ok", true },
                 { "message", (downloadOnly ? "Bắt đầu tải " : "Bắt đầu tải & tự động cài đặt ") + selected.Count + " ứng dụng…" }
             };
+        }
+
+        public Dictionary<string, object> StartUpgradeAll()
+        {
+            if (!CheckWingetExists())
+                return new Dictionary<string, object> { { "ok", false }, { "message", "Máy chưa có Winget (App Installer) để nâng cấp tự động." } };
+
+            lock (_lock)
+            {
+                if (_prog.Running)
+                    return new Dictionary<string, object> { { "ok", false }, { "message", "Đang có tiến trình tải/cài đặt đang chạy. Hãy đợi xong hoặc bấm Dừng." } };
+
+                _cancelFlag = false;
+                _prog.Running = true;
+                _prog.DownloadOnly = false;
+                _prog.CancelRequested = false;
+                _prog.TotalCount = 1;
+                _prog.CompletedCount = 0;
+                _prog.CurrentAppId = "upgrade_all";
+                _prog.CurrentAppName = "Nâng cấp toàn bộ phần mềm (Winget)";
+                _prog.Phase = "Đang kiểm tra & nâng cấp hàng loạt…";
+                _prog.CurrentPct = 20;
+                _prog.DownloadedMb = 0;
+                _prog.TotalMb = 0;
+                _prog.SpeedMBs = 0;
+                _prog.ItemStates.Clear();
+                _prog.Logs.Clear();
+                _prog.Logs.Add("[" + DateTime.Now.ToString("HH:mm:ss") + "] Bắt đầu: winget upgrade --all --silent");
+            }
+
+            _workerThread = new Thread(() =>
+            {
+                try
+                {
+                    var psi = new ProcessStartInfo
+                    {
+                        FileName = "winget.exe",
+                        Arguments = "upgrade --all --silent --accept-package-agreements --accept-source-updates --accept-source-agreements --disable-interactivity",
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                        StandardOutputEncoding = Encoding.UTF8,
+                        CreateNoWindow = true
+                    };
+                    using (var p = Process.Start(psi))
+                    {
+                        if (p != null)
+                        {
+                            while (!p.StandardOutput.EndOfStream)
+                            {
+                                string line = p.StandardOutput.ReadLine();
+                                if (!string.IsNullOrWhiteSpace(line))
+                                {
+                                    lock (_lock)
+                                    {
+                                        if (_prog.Logs.Count > 150) _prog.Logs.RemoveAt(0);
+                                        _prog.Logs.Add(line.Trim());
+                                        _prog.CurrentPct = Math.Min(92, _prog.CurrentPct + 4);
+                                    }
+                                }
+                                if (_cancelFlag)
+                                {
+                                    try { if (!p.HasExited) p.Kill(); } catch { }
+                                    break;
+                                }
+                            }
+                            p.WaitForExit(10000);
+                        }
+                    }
+                    lock (_lock)
+                    {
+                        _prog.CompletedCount = 1;
+                        _prog.CurrentPct = 100;
+                        _prog.Phase = _cancelFlag ? "Đã dừng nâng cấp" : "Hoàn tất nâng cấp hàng loạt!";
+                        _prog.Logs.Add("[" + DateTime.Now.ToString("HH:mm:ss") + "] " + _prog.Phase);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    lock (_lock)
+                    {
+                        _prog.Phase = "Lỗi nâng cấp: " + ex.Message;
+                        _prog.Logs.Add(_prog.Phase);
+                    }
+                }
+                finally
+                {
+                    lock (_lock) { _prog.Running = false; }
+                }
+            })
+            {
+                IsBackground = true,
+                Name = "LapTool_AppUpgradeAll"
+            };
+            _workerThread.Start();
+
+            return new Dictionary<string, object> { { "ok", true }, { "message", "Đang kiểm tra và nâng cấp hàng loạt phần mềm…" } };
         }
 
         public Dictionary<string, object> StopQueue()

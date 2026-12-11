@@ -1,4 +1,4 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $src  = Join-Path $root "src"
 $pkg  = Join-Path $src  "packages"
@@ -56,6 +56,7 @@ $cscArgs = @(
     "/r:System.Management.dll",
     "/r:System.ServiceProcess.dll",
     "/r:System.Windows.Forms.dll",
+    "/r:System.Xml.dll",
     "/r:$netStd",
     "/r:$lhmDll",
     "/r:$ditDll",
@@ -77,6 +78,9 @@ $cscArgs = @(
     "/res:$wvLoad86,WebView2Loader_x86.dll",
     "/res:$src\LapDoctor-UI.html,LapDoctor-UI.html",
     "$src\JsonLite.cs",
+    "$src\VietnameseFontConverter.cs",
+    "$src\PhoneLinkService.cs",
+    "$src\LunarCalendarWidget.cs",
     "$src\LowLevelHardware.cs",
     "$src\StorageDeepInspector.cs",
     "$src\HardwareService.cs",
