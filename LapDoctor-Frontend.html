@@ -2069,9 +2069,14 @@ function renderStress(){
   ${burnInCard}
   <div class="stress-grid">
     ${stressCard('cpu', 'CPU Stress', `${S?S.cpu.threads:16} luồng · Kiểm tra nhiệt & sụt xung`)}
-    ${stressCard('gpu', 'GPU Stress', 'FurMark tự động hoặc Shader tích hợp',
+    ${stressCard('gpu', 'GPU Stress', 'FurMark 2 tự động hoặc Shader tích hợp',
       `<div class="fld"><label>Độ phân giải</label><select data-chg="preset" data-k="gpu" ${SC.gpu.running?'disabled':''}>${['720p','1080p','1440p','4K'].map(x=>`<option ${x===SC.gpu.preset?'selected':''}>${x}</option>`).join('')}</select></div>`,
-      `<details style="margin-top:8px"><summary class="hint" style="cursor:pointer">Tùy chỉnh đường dẫn FurMark</summary><div class="row" style="margin-top:6px;flex-wrap:nowrap"><input style="flex:1;min-width:0" placeholder="tools\\furmark\\furmark.exe (tự tìm)" value="${esc(SC.gpu.path)}" data-chg="path" data-k="gpu"><button class="btn sm" data-act="pickFm">Chọn…</button></div></details>`)}
+      !SC.gpu.detectedPath
+        ? `<div class="row" style="margin-top:8px;justify-content:space-between;padding:8px 10px;border-radius:9px;background:color-mix(in srgb,var(--warn) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--warn) 35%,var(--line));gap:8px;flex-wrap:wrap">
+             <span class="hint" style="color:var(--fg)">⚠ Chưa có <b>FurMark 2</b> (chạy từ PowerShell/máy mới)</span>
+             <div class="row" style="gap:6px"><button class="btn sm pri" data-act="dlFurmark">⬇ Tải FurMark 2 ngay</button><button class="btn sm" data-act="pickFm">Chọn .exe…</button></div>
+           </div>`
+        : `<details style="margin-top:8px"><summary class="hint" style="cursor:pointer">✔ FurMark sẵn sàng · Tùy chỉnh đường dẫn</summary><div class="row" style="margin-top:6px;flex-wrap:nowrap"><input style="flex:1;min-width:0" placeholder="tools\\furmark\\furmark.exe (tự tìm)" value="${esc(SC.gpu.path || SC.gpu.detectedPath)}" data-chg="path" data-k="gpu"><button class="btn sm" data-act="pickFm">Chọn…</button></div></details>`)}
     ${stressCard('ram', 'Test RAM (Lỗi Bit)', 'Quét 4 mẫu bit trên vùng nhớ vật lý')}
     ${stressCard('disk', 'Test Đọc Ổ Cứng', 'Chỉ đọc (0 ghi · an toàn cho SSD) · Chuẩn CrystalDiskMark SEQ1M / RND4K',
       `<div class="fld"><label>Chế độ đo</label><select data-chg="preset" data-k="disk" ${SC.disk.running?'disabled':''}><option value="SEQ1M" ${(SC.disk.preset||'SEQ1M')==='SEQ1M'?'selected':''}>SEQ1M (Tuần tự)</option><option value="RND4K" ${SC.disk.preset==='RND4K'?'selected':''}>RND4K (Ngẫu nhiên 4K)</option></select></div><div class="fld" style="flex:1;min-width:150px"><label>Ổ cứng cần test</label><select data-chg="diskIdx" data-k="disk" ${SC.disk.running?'disabled':''}>${diskOpts}</select></div>`)}
@@ -3739,7 +3744,13 @@ const ACT = {
   pickFm: async () => {
     if(!API.isReal) return toast('Mở LapTool.exe để chọn file furmark.exe');
     const r = await API.get('/api/pick-furmark');
-    if(r.ok && r.path){ SC.gpu.path = r.path; SC.gpu.detectedPath = r.path; renderStress(); toast('Đã chọn: ' + r.path); }
+    if(r.ok && r.path){
+      SC.gpu.path = r.path;
+      SC.gpu.detectedPath = r.path;
+      if(r.state) syncStressState(r.state);
+      renderStress();
+      toast('Đã nhận diện FurMark: ' + r.path, 3500);
+    }
   },
   dlFurmark: async (arg, btn) => {
     if(!API.isReal) return toast('Mở LapTool.exe để tải FurMark 2');
@@ -3747,12 +3758,18 @@ const ACT = {
     toast('Đang tải và giải nén FurMark 2 vào tools\\furmark\\…', 5000);
     try{
       const r = await API.post('/api/stress/download-furmark');
-      toast(r.message || (r.ok?'Đã tải xong!':'Lỗi tải'), 4000);
-      if(r.ok && r.path){ SC.gpu.detectedPath = r.path; renderStress(); }
-      else if(btn){ btn.disabled = false; btn.textContent = '⬇ Tải FurMark 2 về USB'; }
+      toast(r.message || (r.ok?'Đã tải xong FurMark 2!':'Lỗi tải FurMark 2'), 4500);
+      if(r.state) syncStressState(r.state);
+      if(r.ok && r.path){
+        SC.gpu.path = r.path;
+        SC.gpu.detectedPath = r.path;
+        renderStress();
+      } else if(btn){
+        btn.disabled = false; btn.textContent = '⬇ Tải FurMark 2 ngay';
+      }
     }catch(e){
       toast('Lỗi: ' + e.message);
-      if(btn){ btn.disabled = false; btn.textContent = '⬇ Tải FurMark 2 về USB'; }
+      if(btn){ btn.disabled = false; btn.textContent = '⬇ Tải FurMark 2 ngay'; }
     }
   },
   maxHz: dev => runBackendActionModal('Đặt tần số quét tối đa cho màn hình', 'Ứng dụng sẽ chuyển màn hình sang tần số quét (Hz) cao nhất mà tấm nền hỗ trợ ở độ phân giải gốc.', `ChangeDisplaySettingsEx("${dev}", MaxNativeResolution @ MaxRefreshRate)`, 'set_max_hz', {dev}, false, false),

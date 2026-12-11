@@ -619,38 +619,115 @@ namespace LapDoctor
             }
         }
 
+        public string RefreshDetectedFurMark(string customPath = null)
+        {
+            lock (_lock)
+            {
+                var j = _jobs["gpu"];
+                if (customPath != null) j.CustomFurMarkPath = customPath.Trim();
+                j.DetectedFurMarkPath = FindFurMarkExecutable(j.CustomFurMarkPath);
+                return j.DetectedFurMarkPath;
+            }
+        }
+
         private bool LaunchFurMarkProcess(string exePath, string preset, int durationSec, out string err)
         {
             err = "";
             try
             {
+                if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath))
+                {
+                    err = "Không tìm thấy tệp thực thi FurMark: " + exePath;
+                    return false;
+                }
+
+                string dir = Path.GetDirectoryName(exePath) ?? AppDomain.CurrentDomain.BaseDirectory;
+                string fileName = Path.GetFileName(exePath);
+
                 int w = 1920, h = 1080;
                 if (preset == "720p") { w = 1280; h = 720; }
                 else if (preset == "1440p") { w = 2560; h = 1440; }
                 else if (preset == "4K") { w = 3840; h = 2160; }
 
-                int majorVer = 1;
+                // Detect FurMark 2 reliably (FileVersion on FurMark 2 CLI furmark.exe is often 0.0.0.0!)
+                bool isFurMark2 = false;
                 try
                 {
                     var fvi = FileVersionInfo.GetVersionInfo(exePath);
-                    if (fvi.FileMajorPart >= 2) majorVer = 2;
+                    if (fvi.FileMajorPart >= 2) isFurMark2 = true;
                 }
                 catch { }
-                if (exePath.IndexOf("FurMark2", StringComparison.OrdinalIgnoreCase) >= 0) majorVer = 2;
+                if (!isFurMark2)
+                {
+                    if (exePath.IndexOf("FurMark2", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        exePath.IndexOf("FurMark_2", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        exePath.IndexOf("FurMark_win64", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        fileName.Equals("FurMark_GUI.exe", StringComparison.OrdinalIgnoreCase) ||
+                        File.Exists(Path.Combine(dir, "FurMark_GUI.exe")) ||
+                        File.Exists(Path.Combine(dir, "gxl_x64.dll")) ||
+                        File.Exists(Path.Combine(dir, "geexlab_x64.dll")) ||
+                        Directory.Exists(Path.Combine(dir, "libs")))
+                    {
+                        isFurMark2 = true;
+                    }
+                }
 
-                string cliArgs = majorVer >= 2
-                    ? string.Format("--demo furmark-gl --width {0} --height {1} --max-time {2}", w, h, durationSec + 5)
-                    : string.Format("/nogui /width={0} /height={1} /msaa=0 /max_time={2} /run_mode=1", w, h, (durationSec + 5) * 1000);
+                // If user picked FurMark_GUI.exe and CLI furmark.exe exists beside it, prefer CLI for auto-run
+                string launchExe = exePath;
+                bool isGuiOnly = fileName.Equals("FurMark_GUI.exe", StringComparison.OrdinalIgnoreCase);
+                if (isGuiOnly)
+                {
+                    string cliBeside = Path.Combine(dir, "furmark.exe");
+                    if (File.Exists(cliBeside))
+                    {
+                        launchExe = cliBeside;
+                        isGuiOnly = false;
+                    }
+                }
+
+                string cliArgs = "";
+                if (!isGuiOnly)
+                {
+                    cliArgs = isFurMark2
+                        ? string.Format("--demo furmark-gl --width {0} --height {1} --max-time {2}", w, h, durationSec + 5)
+                        : string.Format("/nogui /width={0} /height={1} /msaa=0 /max_time={2} /run_mode=1", w, h, (durationSec + 5) * 1000);
+                }
 
                 var psi = new ProcessStartInfo
                 {
-                    FileName = exePath,
+                    FileName = launchExe,
                     Arguments = cliArgs,
-                    WorkingDirectory = Path.GetDirectoryName(exePath) ?? AppDomain.CurrentDomain.BaseDirectory,
-                    UseShellExecute = false
+                    WorkingDirectory = dir,
+                    UseShellExecute = isGuiOnly
                 };
                 _furmarkProc = Process.Start(psi);
-                return _furmarkProc != null;
+                if (_furmarkProc == null) { err = "Process.Start trả về null"; return false; }
+
+                // Wait briefly to verify CLI process didn't exit immediately due to unsupported flag/driver quirk
+                Thread.Sleep(850);
+                if (_furmarkProc.HasExited && !isGuiOnly)
+                {
+                    // Fallback: launch FurMark_GUI.exe (or exePath with no CLI args) via ShellExecute so user always gets FurMark window!
+                    string guiFallback = Path.Combine(dir, "FurMark_GUI.exe");
+                    string fbExe = File.Exists(guiFallback) ? guiFallback : exePath;
+                    try
+                    {
+                        _furmarkProc.Dispose();
+                        _furmarkProc = Process.Start(new ProcessStartInfo
+                        {
+                            FileName = fbExe,
+                            WorkingDirectory = dir,
+                            UseShellExecute = true
+                        });
+                        return _furmarkProc != null;
+                    }
+                    catch (Exception ex2)
+                    {
+                        err = "CLI thoát sớm, fallback GUI lỗi: " + ex2.Message;
+                        return false;
+                    }
+                }
+                return true;
             }
             catch (Exception ex)
             {
