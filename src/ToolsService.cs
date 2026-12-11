@@ -1276,41 +1276,98 @@ namespace LapDoctor
                 string dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "reports");
                 Directory.CreateDirectory(dir);
                 string safeMachine = string.Concat(Convert.ToString(specs["machine"]).Split(Path.GetInvalidFileNameChars())).Replace(' ', '_');
-                string file = Path.Combine(dir, string.Format("LapDoctor_Report_{0}_{1:yyyyMMdd_HHmmss}.html", safeMachine, DateTime.Now));
+                string file = Path.Combine(dir, string.Format("LapTool_Report_{0}_{1:yyyyMMdd_HHmmss}.html", safeMachine, DateTime.Now));
 
                 var cpu = specs["cpu"] as Dictionary<string, object>;
                 var ram = specs["ram"] as Dictionary<string, object>;
                 var bat = specs["battery"] as Dictionary<string, object>;
+                var board = specs.ContainsKey("board") ? specs["board"] as Dictionary<string, object> : null;
                 var disks = specs["disks"] as List<Dictionary<string, object>>;
                 var gpus = specs["gpus"] as List<Dictionary<string, object>>;
                 var disps = specs["displays"] as List<Dictionary<string, object>>;
+                var wifis = HardwareService.ReadSavedWifiProfiles();
 
-                var sb = new StringBuilder(8192);
-                sb.AppendLine("<!DOCTYPE html><html lang='vi'><head><meta charset='utf-8'><title>Phiếu Kiểm Tra Cấu Hình - LapTool</title>");
-                sb.AppendLine("<style>body{font-family:'Segoe UI',system-ui,sans-serif;background:#f4f6f9;color:#101822;margin:0;padding:24px} .sheet{max-width:960px;margin:0 auto;background:#fff;border-radius:12px;padding:28px;box-shadow:0 4px 20px rgba(0,0,0,.08)} h1{margin:0 0 4px;font-size:22px;color:#0d63c9} h2{font-size:15px;margin:20px 0 8px;border-bottom:2px solid #e6ecf2;padding-bottom:4px;text-transform:uppercase;letter-spacing:.04em;color:#334} table{width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:10px} th,td{text-align:left;padding:7px 9px;border-bottom:1px solid #eef2f6} th{color:#667;font-weight:600;background:#f8fafc} .good{color:#14804f;font-weight:600} .warn{color:#9a6200;font-weight:600} .bad{color:#c52b2b;font-weight:600} .meta{color:#566779;font-size:13px} @media print{body{background:#fff;padding:0}.sheet{box-shadow:none;padding:10px}.noprint{display:none}}</style></head><body><div class='sheet'>");
-                sb.AppendLine("<div style='display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:12px'><div><h1>PHIẾU KIỂM TRA PHẦN CỨNG & SỨC KHỎE MÁY TÍNH</h1>");
-                sb.AppendFormat("<div class='meta'>Thiết bị: <b>{0}</b> · HĐH: {1}</div><div class='meta'>Thời điểm xuất: {2:dd/MM/yyyy HH:mm:ss} · Công cụ: LapTool</div></div>",
-                    Html(specs["machine"]), Html(specs["os"]), DateTime.Now);
-                sb.AppendLine("<button class='noprint' onclick='window.print()' style='padding:8px 16px;border-radius:8px;border:1px solid #0d63c9;background:#0d63c9;color:#fff;cursor:pointer;font-weight:600'>In / Lưu PDF</button></div>");
+                string biosSerial = board != null && board.ContainsKey("biosSerial") ? Convert.ToString(board["biosSerial"]) : "—";
+                string boardSerial = board != null && board.ContainsKey("serial") ? Convert.ToString(board["serial"]) : "—";
+                string sysSerial = (!string.IsNullOrEmpty(biosSerial) && biosSerial != "—" && biosSerial.IndexOf("Default", StringComparison.OrdinalIgnoreCase) < 0 && biosSerial.IndexOf("To be filled", StringComparison.OrdinalIgnoreCase) < 0)
+                    ? biosSerial : boardSerial;
+                string sku = board != null && board.ContainsKey("sku") ? Convert.ToString(board["sku"]) : "—";
+                string winAct = board != null && board.ContainsKey("activation") ? Convert.ToString(board["activation"]) : "—";
 
-                sb.AppendLine("<h2>1. Bộ vi xử lý (CPU) & Đồ họa (GPU)</h2><table><tr><th>Hạng mục</th><th>Chi tiết</th></tr>");
+                var sb = new StringBuilder(12288);
+                sb.AppendLine("<!DOCTYPE html><html lang='vi'><head><meta charset='utf-8'><title>Phiếu Kiểm Tra Máy - LapTool</title>");
+                sb.AppendLine("<style>"
+                    + "*{box-sizing:border-box}"
+                    + "body{font-family:'Segoe UI',system-ui,sans-serif;background:#eef2f7;color:#111827;margin:0;padding:24px;font-size:13.5px;line-height:1.45}"
+                    + ".sheet{max-width:940px;margin:0 auto;background:#fff;border-radius:14px;padding:28px 32px;box-shadow:0 8px 30px rgba(15,23,42,.08);border:1px solid #e2e8f0}"
+                    + ".hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding-bottom:16px;border-bottom:2px solid #0d63c9}"
+                    + "h1{margin:0 0 4px;font-size:20px;color:#0d63c9;letter-spacing:.01em}"
+                    + ".meta{color:#475569;font-size:12.5px;margin-top:2px}"
+                    + ".kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 8px}"
+                    + ".kpi{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px}"
+                    + ".kpi small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#64748b;font-weight:600}"
+                    + ".kpi b{display:block;font-size:14px;margin-top:3px;color:#0f172a}"
+                    + "h2{font-size:14px;margin:18px 0 8px;padding-left:10px;border-left:3.5px solid #0d63c9;text-transform:uppercase;letter-spacing:.04em;color:#1e293b}"
+                    + "table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:8px;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden}"
+                    + "th,td{text-align:left;padding:7.5px 10px;border-bottom:1px solid #eef2f6}"
+                    + "th{color:#475569;font-weight:600;background:#f8fafc;font-size:12px}"
+                    + "tr:last-child td{border-bottom:0}"
+                    + ".good{color:#15803d;font-weight:600} .warn{color:#b45309;font-weight:600} .bad{color:#b91c1c;font-weight:600}"
+                    + ".pill{display:inline-block;padding:2px 8px;border-radius:99px;background:#f1f5f9;border:1px solid #cbd5e1;font-size:12px;margin:2px 4px 2px 0}"
+                    + ".signs{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px;padding-top:16px;border-top:1px dashed #cbd5e1;text-align:center;color:#475569;font-size:12.5px}"
+                    + ".signs b{display:block;color:#0f172a;margin-bottom:44px}"
+                    + "@media print{body{background:#fff;padding:0}.sheet{box-shadow:none;border:0;padding:10px}.noprint{display:none}.kpis{grid-template-columns:repeat(4,1fr)}}"
+                    + "</style></head><body><div class='sheet'>");
+
+                sb.AppendLine("<div class='hdr'><div><h1>PHIẾU KIỂM TRA CẤU HÌNH &amp; SỨC KHỎE MÁY TÍNH</h1>");
+                sb.AppendFormat("<div class='meta'><b>Thiết bị:</b> {0}{1} · <b>Serial:</b> <span style='font-family:Consolas,monospace'>{2}</span></div>",
+                    Html(specs["machine"]),
+                    (!string.IsNullOrEmpty(sku) && sku != "—" && Convert.ToString(specs["machine"]).IndexOf(sku, StringComparison.OrdinalIgnoreCase) < 0) ? (" (" + Html(sku) + ")") : "",
+                    Html(sysSerial));
+                sb.AppendFormat("<div class='meta'><b>Hệ điều hành:</b> {0} · <b>Bản quyền:</b> {1} · <b>Thời điểm xuất:</b> {2:dd/MM/yyyy HH:mm}</div></div>",
+                    Html(specs["os"]), Html(winAct), DateTime.Now);
+                sb.AppendLine("<button class='noprint' onclick='window.print()' style='padding:8px 16px;border-radius:8px;border:0;background:#0d63c9;color:#fff;cursor:pointer;font-weight:600'>In / Lưu PDF</button></div>");
+
+                // Executive KPI summary
+                string kpiCpu = cpu != null ? Html(cpu["name"]) : "—";
+                string kpiRam = ram != null ? (ram["totalGb"] + " GB " + Html(ram["gen"]) + " (" + ram["usedSlots"] + "/" + ram["totalSlots"] + " khe)") : "—";
+                string kpiDisk = (disks != null && disks.Count > 0) ? (Html(disks[0]["cap"]) + " · Sức khỏe " + disks[0]["health"] + "%") : "—";
+                string kpiBat = (bat != null && Convert.ToBoolean(bat["hasBattery"]))
+                    ? (bat["healthPct"] + "% (" + Math.Round(Convert.ToDouble(bat["full"]) / 1000.0, 1) + "/" + Math.Round(Convert.ToDouble(bat["design"]) / 1000.0, 1) + " Wh)")
+                    : "Máy bàn (Nguồn AC)";
+
+                sb.Append("<div class='kpis'>");
+                sb.AppendFormat("<div class='kpi'><small>Bộ vi xử lý (CPU)</small><b>{0}</b></div>", kpiCpu);
+                sb.AppendFormat("<div class='kpi'><small>Bộ nhớ RAM</small><b>{0}</b></div>", kpiRam);
+                sb.AppendFormat("<div class='kpi'><small>Ổ cứng chính</small><b>{0}</b></div>", kpiDisk);
+                sb.AppendFormat("<div class='kpi'><small>Tình trạng Pin</small><b>{0}</b></div>", kpiBat);
+                sb.AppendLine("</div>");
+
+                // 1. CPU & GPU
+                sb.AppendLine("<h2>1. Bộ vi xử lý (CPU) &amp; Card đồ họa (GPU)</h2><table><tr><th style='width:22%'>Thành phần</th><th>Thông số chi tiết</th></tr>");
                 if (cpu != null)
                 {
-                    sb.AppendFormat("<tr><td>Vi xử lý (CPU)</td><td><b>{0}</b> ({1} · {2} luồng · Base {3} GHz · L3 {4} MB)</td></tr>",
-                        Html(cpu["name"]), Html(cpu["coreDesc"]), cpu["threads"], cpu["baseGhz"], cpu["l3Mb"]);
+                    sb.AppendFormat("<tr><td><b>Vi xử lý (CPU)</b></td><td><b>{0}</b> · {1} · {2} luồng · Xung gốc {3} GHz</td></tr>",
+                        Html(cpu["name"]), Html(cpu["coreDesc"]), cpu["threads"], cpu["baseGhz"]);
                 }
                 if (gpus != null)
                 {
                     foreach (var g in gpus)
-                        sb.AppendFormat("<tr><td>Card đồ họa ({0})</td><td><b>{1}</b> · VRAM: {2} · Driver: {3} ({4})</td></tr>",
-                            Convert.ToBoolean(g["isDiscrete"]) ? "GPU rời" : "Tích hợp", Html(g["name"]), Html(g["vramText"]), Html(g["driver"]), Html(g["driverDate"]));
+                    {
+                        int tgp = g.ContainsKey("tgpW") ? Convert.ToInt32(g["tgpW"]) : 0;
+                        string tgpTxt = tgp > 0 ? (" · Công suất TGP: <b>" + tgp + "W</b>") : "";
+                        sb.AppendFormat("<tr><td><b>{0}</b></td><td><b>{1}</b> · VRAM: {2}{3}</td></tr>",
+                            Convert.ToBoolean(g["isDiscrete"]) ? "Card rời (GPU)" : "Đồ họa tích hợp",
+                            Html(g["name"]), Html(g["vramText"]), tgpTxt);
+                    }
                 }
                 sb.AppendLine("</table>");
 
+                // 2. RAM
                 if (ram != null)
                 {
-                    sb.AppendFormat("<h2>2. Bộ nhớ RAM ({0} GB · {1} · {2}/{3} khe đã dùng)</h2>", ram["totalGb"], Html(ram["channel"]), ram["usedSlots"], ram["totalSlots"]);
-                    sb.AppendLine("<table><tr><th>Vị trí khe</th><th>Phân loại</th><th>Dung lượng</th><th>Hãng</th><th>Mã Part</th><th>Tốc độ</th></tr>");
+                    sb.AppendFormat("<h2>2. Bộ nhớ RAM ({0} GB · {1} · {2}/{3} khe)</h2>", ram["totalGb"], Html(ram["channel"]), ram["usedSlots"], ram["totalSlots"]);
+                    sb.AppendLine("<table><tr><th>Khe cắm</th><th>Loại</th><th>Dung lượng</th><th>Hãng sản xuất</th><th>Tốc độ</th></tr>");
                     var slots = ram["slots"] as List<Dictionary<string, object>>;
                     if (slots != null)
                     {
@@ -1318,66 +1375,144 @@ namespace LapDoctor
                         {
                             bool pop = Convert.ToBoolean(sl["populated"]);
                             bool ob = Convert.ToBoolean(sl["isOnboard"]);
-                            sb.AppendFormat("<tr><td>{0}</td><td>{1}</td><td>{2}</td><td>{3}</td><td>{4}</td><td>{5}</td></tr>",
+                            sb.AppendFormat("<tr><td>{0}</td><td>{1}</td><td>{2}</td><td>{3}</td><td>{4}</td></tr>",
                                 Html(sl["locator"]),
-                                !pop ? "Khe trống" : (ob ? "<span class='warn'>Onboard (Hàn main)</span>" : "<span class='good'>Rời (Nâng cấp được)</span>"),
-                                pop ? (sl["sizeGb"] + " GB " + sl["memType"]) : "—",
-                                Html(sl["maker"]), Html(sl["part"]), pop ? (sl["cfgSpeed"] + " MT/s") : "—");
+                                !pop ? "<span style='color:#64748b'>Khe trống</span>" : (ob ? "<span class='warn'>Onboard (Hàn main)</span>" : "<span class='good'>Rời (Nâng cấp được)</span>"),
+                                pop ? ("<b>" + sl["sizeGb"] + " GB</b> " + sl["memType"]) : "—",
+                                pop ? Html(sl["maker"]) : "—",
+                                pop ? (sl["cfgSpeed"] + " MT/s") : "—");
                         }
                     }
                     sb.AppendLine("</table>");
                 }
 
-                if (disks != null)
+                // 3. Storage
+                if (disks != null && disks.Count > 0)
                 {
-                    sb.AppendLine("<h2>3. Ổ cứng lưu trữ & Sức khỏe SMART</h2><table><tr><th>Model ổ cứng</th><th>Loại</th><th>Dung lượng</th><th>Sức khỏe</th><th>Hiệu năng</th><th>Thời gian dùng</th><th>Đã ghi</th><th>Nhiệt độ</th></tr>");
+                    sb.AppendLine("<h2>3. Ổ cứng lưu trữ</h2><table><tr><th>Tên ổ cứng</th><th>Loại</th><th>Dung lượng</th><th>Sức khỏe</th><th>Đã sử dụng</th><th>Đã ghi (TBW)</th></tr>");
                     foreach (var d in disks)
                     {
                         int h = Convert.ToInt32(d["health"]);
                         string cls = h >= 85 ? "good" : (h >= 65 ? "warn" : "bad");
-                        sb.AppendFormat("<tr><td><b>{0}</b> ({1})</td><td>{2}</td><td>{3}</td><td class='{4}'>{5}%</td><td>{6}%</td><td>{7} giờ ({8} ngày)</td><td>{9} TB</td><td>{10}°C</td></tr>",
-                            Html(d["name"]), Html(d["letters"]), Html(d["kind"]), Html(d["cap"]), cls, h, d["perf"], d["hours"], d["days"], d["writtenTb"], d["temp"]);
+                        double tbw = Convert.ToDouble(d["writtenTb"]);
+                        sb.AppendFormat("<tr><td><b>{0}</b> <span style='color:#64748b'>({1})</span></td><td>{2}</td><td><b>{3}</b></td><td class='{4}'>{5}%</td><td>{6:N0} ngày ({7:N0} giờ)</td><td>{8}</td></tr>",
+                            Html(d["name"]), Html(d["letters"]), Html(d["kind"]), Html(d["cap"]), cls, h, d["days"], d["hours"],
+                            tbw > 0 ? (tbw + " TB") : "—");
                     }
                     sb.AppendLine("</table>");
                 }
 
-                sb.AppendLine("<h2>4. Pin & Màn hình hiển thị</h2><table><tr><th>Hạng mục</th><th>Thông số thực tế</th></tr>");
-                if (bat != null)
-                {
-                    if (Convert.ToBoolean(bat["hasBattery"]))
-                        sb.AppendFormat("<tr><td>Pin Laptop</td><td>Sức khỏe: <b>{0}%</b> (Thiết kế: {1:N0} mWh · Sạc đầy thực tế: {2:N0} mWh · Hiện tại: {3:N0} mWh · Chu kỳ: {4})</td></tr>",
-                            bat["healthPct"], bat["design"], bat["full"], bat["now"], bat["cycles"]);
-                    else
-                        sb.AppendLine("<tr><td>Pin</td><td>Máy bàn (Desktop PC — Sử dụng nguồn AC trực tiếp)</td></tr>");
-                }
+                // 4. Display & Battery
+                sb.AppendLine("<h2>4. Màn hình &amp; Pin</h2><table><tr><th style='width:22%'>Hạng mục</th><th>Thông số thực tế</th></tr>");
                 if (disps != null)
                 {
                     foreach (var dp in disps)
                     {
                         string gamutStr = "";
                         if (dp.ContainsKey("hasGamut") && Convert.ToBoolean(dp["hasGamut"]))
-                            gamutStr = string.Format(" · Độ phủ màu (EDID): <b>{0}% sRGB</b> / <b>{1}% DCI-P3</b> / {2}% NTSC", dp["srgbCov"], dp["p3Cov"], dp["ntscCov"]);
-                        sb.AppendFormat("<tr><td>Màn hình ({0})</td><td>Độ phân giải tối đa: <b>{1}×{2}</b> · Tần số quét tối đa: <b>{3} Hz</b> (Đang chạy: {4}×{5} @ {6} Hz{7}){8} · EDID: {9}</td></tr>",
-                            Html(dp["name"]), dp["maxW"], dp["maxH"], dp["maxHz"], dp["curW"], dp["curH"], dp["curHz"],
-                            Convert.ToDouble(dp["inches"]) > 0 ? (" · " + dp["inches"] + "\"") : "", gamutStr, Html(dp["edid"]));
+                            gamutStr = string.Format(" · Chuẩn màu (EDID): <b>{0}% sRGB</b> / <b>{1}% DCI-P3</b>", dp["srgbCov"], dp["p3Cov"]);
+                        string inchStr = Convert.ToDouble(dp["inches"]) > 0 ? (dp["inches"] + "\" · ") : "";
+                        sb.AppendFormat("<tr><td><b>Màn hình ({0})</b></td><td>{1}<b>{2}×{3} @ {4} Hz</b>{5}</td></tr>",
+                            Html(dp["name"]), inchStr, dp["maxW"], dp["maxH"], dp["maxHz"], gamutStr);
+                    }
+                }
+                if (bat != null)
+                {
+                    if (Convert.ToBoolean(bat["hasBattery"]))
+                    {
+                        double fullWh = Math.Round(Convert.ToDouble(bat["full"]) / 1000.0, 1);
+                        double desWh = Math.Round(Convert.ToDouble(bat["design"]) / 1000.0, 1);
+                        double hp = Convert.ToDouble(bat["healthPct"]);
+                        string bCls = hp >= 80 ? "good" : (hp >= 60 ? "warn" : "bad");
+                        sb.AppendFormat("<tr><td><b>Pin Laptop</b></td><td>Sức khỏe: <span class='{0}'>{1}%</span> · Dung lượng thực tế: <b>{2} / {3} Wh</b> ({4:N0} / {5:N0} mWh) · Chu kỳ sạc: {6} lần</td></tr>",
+                            bCls, hp, fullWh, desWh, bat["full"], bat["design"], bat["cycles"]);
+                    }
+                    else
+                    {
+                        sb.AppendLine("<tr><td><b>Pin</b></td><td>Máy bàn (Desktop PC — Sử dụng nguồn AC trực tiếp)</td></tr>");
                     }
                 }
                 sb.AppendLine("</table>");
 
-                // Functional tests passed from frontend
-                var testDict = JsonLite.ParseFlatObject(testsJson);
-                if (testDict.Count > 0)
+                // 5. Saved Wi-Fi history (top 15)
+                sb.AppendFormat("<h2>5. Lịch sử mạng Wi-Fi đã từng kết nối ({0} mạng)</h2>", wifis.Count);
+                if (wifis.Count > 0)
                 {
-                    sb.AppendLine("<h2>5. Kết quả kiểm tra chức năng</h2><table><tr><th>Hạng mục test</th><th>Kết quả</th></tr>");
+                    sb.Append("<div style='padding:6px 0 4px'>");
+                    int showWifi = Math.Min(15, wifis.Count);
+                    for (int wi = 0; wi < showWifi; wi++)
+                    {
+                        string ssid = Convert.ToString(wifis[wi]["ssid"]);
+                        string dt = Convert.ToString(wifis[wi]["date"]);
+                        sb.AppendFormat("<span class='pill'><b>{0}</b>{1}</span>",
+                            Html(ssid), !string.IsNullOrEmpty(dt) ? (" · " + Html(dt.Split(' ')[0])) : "");
+                    }
+                    if (wifis.Count > showWifi)
+                        sb.AppendFormat("<span class='pill'>+{0} mạng khác</span>", wifis.Count - showWifi);
+                    sb.AppendLine("</div>");
+                }
+                else
+                {
+                    sb.AppendLine("<div class='meta'>Chưa có mạng Wi-Fi nào được lưu trên máy.</div>");
+                }
+
+                // 6. Functional tests & Stress Test results
+                var testDict = JsonLite.ParseFlatObject(testsJson);
+                var testNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    { "kb", "Bàn phím & Chống kẹt phím" },
+                    { "lcd", "Màn hình (Điểm chết & Ám màu)" },
+                    { "spk", "Loa Trái / Phải & Rè màng loa" },
+                    { "mic", "Microphone (Thu phát lại)" },
+                    { "cam", "Camera / Webcam" },
+                    { "touch", "Màn hình cảm ứng" },
+                    { "tp", "Touchpad & Cử chỉ" },
+                    { "usb", "Cổng USB / Type-C" },
+                    { "wifi", "Wi-Fi, Bluetooth & Ping" },
+                    { "fp", "Vân tay / Windows Hello" },
+                    { "out", "Cổng xuất hình HDMI / DP" },
+                    { "chg", "Sạc & Công suất nguồn" }
+                };
+
+                var stressDone = new List<KeyValuePair<string, Dictionary<string, object>>>();
+                if (stress != null)
+                {
+                    foreach (var sk in new[] { "cpu", "gpu", "ram", "disk" })
+                    {
+                        if (stress.ContainsKey(sk))
+                        {
+                            var stObj = stress[sk] as Dictionary<string, object>;
+                            if (stObj != null && stObj.ContainsKey("res") && stObj["res"] is Dictionary<string, object>)
+                                stressDone.Add(new KeyValuePair<string, Dictionary<string, object>>(sk, (Dictionary<string, object>)stObj["res"]));
+                        }
+                    }
+                }
+
+                if (testDict.Count > 0 || stressDone.Count > 0)
+                {
+                    sb.AppendLine("<h2>6. Kết quả kiểm tra chức năng &amp; Stress Test</h2><table><tr><th>Hạng mục kiểm tra</th><th>Kết quả / Đánh giá</th></tr>");
                     foreach (var kv in testDict)
                     {
                         bool pass = kv.Value == "pass";
+                        string label = testNames.ContainsKey(kv.Key) ? testNames[kv.Key] : kv.Key.ToUpperInvariant();
                         sb.AppendFormat("<tr><td>{0}</td><td class='{1}'>{2}</td></tr>",
-                            Html(kv.Key.ToUpperInvariant()), pass ? "good" : "bad", pass ? "ĐẠT (Hoạt động tốt)" : "CÓ LỖI");
+                            Html(label), pass ? "good" : "bad", pass ? "✔ Đạt (Hoạt động tốt)" : "✖ Có lỗi");
+                    }
+                    foreach (var stPair in stressDone)
+                    {
+                        string title = stPair.Key == "cpu" ? "Stress Test CPU"
+                                     : stPair.Key == "gpu" ? "Stress Test GPU"
+                                     : stPair.Key == "ram" ? "Test lỗi bit RAM"
+                                     : "Test đọc Ổ cứng (0 ghi)";
+                        string vCls = Convert.ToString(stPair.Value["verdict"]);
+                        if (vCls != "good" && vCls != "warn" && vCls != "bad") vCls = "good";
+                        sb.AppendFormat("<tr><td>{0}</td><td class='{1}'>{2}</td></tr>",
+                            title, vCls, Html(stPair.Value["vt"]));
                     }
                     sb.AppendLine("</table>");
                 }
 
+                sb.AppendLine("<div class='signs'><div><b>Kỹ thuật viên kiểm tra</b><span>(Ký &amp; ghi rõ họ tên)</span></div><div><b>Xác nhận của khách hàng</b><span>(Ký &amp; ghi rõ họ tên)</span></div></div>");
                 sb.AppendLine("</div></body></html>");
                 File.WriteAllText(file, sb.ToString(), Encoding.UTF8);
                 try { Process.Start(new ProcessStartInfo(file) { UseShellExecute = true }); } catch { }
