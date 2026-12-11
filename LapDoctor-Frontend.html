@@ -1998,6 +1998,9 @@ function updateStressLiveDom(){
 let plan = {letter:'C', shrink:25, label:'Data', fs:'NTFS'};
 let backupCfg = {dataDest:'', drvDir:''};
 let toolTab = 'quick';
+let toolQuickCat = 'all';
+let toolQuickQuery = '';
+const normVn = s => String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
 const TOOLTABS = [
   ['quick',  '⚡ Tiện ích nhanh & Sửa lỗi'],
   ['office', '📄 Office & Chuyển Font'],
@@ -2045,135 +2048,88 @@ function renderTools(){
   let body = '';
 
   if(toolTab === 'quick'){
+    const QGROUPS = [
+      {
+        id: 'net', title: '🌐 Mạng LAN, Wi-Fi & Máy in', sub: 'Xử lý mạng nội bộ, mật khẩu Wi-Fi, DNS và sửa lỗi chia sẻ máy in',
+        items: [
+          { kw:'wifi mat khau password mang', html:`<h3>🔑 Xem mật khẩu Wi-Fi đã lưu</h3><p>Hiện toàn bộ tên Wi-Fi &amp; mật khẩu từng kết nối kèm nút Copy 1 chạm.</p><button class="btn sm pri" data-act="wifiPass">Xem danh sách Wi-Fi</button>` },
+          { kw:'dns 1.1.1.1 8.8.8.8 ping mang', html:`<h3>🌐 Đổi nhanh DNS tốc độ cao</h3><p>Tăng tốc vào web, giảm ping game hoặc về mặc định của Router.</p><div class="row" style="gap:6px"><button class="btn sm" data-act="setDns" data-arg="cf">1.1.1.1</button><button class="btn sm" data-act="setDns" data-arg="gg">8.8.8.8</button><button class="btn sm" data-act="setDns" data-arg="dhcp">Mặc định</button></div>` },
+          { kw:'share lan may in 0x11b 0x709 0x7c smb', html:`<h3>🔗 Fix Share LAN (0x11b / 0x709 / 0x7c)</h3><p>Sửa dứt điểm lỗi kết nối máy in &amp; thư mục chia sẻ LAN trên Win 10/11 22H2–24H2.</p><button class="btn sm pri" data-act="fixLanShare">Fix LAN 1-Click</button>` },
+          { kw:'quet 254 ip lan may in share smb', html:`<h3>📡 Quét 254 IP LAN (Máy in &amp; Share)</h3><p>Quét song song toàn bộ mạng nội bộ tìm máy tính chia sẻ thư mục và máy in mạng.</p><button class="btn sm pri" data-act="lanScan">Quét 254 IP LAN</button>` },
+          { kw:'may in usb lan canon 2900 whql driver printer', html:`<h3>🖨 Nhận diện &amp; Cài Máy in USB/LAN</h3><p>Dò máy in cắm USB (kể cả thiếu driver), hỗ trợ cài Canon 2900 &amp; driver WHQL.</p><button class="btn sm" data-act="detectPrinters">Quét &amp; Cài máy in</button>` },
+          { kw:'ket may in spooler hang doi', html:`<h3>🖨 Sửa lỗi kẹt Máy in (Spooler)</h3><p>Xóa sạch hàng đợi lệnh in bị treo và khởi động lại dịch vụ Print Spooler.</p><button class="btn sm" data-act="fixSpooler">Xóa lệnh kẹt &amp; Sửa</button>` }
+        ]
+      },
+      {
+        id: 'mobile', title: '📱 Điện thoại, Desktop & Tiện ích File', sub: 'Kết nối iPhone/Android, lịch âm desktop, phân tích dung lượng & chuyển đổi ảnh',
+        items: [
+          { kw:'dien thoai iphone android qr file clipboard scrcpy airplay chieu man hinh', html:`<h3>📱 Liên kết Điện thoại (QR · Scrcpy · AirPlay)</h3><p>Quét QR gửi/nhận file &amp; Clipboard 2 chiều + chiếu Android 60 FPS &amp; AirPlay iPhone/iPad.</p><button class="btn sm pri" data-act="phoneLink">Mở Liên kết ĐT</button>` },
+          { kw:'lich am 5d desktop tet widget am lich', html:`<h3>🌙 Lịch Âm 5D Ngoài Desktop</h3><p>Widget kính trong suốt xem Âm/Dương lịch, Can Chi, ghi chú ngày &amp; đếm ngược Tết.</p><button class="btn sm good" data-act="lunarToggle">Bật / Tắt Lịch Âm 5D</button>` },
+          { kw:'treesize dung luong o dia thu muc file nang', html:`<h3>📊 TreeSize Mini (Phân tích dung lượng)</h3><p>Quét nhanh xem thư mục/file nào đang chiếm nhiều GB nhất trên ổ đĩa để dọn gọn.</p><button class="btn sm pri" data-act="treeSize">Phân tích ổ đĩa</button>` },
+          { kw:'doi dinh dang anh png jpg ico bmp gif tiff convert image', html:`<h3>🖼 Đổi định dạng ảnh Offline</h3><p>Chuyển nhanh ảnh PNG ↔ JPG ↔ BMP ↔ GIF ↔ TIFF ↔ ICO (256px) ngay trên máy.</p><button class="btn sm" data-act="imgConvert">Đổi định dạng ảnh</button>` }
+        ]
+      },
+      {
+        id: 'repair', title: '🛡 Diệt Virus, Gỡ Bloatware & Sửa lỗi nhanh', sub: 'Xử lý virus shortcut USB, phần mềm cứng đầu, thiếu driver và treo giao diện',
+        items: [
+          { kw:'diet virus shortcut usb an thu muc lnk autorun', html:`<h3>🦠 Diệt Virus Shortcut USB / Ổ đĩa</h3><p>Xóa shortcut/script độc hại, autorun.inf và hiện lại toàn bộ thư mục bị virus ẩn.</p><button class="btn sm pri" data-act="shortcutVirus">Quét &amp; Diệt Shortcut</button>` },
+          { kw:'go app cung dau 360 wps mcafee avast bloatware', html:`<h3>🧹 Gỡ App Cứng Đầu (360 / WPS / Bloat)</h3><p>Quét các phần mềm hay gây nặng máy (360, WPS, McAfee, Avast, IObit…) để gỡ nhanh.</p><button class="btn sm bad" data-act="scanBloat">Quét &amp; Gỡ ngay</button>` },
+          { kw:'driver whql thieu cham than vang device manager', html:`<h3>🧩 Quét &amp; Cài Driver WHQL</h3><p>Dò thiết bị thiếu driver (chấm than vàng) và mở Windows Update Driver WHQL chính chủ.</p><button class="btn sm" data-act="scanDrivers">Quét thiếu Driver</button>` },
+          { kw:'restart taskbar explorer treo do man hinh', html:`<h3>🖥 Restart Taskbar / Explorer</h3><p>Sửa nhanh lỗi đơ Taskbar, mất icon hoặc treo Explorer không cần khởi động lại máy.</p><button class="btn sm" data-act="restartExp">Restart Explorer</button>` }
+        ]
+      },
+      {
+        id: 'sys', title: '⚙ Hệ thống, Sao lưu, Phân vùng & Nguồn', sub: 'Backup dữ liệu, kiểm tra bản quyền, format ổ dữ liệu, BIOS và tiết kiệm ổ C:',
+        items: [
+          { kw:'backup sao luu zalo wifi desktop documents data', html:`<h3>💾 Backup nhanh Zalo + Wi-Fi + Data</h3><p>Sao lưu 1 chạm toàn bộ hồ sơ Wi-Fi, Desktop, Documents &amp; File Zalo sang USB / ổ ngoài.</p><button class="btn sm pri" data-act="quickBackupAll">Backup nhanh 1-Click</button>` },
+          { kw:'ban quyen windows office slmgr ospp tib acronis', html:`<h3>🛡 Bản quyền Win/Office &amp; Bung .TIB</h3><p>Kiểm tra chi tiết trạng thái bản quyền Windows/Office hoặc mở Acronis bung ảnh .TIB.</p><div class="row" style="gap:6px"><button class="btn sm" data-act="licenseCheck">Xem bản quyền</button><button class="btn sm" data-act="openTib">Bung .TIB</button></div>` },
+          { kw:'format o du lieu phan vung mbr gpt uefi', html:`<h3>💽 Format Ổ Dữ Liệu &amp; MBR → GPT</h3><p>Format nhanh phân vùng dữ liệu (chặn ổ C:) hoặc kiểm tra chuyển MBR → GPT không mất dữ liệu.</p><div class="row" style="gap:6px"><button class="btn sm warn" data-act="formatDataVol">Format ổ dữ liệu</button><button class="btn sm" data-act="mbr2gptCheck">Kiểm tra MBR→GPT</button></div>` },
+          { kw:'bios uefi khoi dong f2 f10 del', html:`<h3>🔧 Khởi động thẳng vào BIOS / UEFI</h3><p>Tự khởi động lại vào thẳng BIOS, không cần dò phím F2 / F10 / F12 / Del.</p><button class="btn sm bad" data-act="rebootUefi">Vào BIOS / UEFI ngay</button>` },
+          { kw:'restore point diem khoi phuc windows', html:`<h3>🛡 Tạo Điểm khôi phục Windows</h3><p>Tạo mốc System Restore Point an toàn trước khi sửa máy / cài driver.</p><button class="btn sm" data-act="createRestore">Tạo Restore Point</button>` },
+          { kw:'ngu dong hibernate hiberfil giai phong o c', html:`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%"><h3 style="margin:0">💾 Chế độ Ngủ đông</h3><span class="chip ${ts.hiberOn?'warn':'good'}">${ts.hiberOn?'Đang bật':'Đã tắt'}</span></div><p>Tắt để xóa <code class="mono">hiberfil.sys</code>, giải phóng 6–16 GB ổ C:.</p><button class="btn sm" data-act="toggleHiber" data-arg="${ts.hiberOn?'0':'1'}">${ts.hiberOn?'Tắt (Giải phóng C:)':'Bật lại Ngủ đông'}</button>` },
+          { kw:'khoi dong nhanh fast startup hao pin', html:`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%"><h3 style="margin:0">⚡ Khởi động nhanh</h3><span class="chip ${ts.fastBootOn?'acc':''}">${ts.fastBootOn?'Đang bật':'Đã tắt'}</span></div><p>Tắt Fast Startup giúp Laptop không hao pin qua đêm &amp; dễ vào BIOS.</p><button class="btn sm" data-act="toggleFastBoot" data-arg="${ts.fastBootOn?'0':'1'}">${ts.fastBootOn?'Tắt Fast Startup':'Bật Fast Startup'}</button>` },
+          { kw:'bao cao pin lich su battery report html', html:`<h3>📊 Báo cáo Pin lịch sử HTML</h3><p>Tạo &amp; mở biểu đồ lịch sử chai pin theo tháng của Windows.</p><button class="btn sm" data-act="batReport">Xem báo cáo Pin</button>` }
+        ]
+      }
+    ];
+
+    const qNorm = normVn(toolQuickQuery.trim());
+    const catPills = [
+      ['all', 'Tất cả (22)'],
+      ['net', '🌐 Mạng & Máy in'],
+      ['mobile', '📱 Điện thoại & File'],
+      ['repair', '🛡 Virus & Sửa lỗi'],
+      ['sys', '⚙ Hệ thống & Backup']
+    ];
+
+    const groupsHtml = QGROUPS.map(g => {
+      if(toolQuickCat !== 'all' && toolQuickCat !== g.id) return '';
+      const matched = g.items.filter(it => !qNorm || normVn(it.kw + ' ' + it.html.replace(/<[^>]+>/g,' ')).includes(qNorm));
+      if(!matched.length) return '';
+      return `
+      <div class="qgrp" style="margin-bottom:18px">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid color-mix(in srgb,var(--line) 75%,transparent)">
+          <div><h3 style="font-size:15px;margin:0">${g.title}</h3><div class="hint">${g.sub}</div></div>
+          <span class="chip">${matched.length} công cụ</span>
+        </div>
+        <div class="grid g3">
+          ${matched.map(it => `<div class="act">${it.html}</div>`).join('')}
+        </div>
+      </div>`;
+    }).join('');
+
     body = `
-    <div class="grid g3" style="margin-bottom:14px">
-      <div class="act">
-        <h3>🔑 Xem mật khẩu Wi-Fi đã lưu</h3>
-        <p>Hiện toàn bộ tên Wi-Fi & mật khẩu từng kết nối kèm nút Copy 1 chạm.</p>
-        <button class="btn sm pri" data-act="wifiPass">Xem danh sách Wi-Fi</button>
-      </div>
-      <div class="act">
-        <h3>🌐 Đổi nhanh DNS tốc độ cao</h3>
-        <p>Tăng tốc vào web, giảm ping game hoặc về mặc định của Router.</p>
-        <div class="row" style="gap:6px">
-          <button class="btn sm" data-act="setDns" data-arg="cf">1.1.1.1</button>
-          <button class="btn sm" data-act="setDns" data-arg="gg">8.8.8.8</button>
-          <button class="btn sm" data-act="setDns" data-arg="dhcp">Mặc định</button>
+    <div class="card" style="padding:12px 14px;margin-bottom:16px">
+      <div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          ${catPills.map(([cid, lbl]) => `<button class="btn sm ${toolQuickCat===cid?'pri':''}" data-act="toolQCat" data-arg="${cid}">${lbl}</button>`).join('')}
         </div>
-      </div>
-      <div class="act">
-        <h3>🔧 Khởi động thẳng vào BIOS / UEFI</h3>
-        <p>Tự khởi động lại vào thẳng BIOS, không cần dò phím F2 / F10 / F12 / Del.</p>
-        <button class="btn sm bad" data-act="rebootUefi">Vào BIOS / UEFI ngay</button>
-      </div>
-      <div class="act">
-        <h3>🖨 Sửa lỗi kẹt Máy in (Spooler)</h3>
-        <p>Xóa sạch hàng đợi lệnh in bị treo và khởi động lại Print Spooler.</p>
-        <button class="btn sm" data-act="fixSpooler">Xóa lệnh kẹt & Sửa</button>
-      </div>
-      <div class="act">
-        <h3>🔗 Fix Share LAN &amp; Máy in (0x11b/0x709/0x7c)</h3>
-        <p>Sửa dứt điểm lỗi kết nối máy in &amp; thư mục chia sẻ LAN trên Win 10/11 22H2–24H2.</p>
-        <button class="btn sm pri" data-act="fixLanShare">Fix LAN 1-Click</button>
-      </div>
-      <div class="act">
-        <h3>📡 Quét 254 IP LAN (Máy in &amp; Share)</h3>
-        <p>Quét toàn bộ mạng nội bộ tìm máy tính chia sẻ thư mục (SMB) và máy in mạng.</p>
-        <button class="btn sm pri" data-act="lanScan">Quét 254 IP LAN</button>
-      </div>
-      <div class="act">
-        <h3>🖨 Nhận diện &amp; Cài Máy in USB/LAN</h3>
-        <p>Dò máy in cắm USB (kể cả thiếu driver), hỗ trợ cài Canon 2900 &amp; driver WHQL.</p>
-        <button class="btn sm" data-act="detectPrinters">Quét &amp; Cài máy in</button>
-      </div>
-      <div class="act">
-        <h3>🧹 Gỡ App Cứng Đầu (360 / WPS / Bloat)</h3>
-        <p>Quét các phần mềm hay gây nặng máy (360, WPS, McAfee, Avast, IObit…) để gỡ nhanh.</p>
-        <button class="btn sm bad" data-act="scanBloat">Quét &amp; Gỡ ngay</button>
-      </div>
-      <div class="act">
-        <h3>🦠 Diệt Virus Shortcut USB / Ổ đĩa</h3>
-        <p>Xóa shortcut/script độc hại, autorun.inf và hiện lại toàn bộ thư mục bị virus ẩn.</p>
-        <button class="btn sm pri" data-act="shortcutVirus">Quét &amp; Diệt Shortcut</button>
-      </div>
-      <div class="act">
-        <h3>📊 TreeSize Mini (Phân tích dung lượng)</h3>
-        <p>Quét nhanh xem thư mục/file nào đang chiếm nhiều GB nhất trên ổ đĩa để dọn gọn.</p>
-        <button class="btn sm pri" data-act="treeSize">Phân tích ổ đĩa</button>
-      </div>
-      <div class="act">
-        <h3>🖼 Đổi định dạng ảnh Offline</h3>
-        <p>Chuyển nhanh ảnh PNG ↔ JPG ↔ BMP ↔ GIF ↔ TIFF ↔ ICO (256px) ngay trên máy.</p>
-        <button class="btn sm" data-act="imgConvert">Đổi định dạng ảnh</button>
-      </div>
-      <div class="act">
-        <h3>📱 Liên kết Điện thoại (QR &amp; Scrcpy)</h3>
-        <p>Quét QR gửi/nhận file &amp; Clipboard 2 chiều cho iPhone/Android + chiếu màn hình Android 60 FPS.</p>
-        <button class="btn sm pri" data-act="phoneLink">Mở Liên kết ĐT</button>
-      </div>
-      <div class="act">
-        <h3>🌙 Lịch Âm 5D Ngoài Desktop</h3>
-        <p>Widget kính trong suốt xem Âm/Dương lịch, Can Chi, ghi chú ngày, đếm ngược Tết &amp; tự chạy cùng Win.</p>
-        <button class="btn sm good" data-act="lunarToggle">Bật / Tắt Lịch Âm 5D</button>
-      </div>
-      <div class="act">
-        <h3>🧩 Quét &amp; Cài Driver WHQL</h3>
-        <p>Dò thiết bị thiếu driver (chấm than vàng) và mở Windows Update Driver WHQL chính chủ.</p>
-        <button class="btn sm" data-act="scanDrivers">Quét thiếu Driver</button>
-      </div>
-      <div class="act">
-        <h3>💾 Backup nhanh Zalo + Wi-Fi + Data</h3>
-        <p>Sao lưu 1 chạm toàn bộ hồ sơ Wi-Fi, Desktop, Documents &amp; File Zalo sang USB / ổ ngoài.</p>
-        <button class="btn sm pri" data-act="quickBackupAll">Backup nhanh 1-Click</button>
-      </div>
-      <div class="act">
-        <h3>🛡 Bản quyền Win/Office &amp; Bung .TIB</h3>
-        <p>Kiểm tra chi tiết trạng thái bản quyền Windows/Office hoặc mở Acronis bung ảnh .TIB.</p>
-        <div class="row" style="gap:6px">
-          <button class="btn sm" data-act="licenseCheck">Xem bản quyền</button>
-          <button class="btn sm" data-act="openTib">Bung .TIB</button>
+        <div style="position:relative;flex:1;min-width:210px;max-width:320px">
+          <input id="toolSearch" value="${esc(toolQuickQuery)}" data-chg="toolSearch" placeholder="🔍 Tìm nhanh (wifi, máy in, virus, qr…)" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 12px;font-size:13px">
         </div>
-      </div>
-      <div class="act">
-        <h3>💽 Format Ổ Dữ Liệu &amp; MBR → GPT</h3>
-        <p>Format nhanh phân vùng dữ liệu (chặn format ổ C:) hoặc kiểm tra chuyển MBR → GPT không mất dữ liệu.</p>
-        <div class="row" style="gap:6px">
-          <button class="btn sm warn" data-act="formatDataVol">Format ổ dữ liệu</button>
-          <button class="btn sm" data-act="mbr2gptCheck">Kiểm tra MBR→GPT</button>
-        </div>
-      </div>
-      <div class="act">
-        <h3>🖥 Restart Taskbar / Explorer</h3>
-        <p>Sửa nhanh lỗi đơ Taskbar, mất icon hoặc treo Explorer không cần tắt máy.</p>
-        <button class="btn sm" data-act="restartExp">Restart Explorer</button>
-      </div>
-      <div class="act">
-        <h3>🛡 Tạo Điểm khôi phục Windows</h3>
-        <p>Tạo mốc System Restore Point an toàn trước khi sửa máy / cài driver.</p>
-        <button class="btn sm" data-act="createRestore">Tạo Restore Point</button>
-      </div>
-      <div class="act">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-          <h3 style="margin:0">💾 Chế độ Ngủ đông</h3>
-          <span class="chip ${ts.hiberOn?'warn':'good'}">${ts.hiberOn?'Đang bật':'Đã tắt'}</span>
-        </div>
-        <p>Tắt để xóa <code class="mono">hiberfil.sys</code>, giải phóng 6–16 GB ổ C:.</p>
-        <button class="btn sm" data-act="toggleHiber" data-arg="${ts.hiberOn?'0':'1'}">${ts.hiberOn?'Tắt (Giải phóng C:)':'Bật lại Ngủ đông'}</button>
-      </div>
-      <div class="act">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-          <h3 style="margin:0">⚡ Khởi động nhanh</h3>
-          <span class="chip ${ts.fastBootOn?'acc':''}">${ts.fastBootOn?'Đang bật':'Đã tắt'}</span>
-        </div>
-        <p>Tắt Fast Startup giúp Laptop không hao pin qua đêm & dễ vào BIOS.</p>
-        <button class="btn sm" data-act="toggleFastBoot" data-arg="${ts.fastBootOn?'0':'1'}">${ts.fastBootOn?'Tắt Fast Startup':'Bật Fast Startup'}</button>
-      </div>
-      <div class="act">
-        <h3>📊 Báo cáo Pin lịch sử HTML</h3>
-        <p>Tạo & mở biểu đồ lịch sử chai pin theo tháng của Windows.</p>
-        <button class="btn sm" data-act="batReport">Xem báo cáo Pin</button>
       </div>
     </div>
+    ${groupsHtml || '<div class="card"><p class="note" style="margin:0">Không tìm thấy tiện ích nào khớp với từ khóa <b>' + esc(toolQuickQuery) + '</b>.</p></div>'}
     <section class="card">
       <header><h2>Chẩn đoán & Sửa lỗi hệ thống Windows</h2><span class="chip">Công cụ kỹ thuật</span></header>
       <div class="grid g3">
@@ -2987,6 +2943,7 @@ const ACT = {
   spec: a => { specTab = a; renderSpecs(); triggerViewEnter($('#specBody')); },
   specgo: a => { specTab = a; location.hash === '#specs' ? (renderSpecs(), triggerViewEnter($('#specBody'))) : (location.hash = 'specs'); },
   toolTab: a => { toolTab = a; renderTools(); triggerViewEnter($('#view')); },
+  toolQCat: a => { toolQuickCat = a; renderTools(); },
   diskBench: async (arg, btn) => {
     const [letter, idx] = arg.split('|');
     if(!API.isReal) return toast('Mở LapDoctor.exe để đo tốc độ Đọc/Ghi phần cứng thực tế!');
@@ -3502,13 +3459,19 @@ const ACT = {
   },
   phoneLink: () => {
     if(!API.isReal) return toast('Mở LapTool.exe để dùng Liên kết Điện thoại (QR & Scrcpy)!');
+    let plTimer = null;
     modal({
       title: 'Liên Kết Điện Thoại (QR Gửi/Nhận File & Scrcpy Android 60 FPS)',
       small: false, ok: '', cancel: 'Đóng',
       body: `<div id="plBox"><div class="skel skel-line" style="width:75%"></div><div class="skel skel-line sm" style="width:50%"></div></div>`,
+      onClose: () => { if(plTimer){ clearInterval(plTimer); plTimer = null; } },
       mount: dlg => {
-        const render = async () => {
+        let lastSig = '';
+        const render = async (force=false) => {
           const st = await API.get('/api/phone/status');
+          const sig = `${st.running}|${st.url}|${st.scrcpyPath}|${st.airplayPath}|${(st.files||[]).length}`;
+          if(!force && sig === lastSig) return;
+          lastSig = sig;
           const qrImg = st.running && st.url
             ? `<img src="https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=${encodeURIComponent(st.url)}" alt="QR" style="width:170px;height:170px;border-radius:10px;background:#fff;padding:6px;border:1px solid var(--line)">`
             : `<div style="width:170px;height:170px;border-radius:10px;border:1px dashed var(--line);display:grid;place-items:center;text-align:center;color:var(--muted);font-size:12px;padding:10px">Bấm <b>Bật máy chủ QR</b> để tạo mã quét</div>`;
@@ -3533,14 +3496,21 @@ const ACT = {
                   ${(st.files&&st.files.length) ? st.files.map(f=>`<div class="li" style="padding:5px 0"><div class="t"><b style="font-size:12.5px">${esc(f.name)}</b><small>${f.sizeMb} MB · ${esc(f.date)}</small></div></div>`).join('') : '<span class="hint">Chưa có file gửi/nhận.</span>'}
                 </div>
               </div>
-              <div class="card" style="background:var(--bg)">
-                <header><h2>📱 Chiếu &amp; Điều khiển Android 60 FPS</h2><span class="chip ${st.scrcpyPath?'good':'warn'}">${st.scrcpyPath?'✔ Có Scrcpy':'Chưa cài Scrcpy'}</span></header>
-                <p class="note" style="margin-top:0">Bật <b>USB Debugging</b> trên điện thoại Android, cắm cáp USB rồi bấm nút bên dưới (nếu chưa có Scrcpy, tool tự mở Winget cài chính chủ).</p>
-                <div class="row" style="margin-bottom:12px">
-                  <button class="btn sm pri" id="plUsb">⚡ Chiếu qua cáp USB (60 FPS)</button>
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <div class="card" style="background:var(--bg)">
+                  <header><h2>📱 Chiếu &amp; Điều khiển Android 60 FPS</h2><span class="chip ${st.scrcpyPath?'good':'warn'}">${st.scrcpyPath?'✔ Có Scrcpy':'Chưa cài Scrcpy'}</span></header>
+                  <p class="note" style="margin-top:0">Bật <b>USB Debugging</b> trên Android, cắm cáp USB rồi bấm nút dưới (nếu chưa có Scrcpy, tool tự mở Winget cài chính chủ).</p>
+                  <div class="row" style="margin-bottom:10px">
+                    <button class="btn sm pri" id="plUsb">⚡ Chiếu Android USB (60 FPS)</button>
+                  </div>
+                  <div class="fld" style="margin-bottom:0"><label>Chiếu không dây Wi-Fi (nhập IP Android):</label>
+                    <div class="row" style="flex-wrap:nowrap"><input id="plIp" placeholder="192.168.1.50:5555" style="flex:1;min-width:0"><button class="btn sm good" id="plWifi">Kết nối Wi-Fi</button></div>
+                  </div>
                 </div>
-                <div class="fld" style="margin-bottom:8px"><label>Hoặc chiếu không dây qua Wi-Fi (nhập IP điện thoại):</label>
-                  <div class="row" style="flex-wrap:nowrap"><input id="plIp" placeholder="192.168.1.50:5555" style="flex:1;min-width:0"><button class="btn sm good" id="plWifi">Kết nối Wi-Fi</button></div>
+                <div class="card" style="background:var(--bg)">
+                  <header><h2>🍎 Phản chiếu iPhone / iPad (AirPlay)</h2><span class="chip ${st.airplayPath?'good':'warn'}">${st.airplayPath?'✔ Có AirPlay':'Chưa cài UxPlay'}</span></header>
+                  <p class="note" style="margin-top:0">Bật bộ thu AirPlay 60 FPS (UxPlay) để iPhone/iPad mở <b>Trung tâm điều khiển → Phản chiếu màn hình</b> chọn <b>LapTool AirPlay</b> (chỉ xem &amp; âm thanh; iOS không hỗ trợ điều khiển chuột từ Windows).</p>
+                  <button class="btn sm pri" id="plAirplay">${st.airplayPath?'🍎 Bật thu AirPlay 60 FPS':'⬇ Cài đặt UxPlay AirPlay (Miễn phí)'}</button>
                 </div>
               </div>
             </div>`;
@@ -3549,8 +3519,10 @@ const ACT = {
           const bOpen = $('#plOpenDir', dlg); if(bOpen) bOpen.onclick = () => API.post('/api/tools/run/open_folder', {path: st.transferDir});
           $('#plUsb', dlg).onclick = async () => { const r = await API.post('/api/phone/scrcpy', {wireless:'0'}); toast(r.message||'Hoàn tất!', 4200); };
           $('#plWifi', dlg).onclick = async () => { const ip = ($('#plIp', dlg)||{}).value||''; const r = await API.post('/api/phone/scrcpy', {wireless:'1', ip}); toast(r.message||'Hoàn tất!', 4200); };
+          $('#plAirplay', dlg).onclick = async () => { const r = await API.post('/api/phone/airplay'); toast(r.message||'Hoàn tất!', 5000); render(true); };
         };
-        render();
+        render(true);
+        plTimer = setInterval(() => render(false), 2500);
       }
     });
   },
@@ -3560,25 +3532,101 @@ const ACT = {
     toast(r.message || 'Đã bật/tắt Lịch Âm 5D!');
   },
   scanDrivers: () => {
-    if(!API.isReal) return toast('Mở LapTool.exe để quét thiết bị thiếu Driver!');
+    if(!API.isReal) return toast('Mở LapTool.exe để quét & cài Driver WHQL!');
     modal({
-      title: 'Quét thiết bị thiếu Driver & Cài Driver WHQL',
+      title: 'Quét, Tải & Cài đặt tự động Driver WHQL (Microsoft Update + USB)',
       small: false, ok: '', cancel: 'Đóng',
-      body: `<div class="row" style="margin-bottom:10px;gap:8px">
-               <button class="btn sm pri" id="drvWhqlBtn">⚡ Quét &amp; Cài Driver WHQL (Windows Update)</button>
+      body: `<div class="row" style="margin-bottom:12px;gap:8px;flex-wrap:wrap">
+               <button class="btn sm pri" id="drvSearchWhql">🔍 Tìm Driver WHQL từ Microsoft</button>
+               <button class="btn sm good" id="drvInstallWhql" style="display:none">⬇ Tải &amp; Cài tất cả Driver WHQL (1-Click)</button>
+               <button class="btn sm" id="drvUsbBtn">💾 Nạp Driver Offline USB (tools\\drivers)</button>
                <button class="btn sm" data-act="shell" data-arg="devmgmt">Mở Device Manager</button>
              </div>
-             <div id="drvBox"><div class="skel skel-line" style="width:70%"></div></div>`,
+             <div class="lbl" style="margin-bottom:6px">1. Thiết bị đang thiếu / lỗi Driver (PnP)</div>
+             <div id="drvBox" style="margin-bottom:14px"><div class="skel skel-line" style="width:70%"></div></div>
+             <div class="lbl" style="margin-bottom:6px">2. Kho Driver WHQL chính chủ từ Microsoft Windows Update</div>
+             <div id="whqlBox"><p class="note" style="margin:0">Bấm <b>🔍 Tìm Driver WHQL từ Microsoft</b> để tự động đối chiếu Hardware ID của máy với máy chủ Microsoft Update Catalog.</p></div>
+             <div class="lbl" style="margin:14px 0 6px">3. Tải nhanh Driver Card Onboard (iGPU) &amp; VGA rời chính chủ từ Hãng</div>
+             <div class="row" style="gap:8px;flex-wrap:wrap">
+               <button class="btn sm" id="drvIntel">🔵 Intel Graphics / iGPU (UHD · Iris Xe · Arc)</button>
+               <button class="btn sm" id="drvAmd">🔴 AMD Radeon / iGPU (Adrenalin Auto-Detect)</button>
+               <button class="btn sm" id="drvNvidia">🟢 NVIDIA GeForce (NVIDIA App)</button>
+             </div>
+             <pre class="cmd" id="drvLog" style="display:none;margin-top:10px;max-height:180px"></pre>`,
       mount: async dlg => {
-        $('#drvWhqlBtn', dlg).onclick = async () => {
-          const r = await API.post('/api/tools/run/printer_action', {mode:'whql'});
-          toast(r.message || 'Đã mở Windows Optional Driver Updates!', 4200);
+        const showLog = txt => {
+          if(!txt) return;
+          const el = $('#drvLog', dlg);
+          el.style.display = 'block';
+          el.textContent = txt;
         };
-        const r = await API.post('/api/tools/run/scan_missing_drivers');
-        const devs = r.devices || [];
-        $('#drvBox', dlg).innerHTML = devs.length
-          ? devs.map(d => `<div class="li"><div class="t"><b>${esc(d.name)}</b><small class="mono">${esc(d.id)}</small></div><span class="chip bad">Code ${d.code}</span></div>`).join('')
-          : `<div class="banner good"><b>✔ Đủ Driver!</b><span>Tất cả thiết bị phần cứng đều đã nhận driver chuẩn, không có dấu chấm than vàng.</span></div>`;
+
+        const loadMissing = async () => {
+          const r = await API.post('/api/tools/run/scan_missing_drivers');
+          const devs = r.devices || [];
+          const usbBtn = $('#drvUsbBtn', dlg);
+          if(usbBtn && r.usbInfCount > 0) usbBtn.textContent = `💾 Nạp ${r.usbInfCount} Driver Offline USB`;
+          $('#drvBox', dlg).innerHTML = devs.length
+            ? devs.map(d => `<div class="li"><div class="t"><b>${esc(d.name)}</b><small class="mono">${esc(d.id)}</small></div><span class="chip bad">Lỗi Code ${d.code}</span></div>`).join('')
+            : `<div class="banner good" style="margin-bottom:0"><b>✔ Đủ Driver!</b><span>Tất cả thiết bị phần cứng đã nhận driver, không có dấu chấm than vàng.</span></div>`;
+        };
+        loadMissing();
+
+        $('#drvSearchWhql', dlg).onclick = async () => {
+          const btn = $('#drvSearchWhql', dlg);
+          btn.disabled = true; btn.textContent = 'Đang dò máy chủ Microsoft…';
+          $('#whqlBox', dlg).innerHTML = `<p class="note">Đang đối chiếu Hardware ID với Windows Update Agent (mất khoảng 5–15 giây)…</p><div class="skel skel-line" style="width:78%"></div><div class="skel skel-line sm" style="width:52%"></div>`;
+          try{
+            const r = await API.post('/api/tools/run/whql_search');
+            const drvs = r.drivers || [];
+            if(!r.ok){
+              $('#whqlBox', dlg).innerHTML = `<div class="banner"><b>Lỗi:</b><span>${esc(r.message)}</span></div>`;
+            } else if(!drvs.length){
+              $('#whqlBox', dlg).innerHTML = `<div class="banner good" style="margin-bottom:0"><b>✔ Đã cập nhật mới nhất!</b><span>Không có gói Driver WHQL nào đang thiếu trên Windows Update.</span></div>`;
+              $('#drvInstallWhql', dlg).style.display = 'none';
+            } else {
+              $('#whqlBox', dlg).innerHTML = drvs.map(d => `
+                <div class="li">
+                  <div class="t"><b>${esc(d.title)}</b><small>${esc(d.driverClass)} · ${esc(d.maker)}</small></div>
+                  <span class="chip acc mono">${esc(d.sizeMb)} MB</span>
+                </div>`).join('');
+              const ib = $('#drvInstallWhql', dlg);
+              ib.style.display = 'inline-flex';
+              ib.textContent = `⬇ Tải & Cài ${drvs.length} Driver WHQL (1-Click)`;
+            }
+          }catch(e){
+            $('#whqlBox', dlg).innerHTML = `<p class="note">Lỗi tìm driver: ${esc(e.message)}</p>`;
+          }
+          btn.disabled = false; btn.textContent = '🔍 Tìm lại Driver WHQL';
+        };
+
+        $('#drvInstallWhql', dlg).onclick = async () => {
+          const btn = $('#drvInstallWhql', dlg);
+          btn.disabled = true; btn.textContent = 'Đang tải & cài đặt WHQL…';
+          toast('Đang tải & cài đặt Driver WHQL trực tiếp từ Microsoft Update…', 5000);
+          try{
+            const r = await API.post('/api/tools/run/whql_install');
+            toast(r.message || 'Hoàn tất!', 5000);
+            if(r.output) showLog(r.output);
+            loadMissing();
+          }catch(e){ toast('Lỗi cài driver: ' + e.message); }
+          btn.disabled = false; btn.textContent = '⬇ Tải & Cài lại Driver WHQL';
+        };
+
+        $('#drvUsbBtn', dlg).onclick = async () => {
+          const r = await API.post('/api/tools/run/usb_drivers_install');
+          toast(r.message || 'Hoàn tất!', 4500);
+          if(r.output) showLog(r.output);
+          loadMissing();
+        };
+
+        const runGpuVendor = async vendor => {
+          const r = await API.post('/api/tools/run/gpu_driver_official', {vendor});
+          toast(r.message || 'Đang mở…', 4500);
+        };
+        $('#drvIntel', dlg).onclick = () => runGpuVendor('intel');
+        $('#drvAmd', dlg).onclick = () => runGpuVendor('amd');
+        $('#drvNvidia', dlg).onclick = () => runGpuVendor('nvidia');
       }
     });
   },
@@ -3720,6 +3768,14 @@ document.addEventListener('input', e => {
     plan.shrink = +e.target.value;
     const y = window.scrollY; renderTools(); window.scrollTo(0,y);
     const s = $('#shr'); s && s.focus();
+  } else if(e.target.dataset.chg === 'toolSearch'){
+    toolQuickQuery = e.target.value;
+    const pos = e.target.selectionStart;
+    const y = window.scrollY;
+    renderTools();
+    window.scrollTo(0, y);
+    const inp = $('#toolSearch');
+    if(inp){ inp.focus(); try{ inp.setSelectionRange(pos, pos); }catch(err){} }
   }
 });
 

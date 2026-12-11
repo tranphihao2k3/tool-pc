@@ -542,6 +542,18 @@ namespace LapDoctor
                 case "scan_missing_drivers":
                     return ScanMissingDriversWhql();
 
+                case "whql_search":
+                    return SearchWhqlDriverUpdates();
+
+                case "whql_install":
+                    return InstallWhqlDriverUpdates();
+
+                case "usb_drivers_install":
+                    return InstallUsbOfflineDrivers();
+
+                case "gpu_driver_official":
+                    return LaunchOfficialGpuDriver(args.ContainsKey("vendor") ? args["vendor"] : "intel");
+
                 case "format_volume":
                     return FormatDataVolumeSafe(args.ContainsKey("letter") ? args["letter"] : "", args.ContainsKey("fs") ? args["fs"] : "NTFS", args.ContainsKey("label") ? args["label"] : "Data");
 
@@ -2074,8 +2086,167 @@ try {
             {
                 { "ok", true },
                 { "devices", missing },
+                { "usbInfCount", CountUsbOfflineInfDrivers() },
                 { "message", missing.Count == 0 ? "Tất cả thiết bị đã nhận đủ Driver chuẩn!" : ("Phát hiện " + missing.Count + " thiết bị thiếu hoặc lỗi Driver.") }
             };
+        }
+
+        private static int CountUsbOfflineInfDrivers()
+        {
+            try
+            {
+                string dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"tools\drivers");
+                if (!Directory.Exists(dir)) return 0;
+                return Directory.GetFiles(dir, "*.inf", SearchOption.AllDirectories).Length;
+            }
+            catch { return 0; }
+        }
+
+        private Dictionary<string, object> SearchWhqlDriverUpdates()
+        {
+            var list = new List<Dictionary<string, object>>();
+            try
+            {
+                string ps = @"
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$ErrorActionPreference = 'Stop'
+$sess = New-Object -ComObject Microsoft.Update.Session
+$srch = $sess.CreateUpdateSearcher()
+$res = $srch.Search(""IsInstalled=0 and Type='Driver' and IsHidden=0"")
+foreach ($u in $res.Updates) {
+  $mb = [math]::Round($u.MaxDownloadSize / 1MB, 1)
+  $cls = if ($u.DriverClass) { $u.DriverClass } else { 'Driver' }
+  $mfr = if ($u.DriverManufacturer) { $u.DriverManufacturer } else { 'Microsoft WHQL' }
+  Write-Output (""DRV|"" + ($u.Title -replace '\|','-') + ""|"" + ($cls -replace '\|','-') + ""|"" + ($mfr -replace '\|','-') + ""|"" + $mb)
+}";
+                string raw = RunCmdCapture("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + ps.Replace("\"", "\\\"") + "\"", 45000);
+                foreach (var ln in (raw ?? "").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (!ln.StartsWith("DRV|")) continue;
+                    var p = ln.Split('|');
+                    if (p.Length >= 5)
+                    {
+                        list.Add(new Dictionary<string, object>
+                        {
+                            { "title", p[1].Trim() },
+                            { "driverClass", p[2].Trim() },
+                            { "maker", p[3].Trim() },
+                            { "sizeMb", p[4].Trim() }
+                        });
+                    }
+                }
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "drivers", list },
+                    { "message", list.Count > 0 ? ("Tìm thấy " + list.Count + " gói Driver WHQL chính chủ từ Microsoft Update!") : "Không có bản cập nhật Driver WHQL mới nào trên Windows Update." }
+                };
+            }
+            catch (Exception ex)
+            {
+                return Fail("Lỗi tìm Driver WHQL từ Microsoft Update: " + ex.Message);
+            }
+        }
+
+        private Dictionary<string, object> InstallWhqlDriverUpdates()
+        {
+            if (!_hw.IsAdmin) return Fail("Tải & cài đặt Driver WHQL trực tiếp yêu cầu quyền Admin.");
+            try
+            {
+                string ps = @"
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$ErrorActionPreference = 'Stop'
+$sess = New-Object -ComObject Microsoft.Update.Session
+$srch = $sess.CreateUpdateSearcher()
+$res = $srch.Search(""IsInstalled=0 and Type='Driver' and IsHidden=0"")
+if ($res.Updates.Count -eq 0) {
+  Write-Output 'NO_UPDATES'
+  exit 0
+}
+$toInstall = New-Object -ComObject Microsoft.Update.UpdateColl
+foreach ($u in $res.Updates) {
+  if (-not $u.EulaAccepted) { $u.AcceptEula() }
+  [void]$toInstall.Add($u)
+  Write-Output ('+ ' + $u.Title)
+}
+$dl = $sess.CreateUpdateDownloader()
+$dl.Updates = $toInstall
+Write-Output 'Dang tai driver tu Microsoft Update...'
+$dlRes = $dl.Download()
+$inst = $sess.CreateUpdateInstaller()
+$inst.Updates = $toInstall
+Write-Output 'Dang cai dat driver WHQL...'
+$instRes = $inst.Install()
+Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.RebootRequired)
+";
+                string outTxt = RunCmdCapture("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + ps.Replace("\"", "\\\"") + "\"", 180000);
+                if (outTxt.IndexOf("NO_UPDATES", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return Ok("Máy đã có đủ Driver WHQL mới nhất trên Windows Update!");
+
+                bool reboot = outTxt.IndexOf("REBOOT=True", StringComparison.OrdinalIgnoreCase) >= 0;
+                RunCmdCapture("pnputil.exe", "/scan-devices", 10000);
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "rebootRequired", reboot },
+                    { "message", reboot ? "Đã tải & cài xong Driver WHQL! Nên khởi động lại máy để hoàn tất." : "Đã tải & cài đặt thành công toàn bộ Driver WHQL từ Microsoft Update!" },
+                    { "output", outTxt }
+                };
+            }
+            catch (Exception ex)
+            {
+                return Fail("Lỗi tải & cài Driver WHQL: " + ex.Message);
+            }
+        }
+
+        private Dictionary<string, object> InstallUsbOfflineDrivers()
+        {
+            if (!_hw.IsAdmin) return Fail("Nạp Driver Offline từ USB yêu cầu quyền Admin.");
+            string dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"tools\drivers");
+            Directory.CreateDirectory(dir);
+            int cnt = CountUsbOfflineInfDrivers();
+            if (cnt == 0)
+            {
+                string guide = Path.Combine(dir, "HUONG-DAN-DRIVER-OFFLINE.txt");
+                if (!File.Exists(guide))
+                    File.WriteAllText(guide, "Chép các thư mục driver (.inf) như Driver Wi-Fi / LAN / Canon 2900 vào đây.\r\nLapTool sẽ tự động quét đệ quy và cài bằng pnputil khi máy chưa có mạng!", Encoding.UTF8);
+                try { Process.Start("explorer.exe", dir); } catch { }
+                return Ok("Thư mục tools\\drivers\\ hiện chưa có file .inf nào. Đã mở thư mục để bạn chép driver offline vào USB!");
+            }
+
+            string outTxt = RunCmdCapture("pnputil.exe", "/add-driver \"" + dir + "\\*.inf\" /subdirs /install", 60000);
+            RunCmdCapture("pnputil.exe", "/scan-devices", 10000);
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "message", "Đã quét & nạp " + cnt + " gói driver (.inf) từ thư mục USB tools\\drivers\\!" },
+                { "output", outTxt }
+            };
+        }
+
+        private Dictionary<string, object> LaunchOfficialGpuDriver(string vendor)
+        {
+            vendor = (vendor ?? "intel").ToLowerInvariant();
+            try
+            {
+                if (vendor == "intel")
+                {
+                    Process.Start(new ProcessStartInfo("cmd.exe", "/k winget install --id Intel.IntelDriverAndSupportAssistant --exact --accept-package-agreements --accept-source-agreements") { UseShellExecute = true });
+                    return Ok("Đang cài đặt Intel Driver & Support Assistant (tự nhận & tải driver iGPU Intel UHD / Iris Xe / Arc mới nhất)!");
+                }
+                if (vendor == "nvidia")
+                {
+                    Process.Start(new ProcessStartInfo("cmd.exe", "/k winget install --id Nvidia.NvidiaApp --exact --accept-package-agreements --accept-source-agreements") { UseShellExecute = true });
+                    return Ok("Đang cài đặt NVIDIA App chính chủ (tự tải driver GeForce Game Ready / Studio mới nhất)!");
+                }
+                if (vendor == "amd")
+                {
+                    Process.Start(new ProcessStartInfo("https://www.amd.com/en/support/download/drivers.html") { UseShellExecute = true });
+                    return Ok("Đã mở trang tải chính chủ AMD Software: Adrenalin Edition (Auto-Detect cho iGPU & Card rời AMD Radeon)!");
+                }
+                return Fail("Hãng GPU không hợp lệ: " + vendor);
+            }
+            catch (Exception ex) { return Fail("Lỗi khởi chạy trình tải driver GPU: " + ex.Message); }
         }
 
         private Dictionary<string, object> FormatDataVolumeSafe(string letter, string fs, string label)

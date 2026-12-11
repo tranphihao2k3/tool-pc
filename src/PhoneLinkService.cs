@@ -49,6 +49,7 @@ namespace LapDoctor
             catch { }
 
             string scrcpyPath = FindScrcpy();
+            string airplayPath = FindAirPlayReceiver();
             return new Dictionary<string, object>
             {
                 { "ok", true },
@@ -58,7 +59,8 @@ namespace LapDoctor
                 { "port", _port },
                 { "transferDir", _transferDir },
                 { "files", files },
-                { "scrcpyPath", scrcpyPath }
+                { "scrcpyPath", scrcpyPath },
+                { "airplayPath", airplayPath }
             };
         }
 
@@ -254,13 +256,41 @@ namespace LapDoctor
         public static string FindScrcpy()
         {
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             string[] cands = new[]
             {
                 Path.Combine(baseDir, @"tools\scrcpy\scrcpy.exe"),
                 Path.Combine(baseDir, @"scrcpy\scrcpy.exe"),
+                Path.Combine(localApp, @"Microsoft\WinGet\Links\scrcpy.exe"),
                 @"C:\scrcpy\scrcpy.exe"
             };
             foreach (var c in cands) if (File.Exists(c)) return c;
+
+            // Search Winget Packages folders (Genymobile.scrcpy_*\scrcpy-win64-*\scrcpy.exe)
+            string[] wingetRoots = new[]
+            {
+                Path.Combine(localApp, @"Microsoft\WinGet\Packages"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"WinGet\Packages")
+            };
+            foreach (var wr in wingetRoots)
+            {
+                try
+                {
+                    if (!Directory.Exists(wr)) continue;
+                    foreach (var pkgDir in Directory.GetDirectories(wr, "*scrcpy*"))
+                    {
+                        string direct = Path.Combine(pkgDir, "scrcpy.exe");
+                        if (File.Exists(direct)) return direct;
+                        foreach (var sub in Directory.GetDirectories(pkgDir))
+                        {
+                            string nested = Path.Combine(sub, "scrcpy.exe");
+                            if (File.Exists(nested)) return nested;
+                        }
+                    }
+                }
+                catch { }
+            }
+
             try
             {
                 var psi = new ProcessStartInfo("where.exe", "scrcpy") { UseShellExecute = false, RedirectStandardOutput = true, CreateNoWindow = true };
@@ -270,12 +300,122 @@ namespace LapDoctor
                     {
                         string o = p.StandardOutput.ReadToEnd().Trim();
                         p.WaitForExit(1500);
-                        if (!string.IsNullOrEmpty(o)) return o.Split('\r', '\n')[0].Trim();
+                        if (!string.IsNullOrEmpty(o))
+                        {
+                            string first = o.Split('\r', '\n')[0].Trim();
+                            if (File.Exists(first)) return first;
+                        }
                     }
                 }
             }
             catch { }
             return "";
+        }
+
+        public static string FindAirPlayReceiver()
+        {
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+
+            string[] cands = new[]
+            {
+                Path.Combine(pf, @"uxplay-windows\uxplay-windows.exe"),
+                Path.Combine(pf86, @"uxplay-windows\uxplay-windows.exe"),
+                Path.Combine(localApp, @"Programs\uxplay-windows\uxplay-windows.exe"),
+                Path.Combine(baseDir, @"tools\uxplay\uxplay-windows.exe"),
+                Path.Combine(baseDir, @"tools\uxplay\uxplay.exe"),
+                Path.Combine(localApp, @"Microsoft\WinGet\Links\uxplay.exe"),
+                Path.Combine(pf, @"UxPlay\uxplay.exe"),
+                Path.Combine(pf86, @"LetsView\LetsView.exe"),
+                Path.Combine(pf, @"LetsView\LetsView.exe"),
+                Path.Combine(localApp, @"Programs\LetsView\LetsView.exe")
+            };
+            foreach (var c in cands) if (File.Exists(c)) return c;
+
+            string[] wingetRoots = new[]
+            {
+                Path.Combine(localApp, @"Microsoft\WinGet\Packages"),
+                Path.Combine(pf, @"WinGet\Packages")
+            };
+            foreach (var wr in wingetRoots)
+            {
+                try
+                {
+                    if (!Directory.Exists(wr)) continue;
+                    foreach (var pkgDir in Directory.GetDirectories(wr, "*uxplay*"))
+                    {
+                        string direct = Path.Combine(pkgDir, "uxplay.exe");
+                        if (File.Exists(direct)) return direct;
+                        foreach (var sub in Directory.GetDirectories(pkgDir))
+                        {
+                            string nested = Path.Combine(sub, "uxplay.exe");
+                            if (File.Exists(nested)) return nested;
+                            string binNested = Path.Combine(sub, @"bin\uxplay.exe");
+                            if (File.Exists(binNested)) return binNested;
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            try
+            {
+                var psi = new ProcessStartInfo("where.exe", "uxplay") { UseShellExecute = false, RedirectStandardOutput = true, CreateNoWindow = true };
+                using (var p = Process.Start(psi))
+                {
+                    if (p != null)
+                    {
+                        string o = p.StandardOutput.ReadToEnd().Trim();
+                        p.WaitForExit(1500);
+                        if (!string.IsNullOrEmpty(o))
+                        {
+                            string first = o.Split('\r', '\n')[0].Trim();
+                            if (File.Exists(first)) return first;
+                        }
+                    }
+                }
+            }
+            catch { }
+            return "";
+        }
+
+        public static Dictionary<string, object> LaunchAirPlay()
+        {
+            string exe = FindAirPlayReceiver();
+            if (string.IsNullOrEmpty(exe))
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo("cmd.exe", "/k winget install --id leapbtw.uxplay --exact --accept-package-agreements --accept-source-agreements") { UseShellExecute = true });
+                    return new Dictionary<string, object> { { "ok", true }, { "message", "Chưa có AirPlay Receiver — đã mở Winget cài đặt UxPlay (miễn phí, mã nguồn mở). Cài xong bấm lại để chiếu iPhone!" } };
+                }
+                catch (Exception ex)
+                {
+                    return new Dictionary<string, object> { { "ok", false }, { "message", "Lỗi cài đặt UxPlay: " + ex.Message } };
+                }
+            }
+
+            try
+            {
+                string fn = Path.GetFileName(exe);
+                if (fn.Equals("uxplay.exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    Process.Start(new ProcessStartInfo(exe, "-n \"LapTool AirPlay\" -fps 60")
+                    {
+                        WorkingDirectory = Path.GetDirectoryName(exe) ?? "",
+                        UseShellExecute = true
+                    });
+                    return new Dictionary<string, object> { { "ok", true }, { "message", "Đã bật bộ thu AirPlay \"LapTool AirPlay\" (60 FPS)! Trên iPhone mở Trung tâm điều khiển → Phản chiếu màn hình." } };
+                }
+                Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe) ?? "", UseShellExecute = true });
+                return new Dictionary<string, object> { { "ok", true }, { "message", "Đã mở bộ thu AirPlay (" + fn + ")! Trên iPhone mở Trung tâm điều khiển → Phản chiếu màn hình để kết nối." } };
+            }
+            catch (Exception ex)
+            {
+                return new Dictionary<string, object> { { "ok", false }, { "message", "Lỗi khởi chạy AirPlay: " + ex.Message } };
+            }
         }
 
         public static Dictionary<string, object> LaunchScrcpy(bool wireless, string phoneIp)

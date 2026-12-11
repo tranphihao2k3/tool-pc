@@ -2,6 +2,20 @@
 
 **LapTool** là ứng dụng kiểm tra phần cứng, stress test, test ngoại vi và tối ưu hệ thống Windows dạng **Single-File Portable (`LapTool.exe`)** — chạy trực tiếp từ USB mà không cần cài đặt, không cần Visual Studio hay SDK nặng đi kèm.
 
+## Chạy nhanh 1 lệnh trên mọi máy Windows (Không cần tải qua trình duyệt)
+
+Mở **PowerShell** (`Win + R` → gõ `powershell` → `Enter`) và chạy:
+
+```powershell
+irm https://raw.githubusercontent.com/tranphihao2k3/tool-pc/main/run.ps1 | iex
+```
+
+Hoặc dùng **CMD** (lưu thẳng về Desktop rồi mở):
+
+```cmd
+curl -L -o "%USERPROFILE%\Desktop\LapTool.exe" "https://github.com/tranphihao2k3/tool-pc/releases/latest/download/LapTool.exe" && "%USERPROFILE%\Desktop\LapTool.exe"
+```
+
 ---
 
 ## Tính năng nổi bật

@@ -317,6 +317,10 @@ namespace LapDoctor
                     string ip = args.ContainsKey("ip") ? args["ip"] : "";
                     return PhoneLinkService.LaunchScrcpy(wireless, ip);
                 }
+                if (path == "/api/phone/airplay")
+                {
+                    return PhoneLinkService.LaunchAirPlay();
+                }
                 if (path == "/api/elevate")
                 {
                     if (_hw.IsAdmin)

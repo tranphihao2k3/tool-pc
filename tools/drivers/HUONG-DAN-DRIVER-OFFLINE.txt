@@ -1,0 +1,2 @@
+﻿Chép các thư mục driver (.inf) như Driver Wi-Fi / LAN / Canon 2900 vào đây.
+LapTool sẽ tự động quét đệ quy và cài bằng pnputil khi máy chưa có mạng!
