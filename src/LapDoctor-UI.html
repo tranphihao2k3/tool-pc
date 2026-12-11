@@ -2640,7 +2640,7 @@ function renderTools(){
       {
         id: 'sys', title: '⚙ Hệ thống, Sao lưu, Phân vùng & Nguồn', sub: 'Backup dữ liệu, kiểm tra bản quyền, format ổ dữ liệu, BIOS và tiết kiệm ổ C:',
         items: [
-          { kw:'backup sao luu zalo wifi desktop documents data', html:`<h3>💾 Backup nhanh Zalo + Wi-Fi + Data</h3><p>Sao lưu 1 chạm toàn bộ hồ sơ Wi-Fi, Desktop, Documents &amp; File Zalo sang USB / ổ ngoài.</p><button class="btn sm pri" data-act="quickBackupAll">Backup nhanh 1-Click</button>` },
+          { kw:'backup restore phuc hoi sao luu zalo wifi desktop documents data', html:`<h3>💾 Backup &amp; Phục hồi Zalo + Wi-Fi + Data</h3><p>Sao lưu 1 chạm toàn bộ Wi-Fi, Desktop, Documents &amp; File Zalo sang USB, hoặc <b>phục hồi ngược lại 1-Click</b> sau khi cài Win.</p><div class="row" style="gap:6px"><button class="btn sm pri" data-act="quickBackupAll">Backup 1-Click</button><button class="btn sm good" data-act="quickRestoreAll">♻️ Phục hồi 1-Click</button></div>` },
           { kw:'ban quyen windows office slmgr ospp tib acronis', html:`<h3>🛡 Bản quyền Win/Office &amp; Bung .TIB</h3><p>Kiểm tra chi tiết trạng thái bản quyền Windows/Office hoặc mở Acronis bung ảnh .TIB.</p><div class="row" style="gap:6px"><button class="btn sm" data-act="licenseCheck">Xem bản quyền</button><button class="btn sm" data-act="openTib">Bung .TIB</button></div>` },
           { kw:'format o du lieu phan vung mbr gpt uefi', html:`<h3>💽 Format Ổ Dữ Liệu &amp; MBR → GPT</h3><p>Format nhanh phân vùng dữ liệu (chặn ổ C:) hoặc kiểm tra chuyển MBR → GPT không mất dữ liệu.</p><div class="row" style="gap:6px"><button class="btn sm warn" data-act="formatDataVol">Format ổ dữ liệu</button><button class="btn sm" data-act="mbr2gptCheck">Kiểm tra MBR→GPT</button></div>` },
           { kw:'bios uefi khoi dong f2 f10 del', html:`<h3>🔧 Khởi động thẳng vào BIOS / UEFI</h3><p>Tự khởi động lại vào thẳng BIOS, không cần dò phím F2 / F10 / F12 / Del.</p><button class="btn sm bad" data-act="rebootUefi">Vào BIOS / UEFI ngay</button>` },
@@ -4385,6 +4385,25 @@ const ACT = {
     toast('Đang sao lưu Wi-Fi + Desktop + Documents + Zalo…', 5000);
     const r = await API.post('/api/tools/run/backup_quick_all', {dest});
     toast(r.message || 'Hoàn tất sao lưu!', 5000);
+  },
+  quickRestoreAll: async () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để phục hồi dữ liệu!');
+    toast('Chọn thư mục LapTool_Backup_… hoặc BackupData_… trên USB / ổ ngoài', 3500);
+    const pk = await API.get('/api/tools/pick-folder');
+    if(!pk || !pk.ok || !pk.path) return;
+    toast('Đang nạp lại Wi-Fi & phục hồi Desktop / Documents / Zalo…', 5000);
+    const r = await API.post('/api/tools/run/restore_quick_all', {src: pk.path});
+    if(r && r.ok){
+      modal({
+        title: '♻️ Phục hồi Dữ liệu & Wi-Fi thành công',
+        small: true, ok: '', cancel: 'Đóng',
+        body: `<div class="banner good" style="margin-bottom:10px"><b>✔ ${esc(r.message)}</b></div>
+               <pre class="cmd">${esc(r.output || '')}</pre>
+               <p class="hint" style="margin-top:8px">An toàn: Chế độ <code class="mono">/XO</code> tự giữ nguyên các file mới hơn nếu đã có trên máy.</p>`
+      });
+    } else {
+      toast((r && r.message) || 'Không thể phục hồi từ thư mục này!', 5000);
+    }
   },
   openTib: async () => {
     if(!API.isReal) return toast('Mở LapTool.exe để mở công cụ bung ảnh .TIB!');

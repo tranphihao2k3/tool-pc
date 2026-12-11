@@ -572,6 +572,9 @@ namespace LapDoctor
                 case "backup_quick_all":
                     return BackupQuickZaloWifiDocs(args.ContainsKey("dest") ? args["dest"] : "");
 
+                case "restore_quick_all":
+                    return RestoreQuickZaloWifiDocs(args.ContainsKey("src") ? args["src"] : "");
+
                 case "open_tib_tool":
                     return OpenAcronisTibTool();
 
@@ -2536,6 +2539,83 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
                 };
             }
             catch (Exception ex) { return Fail("Lỗi sao lưu nhanh: " + ex.Message); }
+        }
+
+        private Dictionary<string, object> RestoreQuickZaloWifiDocs(string srcRoot)
+        {
+            if (string.IsNullOrWhiteSpace(srcRoot) || !Directory.Exists(srcRoot))
+                return Fail("Vui lòng chọn đúng thư mục Backup (VD: LapTool_Backup_... hoặc BackupData_...)!");
+
+            var log = new StringBuilder();
+            log.AppendLine("=== PHỤC HỒI DỮ LIỆU TỪ: " + srcRoot + " ===");
+
+            int wifiCount = 0;
+            int dirCount = 0;
+
+            try
+            {
+                // 1. Restore Wi-Fi Profiles (.xml)
+                string wifiDir = Path.Combine(srcRoot, "WiFi_Profiles");
+                if (Directory.Exists(wifiDir))
+                {
+                    var xmls = Directory.GetFiles(wifiDir, "*.xml");
+                    foreach (var xf in xmls)
+                    {
+                        try
+                        {
+                            RunCmdCapture("netsh.exe", "wlan add profile filename=\"" + xf + "\" user=all", 6000);
+                            wifiCount++;
+                        }
+                        catch { }
+                    }
+                    log.AppendLine(string.Format("[OK] Đã nạp lại {0} hồ sơ Wi-Fi (kèm mật khẩu).", wifiCount));
+                }
+
+                // 2. Restore Desktop, Documents, Zalo, Pictures, Videos (using robocopy /XO to never overwrite newer files)
+                string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                var map = new[]
+                {
+                    Tuple.Create("Desktop",    Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)),
+                    Tuple.Create("Documents",  docs),
+                    Tuple.Create("Zalo_Files", Path.Combine(docs, "Zalo Received Files")),
+                    Tuple.Create("zalo",       Path.Combine(docs, "Zalo Received Files")),
+                    Tuple.Create("Pictures",   Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)),
+                    Tuple.Create("Videos",     Environment.GetFolderPath(Environment.SpecialFolder.MyVideos))
+                };
+
+                var restoredTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var item in map)
+                {
+                    string subSrc = Path.Combine(srcRoot, item.Item1);
+                    if (!Directory.Exists(subSrc)) continue;
+                    if (!restoredTargets.Add(item.Item2)) continue;
+                    try
+                    {
+                        Directory.CreateDirectory(item.Item2);
+                        // /XO = Exclude Older (safe: never overwrites newer files on target PC)
+                        RunCmdCapture("robocopy.exe", string.Format("\"{0}\" \"{1}\" /E /XO /R:1 /W:1 /MT:4 /NFL /NDL /NJH /NJS", subSrc, item.Item2), 90000);
+                        dirCount++;
+                        log.AppendLine("[OK] Đã phục hồi " + item.Item1 + " → " + item.Item2);
+                    }
+                    catch (Exception ex)
+                    {
+                        log.AppendLine("[LỖI] " + item.Item1 + ": " + ex.Message);
+                    }
+                }
+
+                if (wifiCount == 0 && dirCount == 0)
+                    return Fail("Thư mục vừa chọn không chứa WiFi_Profiles / Desktop / Documents / Zalo_Files hợp lệ! Hãy chọn đúng thư mục LapTool_Backup_...");
+
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "wifiCount", wifiCount },
+                    { "dirCount", dirCount },
+                    { "message", string.Format("Phục hồi thành công! Đã nạp {0} Wi-Fi & khôi phục {1} thư mục dữ liệu (giữ nguyên file mới hơn).", wifiCount, dirCount) },
+                    { "output", log.ToString() }
+                };
+            }
+            catch (Exception ex) { return Fail("Lỗi phục hồi dữ liệu: " + ex.Message); }
         }
 
         private Dictionary<string, object> OpenAcronisTibTool()
