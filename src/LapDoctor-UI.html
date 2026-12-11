@@ -1528,10 +1528,26 @@ const STAGE = {
              <div id="ytWrap" style="display:none;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000;aspect-ratio:16/9;max-height:260px;width:100%"></div>
            </div>`,
     mount: o => {
-      let c, os, g, curYtUrl = '';
+      let c, os, g, curYtUrl = '', ytActive = false;
       const stop = () => { try{ os && os.stop(); }catch(e){} os = null; };
+      const setBal = async p => {
+        if(!API.isReal) return;
+        const ep = p < 0 ? 'spk_bal_left' : (p > 0 ? 'spk_bal_right' : 'spk_bal_both');
+        try{
+          const r = await API.get('/api/hwtest/' + ep);
+          if(r && r.message) toast(r.message, 2200);
+        }catch(e){}
+      };
+      const highlightPan = p => {
+        o.querySelectorAll('[data-p]').forEach(b => {
+          b.classList.toggle('good', +b.dataset.p === p);
+          b.classList.toggle('pri', +b.dataset.p !== p);
+        });
+      };
       const go = (f, p, gain=0.18) => {
         stop(); stopYt();
+        setBal(0);
+        highlightPan(p);
         c = c || new (window.AudioContext || window.webkitAudioContext)();
         os = c.createOscillator(); g = c.createGain();
         g.gain.value = gain; os.frequency.value = f;
@@ -1548,20 +1564,33 @@ const STAGE = {
       };
       const ytWrap = $('#ytWrap', o), ytStop = $('#ytStopBtn', o), ytExt = $('#ytExtBtn', o);
       const stopYt = () => {
+        ytActive = false;
         ytWrap.innerHTML = ''; ytWrap.style.display = 'none';
         ytStop.style.display = 'none'; ytExt.style.display = 'none';
+        setBal(0);
+        highlightPan(0);
       };
       const playYt = idOrUrl => {
         const vid = extractYtId(idOrUrl);
         if(!vid) return toast('Link YouTube không hợp lệ — hãy dán link dạng youtube.com/watch?v=...');
         stop();
+        ytActive = true;
         curYtUrl = 'https://www.youtube.com/watch?v=' + vid;
         ytWrap.style.display = 'block';
         ytStop.style.display = 'inline-flex';
         ytExt.style.display = 'inline-flex';
         ytWrap.innerHTML = `<iframe src="https://www.youtube.com/embed/${vid}?autoplay=1&rel=0" style="width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
       };
-      o.querySelectorAll('[data-p]').forEach(b => b.onclick = () => go(+$('#fq',o).value, +b.dataset.p));
+      o.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+        const p = +b.dataset.p;
+        if(ytActive){
+          // Switch Windows hardware L/R channel directly while YouTube music keeps playing!
+          highlightPan(p);
+          setBal(p);
+        } else {
+          go(+$('#fq',o).value, p);
+        }
+      });
       o.querySelector('[data-bass]').onclick = () => { $('#fq',o).value = 80; $('#fqv',o).textContent = '80 Hz'; go(80, 0, 0.35); };
       $('#fq',o).oninput = e => { $('#fqv',o).textContent = e.target.value + ' Hz'; if(os) os.frequency.value = +e.target.value; };
       o.querySelector('[data-sweep]').onclick = () => { go(30, 0, 0.2); os.frequency.exponentialRampToValueAtTime(15000, c.currentTime + 10); };
@@ -1570,7 +1599,7 @@ const STAGE = {
       $('#ytPlayUrl', o).onclick = () => playYt($('#ytUrlIn', o).value);
       ytStop.onclick = stopYt;
       ytExt.onclick = () => { if(curYtUrl && API.isReal) API.post('/api/open-url', {url: curYtUrl}); else if(curYtUrl) window.open(curYtUrl, '_blank'); };
-      return () => { stop(); stopYt(); c && c.close(); };
+      return () => { stop(); stopYt(); setBal(0); c && c.close(); };
     }
   }),
 

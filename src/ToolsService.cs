@@ -2897,6 +2897,15 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
                     CancelFingerprintTouch();
                     return Ok("Đã hủy chờ chạm vân tay.");
 
+                case "spk_bal_left":
+                    return SetSpeakerBalance(-1);
+
+                case "spk_bal_both":
+                    return SetSpeakerBalance(0);
+
+                case "spk_bal_right":
+                    return SetSpeakerBalance(1);
+
                 case "out":
                     var disps = LowLevelHardware.ReadDisplays();
                     var dl = disps.Select(d => new Dictionary<string, object>
@@ -3290,6 +3299,100 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
             catch (Exception ex)
             {
                 return ex.Message;
+            }
+        }
+
+        // ===================== CORE AUDIO SPEAKER L/R BALANCE (FOR YOUTUBE & ALL AUDIO) =====================
+        private float _savedSpkVol = -1f;
+
+        [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
+        private class MMDeviceEnumeratorCom { }
+
+        [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IMMDeviceEnumerator
+        {
+            int NotImpl1();
+            [PreserveSig]
+            int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice ppDevice);
+        }
+
+        [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IMMDevice
+        {
+            [PreserveSig]
+            int Activate(ref Guid iid, int dwClsCtx, IntPtr pActivationParams, [MarshalAs(UnmanagedType.IUnknown)] out object ppInterface);
+        }
+
+        [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IAudioEndpointVolume
+        {
+            int RegisterControlChangeNotify(IntPtr pNotify);
+            int UnregisterControlChangeNotify(IntPtr pNotify);
+            [PreserveSig] int GetChannelCount(out uint pnChannelCount);
+            int SetMasterVolumeLevel(float fLevelDB, ref Guid pguidEventContext);
+            int SetMasterVolumeLevelScalar(float fLevel, ref Guid pguidEventContext);
+            int GetMasterVolumeLevel(out float pfLevelDB);
+            [PreserveSig] int GetMasterVolumeLevelScalar(out float pfLevel);
+            int SetChannelVolumeLevel(uint nChannel, float fLevelDB, ref Guid pguidEventContext);
+            [PreserveSig] int SetChannelVolumeLevelScalar(uint nChannel, float fLevel, ref Guid pguidEventContext);
+            int GetChannelVolumeLevel(uint nChannel, out float pfLevelDB);
+            [PreserveSig] int GetChannelVolumeLevelScalar(uint nChannel, out float pfLevel);
+        }
+
+        private Dictionary<string, object> SetSpeakerBalance(int mode) // -1 = Left only, 0 = Both, 1 = Right only
+        {
+            try
+            {
+                var enumerator = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
+                IMMDevice dev;
+                // eRender = 0, eMultimedia = 1
+                int hr = enumerator.GetDefaultAudioEndpoint(0, 1, out dev);
+                if (hr != 0 || dev == null) return Fail("Không tìm thấy thiết bị loa mặc định.");
+
+                Guid iid = new Guid("5CDF2C82-841E-4546-9722-0CF74078229A");
+                object epObj;
+                hr = dev.Activate(ref iid, 23 /* CLSCTX_ALL */, IntPtr.Zero, out epObj);
+                if (hr != 0 || epObj == null) return Fail("Không truy cập được bộ điều khiển âm lượng loa.");
+
+                var ep = (IAudioEndpointVolume)epObj;
+                uint chCount = 0;
+                ep.GetChannelCount(out chCount);
+                if (chCount < 2) return Fail("Thiết bị âm thanh hiện tại chỉ có 1 kênh (Mono).");
+
+                float curL = 0f, curR = 0f, master = 0.8f;
+                ep.GetChannelVolumeLevelScalar(0, out curL);
+                ep.GetChannelVolumeLevelScalar(1, out curR);
+                ep.GetMasterVolumeLevelScalar(out master);
+
+                float refVol = Math.Max(curL, curR);
+                if (refVol < 0.05f) refVol = master > 0.05f ? master : 0.8f;
+                if (_savedSpkVol < 0f && mode != 0) _savedSpkVol = refVol;
+                float targetVol = _savedSpkVol > 0.05f ? _savedSpkVol : refVol;
+
+                Guid ctx = Guid.Empty;
+                if (mode < 0)
+                {
+                    ep.SetChannelVolumeLevelScalar(0, targetVol, ref ctx);
+                    ep.SetChannelVolumeLevelScalar(1, 0.0f, ref ctx);
+                    return Ok("◀ Đang phát CHỈ LOA TRÁI (Loa phải đã tắt tiếng).");
+                }
+                else if (mode > 0)
+                {
+                    ep.SetChannelVolumeLevelScalar(0, 0.0f, ref ctx);
+                    ep.SetChannelVolumeLevelScalar(1, targetVol, ref ctx);
+                    return Ok("▶ Đang phát CHỈ LOA PHẢI (Loa trái đã tắt tiếng).");
+                }
+                else
+                {
+                    ep.SetChannelVolumeLevelScalar(0, targetVol, ref ctx);
+                    ep.SetChannelVolumeLevelScalar(1, targetVol, ref ctx);
+                    _savedSpkVol = -1f;
+                    return Ok("◀▶ Đã cân bằng lại CẢ HAI LOA (Trái & Phải).");
+                }
+            }
+            catch (Exception ex)
+            {
+                return Fail("Không chỉnh được cân bằng loa: " + ex.Message);
             }
         }
 
