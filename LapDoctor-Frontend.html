@@ -3209,8 +3209,9 @@ function renderApps(){
         ${running
           ? `<button class="btn bad" data-act="appStop">■ Dừng ngay</button>`
           : `<button class="btn good" data-act="appUpgradeAll" title="Nâng cấp hàng loạt các phần mềm đã cài trên máy qua Winget">⬆ Nâng cấp tất cả</button>
-             <button class="btn" data-act="appStartDl" ${selCount===0?'disabled':''}>💾 Chỉ tải về thư mục lưu (${selCount})</button>
-             <button class="btn pri" data-act="appStartInst" ${selCount===0?'disabled':''}>⬇ Tải về & Tự động cài đặt (${selCount})</button>`}
+             <button class="btn bad" data-act="appUninstallSel" ${items.filter(x=>x.installed && APP_SEL.has(x.id)).length===0?'disabled':''} title="Gỡ các ứng dụng đã cài đang được tích chọn">🗑 Gỡ đã chọn (${items.filter(x=>x.installed && APP_SEL.has(x.id)).length})</button>
+             <button class="btn" data-act="appStartDl" ${selCount===0?'disabled':''}>💾 Chỉ tải về (${selCount})</button>
+             <button class="btn pri" data-act="appStartInst" ${selCount===0?'disabled':''}>⬇ Tải &amp; Cài đặt (${selCount})</button>`}
       </div>
     </div>
   </section>
@@ -3255,11 +3256,14 @@ function renderApps(){
           </div>
         </div>
         <p>${esc(a.desc)}</p>
-        <div class="row" style="justify-content:space-between;margin-top:2px">
+        <div class="row" style="justify-content:space-between;margin-top:2px;gap:6px">
           <span class="hint">${a.canAutoDownload ? 'Tải & tự cài ngầm' : (a.cached ? 'Cài từ file lưu sẵn' : 'Mở trang tải hãng')}</span>
-          ${a.portalUrl && !a.cached
-            ? `<button class="btn sm" data-act="appOne" data-arg="${a.id}" ${running?'disabled':''}>Mở trang tải hãng</button>`
-            : `<button class="btn sm ${a.installed?'':'pri'}" data-act="appOne" data-arg="${a.id}" ${running?'disabled':''}>${a.installed?'Cài lại':'Cài ngay'}</button>`}
+          <div class="row" style="gap:6px;flex:none">
+            ${a.installed ? `<button class="btn sm bad" data-act="appUninstallOne" data-arg="${a.id}" ${running?'disabled':''}>Gỡ</button>` : ''}
+            ${a.portalUrl && !a.cached
+              ? `<button class="btn sm" data-act="appOne" data-arg="${a.id}" ${running?'disabled':''}>Mở trang tải</button>`
+              : `<button class="btn sm ${a.installed?'':'pri'}" data-act="appOne" data-arg="${a.id}" ${running?'disabled':''}>${a.installed?'Cài lại':'Cài ngay'}</button>`}
+          </div>
         </div>
       </div>`;
     }).join('')}
@@ -3298,15 +3302,7 @@ function renderWarranty(){
     {id:'lenovo',  n:'Lenovo / ThinkPad',      kw:'LENOVO',    tag:'Serial (S/N)',        url: () => 'https://support.lenovo.com/vn/en/warrantysupport', d:'ThinkPad, IdeaPad, Yoga, ThinkBook, LOQ, Legion.'},
     {id:'msi',     n:'MSI Laptop & Main',      kw:'MICRO-STAR',tag:'Serial (S/N)',        url: () => 'https://register.msi.com/service/warrantys', d:'MSI Modern, Prestige, Katana, Cyborg, Stealth, Mainboard & VGA.'},
     {id:'giga',    n:'Gigabyte / AORUS',       kw:'GIGABYTE',  tag:'Serial (S/N)',        url: () => 'https://www.gigabyte.com/vn/Support/Warranty', d:'Laptop Gigabyte / AORUS, Mainboard và Card đồ họa.'},
-    {id:'apple',   n:'Apple / MacBook',        kw:'APPLE',     tag:'Serial Number',       url: () => 'https://checkcoverage.apple.com/', d:'MacBook Air, MacBook Pro, iMac, Mac Mini chính hãng Apple.'},
-    {id:'surface', n:'Microsoft Surface',      kw:'MICROSOFT', tag:'Serial Number',       url: () => 'https://mybusinessservice.surface.com/en-US/CheckWarranty/CheckWarranty', d:'Surface Pro, Surface Laptop, Surface Book, Surface Go.'},
-    {id:'lg',      n:'LG Gram',                kw:'LG',        tag:'Serial / Model',      url: () => 'https://www.lg.com/vn/ho-tro/bao-hanh/', d:'Tra cứu thông tin & chính sách bảo hành Laptop LG Gram.'},
-    {id:'samsung', n:'Samsung Galaxy Book',    kw:'SAMSUNG',   tag:'Serial / IMEI',       url: () => 'https://www.samsung.com/vn/support/warranty/', d:'Samsung Galaxy Book, màn hình và SSD Samsung chính hãng.'},
-    {id:'huawei',  n:'Huawei MateBook',        kw:'HUAWEI',    tag:'Serial (S/N)',        url: () => 'https://consumer.huawei.com/vn/support/warranty-query/', d:'Kiểm tra thời hạn bảo hành Laptop Huawei MateBook.'},
-    {id:'razer',   n:'Razer Blade',            kw:'RAZER',     tag:'Serial Number',       url: () => 'https://support.razer.com/warranty-support', d:'Tra cứu bảo hành Laptop gaming Razer Blade & phụ kiện Razer.'},
-    {id:'dynabook',n:'Dynabook (Toshiba)',     kw:'TOSHIBA',   tag:'Serial (S/N)',        url: () => 'https://support.dynabook.com/warranty', d:'Laptop Toshiba / Dynabook Portégé, Tecra, Satellite.'},
-    {id:'fujitsu', n:'Fujitsu Lifebook',       kw:'FUJITSU',   tag:'Serial / Ident',      url: () => 'https://support.ts.fujitsu.com/IndexWarranty.asp', d:'Tra cứu bảo hành Laptop Fujitsu Lifebook nội địa & chính hãng.'},
-    {id:'xiaomi',  n:'Xiaomi / RedmiBook',     kw:'XIAOMI',    tag:'Serial / IMEI',       url: () => 'https://www.mi.com/vn/support/warranty/', d:'Tra cứu bảo hành thiết bị & màn hình Xiaomi / RedmiBook.'}
+    {id:'apple',   n:'Apple / MacBook',        kw:'APPLE',     tag:'Serial Number',       url: () => 'https://checkcoverage.apple.com/', d:'MacBook Air, MacBook Pro, iMac, Mac Mini chính hãng Apple.'}
   ];
 
   const VN_PORTALS = [
@@ -3802,6 +3798,37 @@ const ACT = {
     const r = await API.post('/api/apps/start', {ids:id, downloadOnly:'false'});
     toast(r.message);
     if(r.ok){ if(APPS_DATA) APPS_DATA.progress.running = true; renderApps(); startAppsProgressPoll(); }
+  },
+  appUninstallOne: async (id, btn, e) => {
+    if(e) e.stopPropagation();
+    if(!API.isReal) return toast('Mở LapTool.exe để gỡ cài đặt');
+    const app = ((APPS_DATA && APPS_DATA.items)||[]).find(x => x.id === id);
+    const label = app ? app.name : id;
+    modal({
+      title: '🗑 Xác nhận gỡ ứng dụng', small: true, ok: 'Gỡ cài đặt ngay', cancel: 'Hủy',
+      body: `<p style="margin:0">Bạn có chắc muốn gỡ <b>${esc(label)}</b> khỏi máy tính này không?</p>`,
+      onOk: async () => {
+        const r = await API.post('/api/apps/uninstall', {ids: id});
+        toast(r.message || 'Đang gỡ cài đặt…');
+        if(r.ok){ if(APPS_DATA) APPS_DATA.progress.running = true; renderApps(); startAppsProgressPoll(); }
+        return true;
+      }
+    });
+  },
+  appUninstallSel: () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để gỡ cài đặt');
+    const list = ((APPS_DATA && APPS_DATA.items)||[]).filter(x => x.installed && APP_SEL.has(x.id));
+    if(!list.length) return toast('Hãy tích chọn ít nhất 1 ứng dụng đã cài để gỡ!');
+    modal({
+      title: `🗑 Xác nhận gỡ ${list.length} ứng dụng`, small: true, ok: `Gỡ ${list.length} ứng dụng`, cancel: 'Hủy',
+      body: `<p style="margin:0 0 8px">Sẽ tự động gỡ cài đặt các ứng dụng sau:</p><ul style="margin:0;padding-left:18px">${list.map(x=>`<li><b>${esc(x.name)}</b></li>`).join('')}</ul>`,
+      onOk: async () => {
+        const r = await API.post('/api/apps/uninstall', {ids: list.map(x=>x.id).join(',')});
+        toast(r.message || 'Đang gỡ cài đặt…');
+        if(r.ok){ if(APPS_DATA) APPS_DATA.progress.running = true; renderApps(); startAppsProgressPoll(); }
+        return true;
+      }
+    });
   },
   appStop: async () => {
     if(!API.isReal) return;

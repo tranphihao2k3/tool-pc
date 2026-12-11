@@ -196,6 +196,12 @@ namespace LapDoctor
                     DetectKeywords = new[] { "Zalo" }
                 },
                 new AppCatalogItem {
+                    Id = "libreoffice", Name = "LibreOffice (Bộ Office miễn phí)", Category = "office", DefaultOfficePack = true,
+                    Description = "Bộ soạn thảo Word, Excel, PowerPoint miễn phí mã nguồn mở, đọc chuẩn file .docx / .xlsx / .pptx.",
+                    FileName = "LibreOffice-x64.msi", SilentArgs = "/qn /norestart",
+                    WingetId = "TheDocumentFoundation.LibreOffice", DetectKeywords = new[] { "LibreOffice" }
+                },
+                new AppCatalogItem {
                     Id = "foxit", Name = "Foxit PDF Reader", Category = "office", DefaultOfficePack = true,
                     Description = "Đọc, ghi chú và ký file PDF nhẹ và nhanh hơn Adobe Reader.",
                     FileName = "FoxitPDFReader.exe", SilentArgs = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART", WingetId = "Foxit.FoxitReader",
@@ -737,6 +743,171 @@ namespace LapDoctor
                 { "ok", true },
                 { "message", (downloadOnly ? "Bắt đầu tải " : "Bắt đầu tải & tự động cài đặt ") + selected.Count + " ứng dụng…" }
             };
+        }
+
+        public Dictionary<string, object> StartUninstallQueue(string idsCsv)
+        {
+            var ids = (idsCsv ?? "").Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)
+                                    .Select(x => x.Trim())
+                                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                                    .ToList();
+            var selected = new List<AppCatalogItem>();
+            foreach (var id in ids)
+            {
+                var found = _catalog.FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.OrdinalIgnoreCase));
+                if (found != null) selected.Add(found);
+            }
+            if (selected.Count == 0)
+                return new Dictionary<string, object> { { "ok", false }, { "message", "Chưa chọn ứng dụng hợp lệ để gỡ cài đặt." } };
+
+            lock (_lock)
+            {
+                if (_prog.Running)
+                    return new Dictionary<string, object> { { "ok", false }, { "message", "Đang có tiến trình cài/gỡ ứng dụng đang chạy. Hãy đợi xong hoặc bấm Dừng." } };
+
+                _cancelFlag = false;
+                _prog.Running = true;
+                _prog.DownloadOnly = false;
+                _prog.CancelRequested = false;
+                _prog.TotalCount = selected.Count;
+                _prog.CompletedCount = 0;
+                _prog.CurrentAppId = "";
+                _prog.CurrentAppName = "";
+                _prog.Phase = "Đang chuẩn bị gỡ cài đặt…";
+                _prog.CurrentPct = 0;
+                _prog.DownloadedMb = 0;
+                _prog.TotalMb = 0;
+                _prog.SpeedMBs = 0;
+                _prog.ItemStates.Clear();
+                _prog.Logs.Clear();
+                foreach (var a in selected) _prog.ItemStates[a.Id] = "queued";
+            }
+
+            _workerThread = new Thread(() => RunUninstallWorker(selected))
+            {
+                IsBackground = true,
+                Name = "LapDoctor_AppUninstaller"
+            };
+            _workerThread.Start();
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "message", "Bắt đầu gỡ cài đặt " + selected.Count + " ứng dụng…" }
+            };
+        }
+
+        private void RunUninstallWorker(List<AppCatalogItem> queue)
+        {
+            AddLog("=== Bắt đầu gỡ " + queue.Count + " ứng dụng ===");
+            foreach (var app in queue)
+            {
+                if (_cancelFlag) break;
+                lock (_lock)
+                {
+                    _prog.CurrentAppId = app.Id;
+                    _prog.CurrentAppName = app.Name;
+                    _prog.Phase = "Đang gỡ cài đặt " + app.Name + "…";
+                    _prog.CurrentPct = 35;
+                    _prog.ItemStates[app.Id] = "installing";
+                }
+                AddLog("🗑 Đang gỡ: " + app.Name + "…");
+                bool ok = UninstallSingleApp(app);
+                lock (_lock)
+                {
+                    _prog.ItemStates[app.Id] = ok ? "done" : "error";
+                    _prog.CompletedCount++;
+                    _prog.CurrentPct = 100;
+                }
+                AddLog(ok ? ("✔ Đã gỡ xong: " + app.Name) : ("✖ Không thể gỡ tự động: " + app.Name));
+            }
+            lock (_lock)
+            {
+                _prog.Running = false;
+                _prog.Phase = _cancelFlag ? "Đã dừng theo yêu cầu" : "Đã hoàn tất gỡ ứng dụng!";
+            }
+        }
+
+        private bool UninstallSingleApp(AppCatalogItem app)
+        {
+            try
+            {
+                // 1. Portable ZIP apps (EVKey / UniKey)
+                if (app.IsZipPortable)
+                {
+                    if (!string.IsNullOrEmpty(app.ZipExeName))
+                    {
+                        string procName = Path.GetFileNameWithoutExtension(app.ZipExeName);
+                        foreach (var p in Process.GetProcessesByName(procName))
+                        {
+                            try { p.Kill(); } catch { }
+                        }
+                    }
+                    string pDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LapDoctorApps", app.Id);
+                    if (Directory.Exists(pDir))
+                    {
+                        try { Directory.Delete(pDir, true); } catch { }
+                    }
+                    string lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), app.Name + ".lnk");
+                    if (File.Exists(lnk)) { try { File.Delete(lnk); } catch { } }
+                    return !Directory.Exists(pDir);
+                }
+
+                // 2. Try Winget silent uninstall first (cleanest)
+                if (!string.IsNullOrEmpty(app.WingetId) && CheckWingetExists())
+                {
+                    string outTxt;
+                    string wArgs = "uninstall --id \"" + app.WingetId + "\" --silent --accept-source-agreements --disable-interactivity";
+                    int code = RunTrackedProcess("winget.exe", wArgs, out outTxt);
+                    if (code == 0) return true;
+                }
+
+                // 3. Fallback: Registry QuietUninstallString / UninstallString
+                if (app.DetectKeywords != null && app.DetectKeywords.Length > 0)
+                {
+                    var roots = new[]
+                    {
+                        Tuple.Create(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+                        Tuple.Create(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+                        Tuple.Create(Registry.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall")
+                    };
+                    foreach (var r in roots)
+                    {
+                        try
+                        {
+                            using (var key = r.Item1.OpenSubKey(r.Item2))
+                            {
+                                if (key == null) continue;
+                                foreach (var sub in key.GetSubKeyNames())
+                                {
+                                    using (var sk = key.OpenSubKey(sub))
+                                    {
+                                        if (sk == null) continue;
+                                        string dn = Convert.ToString(sk.GetValue("DisplayName") ?? "").Trim();
+                                        if (string.IsNullOrEmpty(dn)) continue;
+                                        if (!app.DetectKeywords.Any(kw => dn.IndexOf(kw, StringComparison.OrdinalIgnoreCase) >= 0)) continue;
+                                        string qCmd = Convert.ToString(sk.GetValue("QuietUninstallString") ?? "").Trim();
+                                        string uCmd = Convert.ToString(sk.GetValue("UninstallString") ?? "").Trim();
+                                        string cmd = !string.IsNullOrEmpty(qCmd) ? qCmd : uCmd;
+                                        if (string.IsNullOrEmpty(cmd)) continue;
+                                        if (cmd.IndexOf("msiexec", StringComparison.OrdinalIgnoreCase) >= 0 && cmd.IndexOf("/I", StringComparison.OrdinalIgnoreCase) >= 0)
+                                            cmd = System.Text.RegularExpressions.Regex.Replace(cmd, @"/I\b", "/X", System.Text.RegularExpressions.RegexOptions.IgnoreCase) + " /qn /norestart";
+                                        string outTxt;
+                                        int code = RunTrackedProcess("cmd.exe", "/c " + cmd, out outTxt);
+                                        if (code == 0 || code == 3010) return true;
+                                    }
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                AddLog("Lỗi gỡ " + app.Name + ": " + ex.Message);
+            }
+            return false;
         }
 
         public Dictionary<string, object> StartUpgradeAll()

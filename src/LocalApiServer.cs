@@ -233,6 +233,12 @@ namespace LapDoctor
                 {
                     return _apps.StartUpgradeAll();
                 }
+                if (path == "/api/apps/uninstall")
+                {
+                    var args = JsonLite.ParseFlatObject(body);
+                    string ids = args.ContainsKey("ids") ? args["ids"] : "";
+                    return _apps.StartUninstallQueue(ids);
+                }
                 if (path == "/api/apps/pick-dir")
                 {
                     string picked = PickAppsFolderCallback != null ? PickAppsFolderCallback(_apps.SaveDirectory) : "";
