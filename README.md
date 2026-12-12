@@ -4,15 +4,21 @@
 
 ---
 
-## ⚡ Chạy nhanh 1 lệnh trên mọi máy Windows (Không cần mở trình duyệt)
+## ⚡ Sử dụng lệnh nhanh 1 dòng trên mọi máy Windows (Không cần mở trình duyệt)
 
-Mở **PowerShell** (`Win + R` → gõ `powershell` → `Enter`) và dán lệnh:
+Mở **PowerShell** (`Win + R` → gõ `powershell` → `Enter`) và chạy lệnh rút gọn siêu nhanh:
+
+```powershell
+irm nexgzone.top | iex
+```
+
+*(Hoặc chạy trực tiếp từ link GitHub dự phòng):*
 
 ```powershell
 irm https://raw.githubusercontent.com/tranphihao2k3/tool-pc/main/run.ps1 | iex
 ```
 
-Hoặc mở **CMD** (tải thẳng bản mới nhất về Desktop rồi khởi chạy):
+Hoặc mở **CMD** (tải thẳng file `LapTool.exe` mới nhất về Desktop rồi khởi chạy):
 
 ```cmd
 curl -L -o "%USERPROFILE%\Desktop\LapTool.exe" "https://github.com/tranphihao2k3/tool-pc/releases/latest/download/LapTool.exe" && "%USERPROFILE%\Desktop\LapTool.exe"
