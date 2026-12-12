@@ -456,9 +456,11 @@ namespace LapDoctor
             return 0;
         }
 
-        // ===================== 3. REAL UNBUFFERED DISK SPEED BENCHMARK (SEQ & RANDOM 4K) =====================
+        // ===================== 3. CRYSTALDISKMARK-GRADE SEQ1M Q8T1 + RND4K BENCHMARK =====================
         private const uint FILE_FLAG_NO_BUFFERING  = 0x20000000;
+        private const uint FILE_FLAG_OVERLAPPED    = 0x40000000;
         private const uint FILE_FLAG_WRITE_THROUGH = 0x80000000;
+        private const int  ERROR_IO_PENDING        = 997;
 
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool WriteFile(SafeFileHandle hFile, IntPtr lpBuffer, uint nNumberOfBytesToWrite, out uint lpNumberOfBytesWritten, IntPtr lpOverlapped);
@@ -468,6 +470,130 @@ namespace LapDoctor
 
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool SetFilePointerEx(SafeFileHandle hFile, long liDistanceToMove, out long lpNewFilePointer, uint dwMoveMethod);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool SetEndOfFile(SafeFileHandle hFile);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool FlushFileBuffers(SafeFileHandle hFile);
+
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        private static extern IntPtr CreateEvent(IntPtr lpEventAttributes, bool bManualReset, bool bInitialState, string lpName);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool ResetEvent(IntPtr hEvent);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool CloseHandle(IntPtr hObject);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern uint WaitForMultipleObjects(uint nCount, IntPtr[] lpHandles, bool bWaitAll, uint dwMilliseconds);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GetOverlappedResult(SafeFileHandle hFile, IntPtr lpOverlapped, out uint lpNumberOfBytesTransferred, bool bWait);
+
+        private static double RunSeq1MQ8T1Pass(SafeFileHandle handle, IntPtr[] bufs, int blockSize, int totalBlocks, bool isWrite)
+        {
+            const int qd = 8;
+            int ovSize = Marshal.SizeOf(typeof(System.Threading.NativeOverlapped));
+            IntPtr[] ovPtrs = new IntPtr[qd];
+            IntPtr[] events = new IntPtr[qd];
+            bool[] active = new bool[qd];
+
+            try
+            {
+                for (int i = 0; i < qd; i++)
+                {
+                    ovPtrs[i] = Marshal.AllocHGlobal(ovSize);
+                    events[i] = CreateEvent(IntPtr.Zero, true, false, null);
+                }
+
+                int nextBlock = 0;
+                int inFlight = 0;
+                long totalBytes = 0;
+                var sw = Stopwatch.StartNew();
+
+                // Khởi chạy 8 yêu cầu I/O 1 MiB song song (Queue Depth 8)
+                Func<int, bool> dispatch = slot =>
+                {
+                    if (nextBlock >= totalBlocks) return false;
+                    long offset = (long)nextBlock * blockSize;
+                    nextBlock++;
+
+                    ResetEvent(events[slot]);
+                    var ov = new System.Threading.NativeOverlapped
+                    {
+                        OffsetLow = (int)(offset & 0xFFFFFFFFL),
+                        OffsetHigh = (int)((offset >> 32) & 0xFFFFFFFFL),
+                        EventHandle = events[slot]
+                    };
+                    Marshal.StructureToPtr(ov, ovPtrs[slot], false);
+
+                    uint xfer;
+                    bool ok = isWrite
+                        ? WriteFile(handle, bufs[slot], (uint)blockSize, out xfer, ovPtrs[slot])
+                        : ReadFile(handle, bufs[slot], (uint)blockSize, out xfer, ovPtrs[slot]);
+
+                    if (ok)
+                    {
+                        totalBytes += xfer;
+                        active[slot] = false;
+                        return true; // Hoàn thành đồng bộ ngay, có thể nạp tiếp
+                    }
+                    int err = Marshal.GetLastWin32Error();
+                    if (err == ERROR_IO_PENDING)
+                    {
+                        active[slot] = true;
+                        inFlight++;
+                        return false;
+                    }
+                    active[slot] = false;
+                    return false;
+                };
+
+                for (int i = 0; i < qd && nextBlock < totalBlocks; i++)
+                {
+                    while (dispatch(i)) { }
+                }
+
+                while (inFlight > 0)
+                {
+                    // Gom danh sách handle đang chờ hoàn tất
+                    var waitList = new List<IntPtr>(inFlight);
+                    var slotMap = new List<int>(inFlight);
+                    for (int i = 0; i < qd; i++)
+                    {
+                        if (active[i]) { waitList.Add(events[i]); slotMap.Add(i); }
+                    }
+                    if (waitList.Count == 0) break;
+
+                    uint w = WaitForMultipleObjects((uint)waitList.Count, waitList.ToArray(), false, 15000);
+                    if (w >= (uint)waitList.Count) break;
+
+                    int slot = slotMap[(int)w];
+                    uint xfer;
+                    if (GetOverlappedResult(handle, ovPtrs[slot], out xfer, true))
+                        totalBytes += xfer;
+                    active[slot] = false;
+                    inFlight--;
+
+                    // Bơm ngay block 1 MiB tiếp theo vào slot vừa trống để luôn giữ đủ Q8
+                    while (dispatch(slot)) { }
+                }
+
+                if (isWrite) FlushFileBuffers(handle);
+                sw.Stop();
+                return Math.Round((totalBytes / 1048576.0) / Math.Max(0.005, sw.Elapsed.TotalSeconds), 1);
+            }
+            finally
+            {
+                for (int i = 0; i < qd; i++)
+                {
+                    if (events[i] != IntPtr.Zero) CloseHandle(events[i]);
+                    if (ovPtrs[i] != IntPtr.Zero) Marshal.FreeHGlobal(ovPtrs[i]);
+                }
+            }
+        }
 
         public static DiskBenchResult RunLiveDiskBenchmark(string driveLetter)
         {
@@ -509,18 +635,26 @@ namespace LapDoctor
             }
 
             string testFile = Path.Combine(benchDir, "bench_" + Guid.NewGuid().ToString("N") + ".tmp");
-            const int blockSize = 4 * 1024 * 1024; // 4 MB aligned block for sequential test
-            const int seqBlocks = 48;              // 192 MB unbuffered sequential payload
+            const int blockSize = 1 * 1024 * 1024; // 1 MiB — đúng chuẩn SEQ1M của CrystalDiskMark
+            const int qd = 8;                      // Queue Depth 8 (Q8T1) để đạt tốc độ tối đa của SSD NVMe
+            int seqBlocks = di.AvailableFreeSpace > 1600L * 1048576L ? 1024
+                : (di.AvailableFreeSpace > 800L * 1048576L ? 512 : 256); // 1 GiB đúng chuẩn mặc định CrystalDiskMark
+            long totalFileBytes = (long)seqBlocks * blockSize;
 
-            // Allocate 4K-aligned native memory buffer required for FILE_FLAG_NO_BUFFERING
-            IntPtr rawAlloc = Marshal.AllocHGlobal(blockSize + 4096);
-            long addr = rawAlloc.ToInt64();
-            long alignedAddr = (addr + 4095L) & ~4095L;
-            IntPtr alignedBuf = new IntPtr(alignedAddr);
+            // Cấp phát 8 bộ đệm 1 MiB căn chỉnh 4K (bắt buộc cho FILE_FLAG_NO_BUFFERING)
+            IntPtr[] rawAllocs = new IntPtr[qd];
+            IntPtr[] alignedBufs = new IntPtr[qd];
+            for (int i = 0; i < qd; i++)
+            {
+                rawAllocs[i] = Marshal.AllocHGlobal(blockSize + 4096);
+                long addr = rawAllocs[i].ToInt64();
+                alignedBufs[i] = new IntPtr((addr + 4095L) & ~4095L);
+            }
+            IntPtr alignedBuf = alignedBufs[0];
 
             try
             {
-                // Fill buffer with non-zero pseudo-random bytes so SSD controllers with zero-compression (like SandForce/Phison) can't cheat!
+                // Nạp dữ liệu ngẫu nhiên không nén được (tránh controller SSD ăn gian nén toàn số 0)
                 byte[] seedArr = new byte[65536];
                 uint rng = 0xA55AA55Au;
                 for (int i = 0; i < seedArr.Length; i++)
@@ -528,80 +662,79 @@ namespace LapDoctor
                     rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;
                     seedArr[i] = (byte)(rng & 0xFF);
                 }
-                for (int off = 0; off < blockSize; off += seedArr.Length)
-                    Marshal.Copy(seedArr, 0, IntPtr.Add(alignedBuf, off), seedArr.Length);
-
-                // 1. Sequential Write (Direct NAND / Platter via NO_BUFFERING | WRITE_THROUGH)
-                using (var hWrite = CreateFile(testFile, 0xC0000000u, 0, IntPtr.Zero, 2 /*CREATE_ALWAYS*/, FILE_FLAG_NO_BUFFERING | FILE_FLAG_WRITE_THROUGH, IntPtr.Zero))
+                for (int q = 0; q < qd; q++)
                 {
-                    if (hWrite.IsInvalid)
-                        throw new IOException("Không thể mở tệp đo trực tiếp (mã lỗi " + Marshal.GetLastWin32Error() + ").");
-
-                    var sw = Stopwatch.StartNew();
-                    long writtenTotal = 0;
-                    for (int b = 0; b < seqBlocks; b++)
-                    {
-                        uint wr;
-                        if (!WriteFile(hWrite, alignedBuf, (uint)blockSize, out wr, IntPtr.Zero) || wr == 0)
-                            break;
-                        writtenTotal += wr;
-                    }
-                    sw.Stop();
-                    res.SeqWriteMBs = Math.Round((writtenTotal / 1048576.0) / Math.Max(0.005, sw.Elapsed.TotalSeconds), 1);
-
-                    // 2. Random 4K Write (QD1 Direct I/O — bounded to max 1.2s so HDDs don't stall!)
-                    var sw4w = Stopwatch.StartNew();
-                    int ops4w = 0;
-                    uint posRng = 0x13579BDFu;
-                    int maxPages = (int)(writtenTotal / 4096L);
-                    if (maxPages > 16)
-                    {
-                        while (ops4w < 1200 && sw4w.ElapsedMilliseconds < 900)
-                        {
-                            posRng ^= posRng << 13; posRng ^= posRng >> 17; posRng ^= posRng << 5;
-                            long pageOffset = (long)(posRng % (uint)maxPages) * 4096L;
-                            long newPos;
-                            SetFilePointerEx(hWrite, pageOffset, out newPos, 0);
-                            uint wr4;
-                            if (!WriteFile(hWrite, alignedBuf, 4096, out wr4, IntPtr.Zero) || wr4 == 0) break;
-                            ops4w++;
-                        }
-                    }
-                    sw4w.Stop();
-                    double sec4w = Math.Max(0.005, sw4w.Elapsed.TotalSeconds);
-                    res.Rand4KWriteIops = (int)Math.Round(ops4w / sec4w);
-                    res.Rand4KWriteMBs = Math.Round((ops4w * 4096.0 / 1048576.0) / sec4w, 2);
+                    for (int off = 0; off < blockSize; off += seedArr.Length)
+                        Marshal.Copy(seedArr, 0, IntPtr.Add(alignedBufs[q], off), seedArr.Length);
                 }
 
-                // 3. Sequential Read & Random 4K Read (NO_BUFFERING bypasses Windows Standby RAM cache completely!)
-                using (var hRead = CreateFile(testFile, 0x80000000u, 1, IntPtr.Zero, 3 /*OPEN_EXISTING*/, FILE_FLAG_NO_BUFFERING, IntPtr.Zero))
+                // 0. Cấp phát trước dung lượng tệp (Pre-allocate) để không tính thời gian mở rộng NTFS vào tốc độ ghi
+                using (var hPre = CreateFile(testFile, 0xC0000000u, 0, IntPtr.Zero, 2 /*CREATE_ALWAYS*/, FILE_FLAG_NO_BUFFERING, IntPtr.Zero))
+                {
+                    if (hPre.IsInvalid)
+                        throw new IOException("Không thể tạo tệp đo trực tiếp (mã lỗi " + Marshal.GetLastWin32Error() + ").");
+                    long outPos;
+                    SetFilePointerEx(hPre, totalFileBytes, out outPos, 0);
+                    SetEndOfFile(hPre);
+                }
+
+                // 1. SEQ1M Q8T1 Write (2 lượt, lấy đỉnh cao nhất giống CrystalDiskMark)
+                using (var hWrite = CreateFile(testFile, 0xC0000000u, 0, IntPtr.Zero, 3 /*OPEN_EXISTING*/, FILE_FLAG_NO_BUFFERING | FILE_FLAG_OVERLAPPED, IntPtr.Zero))
+                {
+                    if (hWrite.IsInvalid)
+                        throw new IOException("Không thể mở tệp đo ghi Q8T1 (mã lỗi " + Marshal.GetLastWin32Error() + ").");
+
+                    double w1 = RunSeq1MQ8T1Pass(hWrite, alignedBufs, blockSize, seqBlocks, true);
+                    double w2 = w1 > 220 ? RunSeq1MQ8T1Pass(hWrite, alignedBufs, blockSize, seqBlocks, true) : w1;
+                    res.SeqWriteMBs = Math.Max(w1, w2);
+                }
+
+                // 2. SEQ1M Q8T1 Read (2 lượt, NO_BUFFERING bỏ qua hoàn toàn RAM cache Windows)
+                using (var hRead = CreateFile(testFile, 0x80000000u, 1, IntPtr.Zero, 3 /*OPEN_EXISTING*/, FILE_FLAG_NO_BUFFERING | FILE_FLAG_OVERLAPPED, IntPtr.Zero))
                 {
                     if (!hRead.IsInvalid)
                     {
-                        var swR = Stopwatch.StartNew();
-                        long readTotal = 0;
-                        for (int b = 0; b < seqBlocks; b++)
-                        {
-                            uint rd;
-                            if (!ReadFile(hRead, alignedBuf, (uint)blockSize, out rd, IntPtr.Zero) || rd == 0)
-                                break;
-                            readTotal += rd;
-                        }
-                        swR.Stop();
-                        res.SeqReadMBs = Math.Round((readTotal / 1048576.0) / Math.Max(0.005, swR.Elapsed.TotalSeconds), 1);
+                        double r1 = RunSeq1MQ8T1Pass(hRead, alignedBufs, blockSize, seqBlocks, false);
+                        double r2 = r1 > 220 ? RunSeq1MQ8T1Pass(hRead, alignedBufs, blockSize, seqBlocks, false) : r1;
+                        res.SeqReadMBs = Math.Max(r1, r2);
+                    }
+                }
 
-                        var sw4r = Stopwatch.StartNew();
-                        int ops4r = 0;
-                        uint posRng = 0x2468ACE1u;
-                        int maxPages = (int)(Math.Max(65536, readTotal) / 4096L);
-                        while (ops4r < 1600 && sw4r.ElapsedMilliseconds < 900)
+                // 3. RND4K Q1T1 Read & Write (Direct I/O, giới hạn 0.8s để HDD không bị treo)
+                using (var hRnd = CreateFile(testFile, 0xC0000000u, 0, IntPtr.Zero, 3 /*OPEN_EXISTING*/, FILE_FLAG_NO_BUFFERING, IntPtr.Zero))
+                {
+                    if (!hRnd.IsInvalid)
+                    {
+                        int maxPages = (int)(totalFileBytes / 4096L);
+                        var sw4w = Stopwatch.StartNew();
+                        int ops4w = 0;
+                        uint posRng = 0x13579BDFu;
+                        while (ops4w < 1200 && sw4w.ElapsedMilliseconds < 800)
                         {
                             posRng ^= posRng << 13; posRng ^= posRng >> 17; posRng ^= posRng << 5;
                             long pageOffset = (long)(posRng % (uint)maxPages) * 4096L;
                             long newPos;
-                            SetFilePointerEx(hRead, pageOffset, out newPos, 0);
+                            SetFilePointerEx(hRnd, pageOffset, out newPos, 0);
+                            uint wr4;
+                            if (!WriteFile(hRnd, alignedBuf, 4096, out wr4, IntPtr.Zero) || wr4 == 0) break;
+                            ops4w++;
+                        }
+                        sw4w.Stop();
+                        double sec4w = Math.Max(0.005, sw4w.Elapsed.TotalSeconds);
+                        res.Rand4KWriteIops = (int)Math.Round(ops4w / sec4w);
+                        res.Rand4KWriteMBs = Math.Round((ops4w * 4096.0 / 1048576.0) / sec4w, 2);
+
+                        var sw4r = Stopwatch.StartNew();
+                        int ops4r = 0;
+                        posRng = 0x2468ACE1u;
+                        while (ops4r < 1600 && sw4r.ElapsedMilliseconds < 800)
+                        {
+                            posRng ^= posRng << 13; posRng ^= posRng >> 17; posRng ^= posRng << 5;
+                            long pageOffset = (long)(posRng % (uint)maxPages) * 4096L;
+                            long newPos;
+                            SetFilePointerEx(hRnd, pageOffset, out newPos, 0);
                             uint rd4;
-                            if (!ReadFile(hRead, alignedBuf, 4096, out rd4, IntPtr.Zero) || rd4 == 0) break;
+                            if (!ReadFile(hRnd, alignedBuf, 4096, out rd4, IntPtr.Zero) || rd4 == 0) break;
                             ops4r++;
                         }
                         sw4r.Stop();
@@ -613,7 +746,7 @@ namespace LapDoctor
 
                 res.Ok = true;
                 res.TestedAt = DateTime.Now.ToString("HH:mm:ss");
-                res.Message = string.Format("Đo hoàn tất trên ổ {0} (Đọc {1:0} MB/s · Ghi {2:0} MB/s)",
+                res.Message = string.Format("SEQ1M Q8T1 ổ {0} — Đọc {1:0.0} MB/s · Ghi {2:0.0} MB/s",
                     res.DriveLetter, res.SeqReadMBs, res.SeqWriteMBs);
             }
             catch (Exception ex)
@@ -623,7 +756,10 @@ namespace LapDoctor
             }
             finally
             {
-                Marshal.FreeHGlobal(rawAlloc);
+                for (int i = 0; i < qd; i++)
+                {
+                    if (rawAllocs[i] != IntPtr.Zero) Marshal.FreeHGlobal(rawAllocs[i]);
+                }
                 try { if (File.Exists(testFile)) File.Delete(testFile); } catch { }
                 try { if (Directory.Exists(benchDir) && Directory.GetFileSystemEntries(benchDir).Length == 0) Directory.Delete(benchDir); } catch { }
             }

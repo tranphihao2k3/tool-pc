@@ -44,6 +44,15 @@ namespace LapDoctor
         [DllImport("psapi.dll")]
         private static extern bool EmptyWorkingSet(IntPtr hProcess);
 
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool SystemParametersInfo(int uAction, int uParam, string lpvParam, int fuWinIni);
+
+        [DllImport("shell32.dll")]
+        private static extern void SHChangeNotify(uint wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
+
         // ===================== 1. LIVE TOOLS & SYSTEM STATE =====================
         public Dictionary<string, object> GetToolsState()
         {
@@ -502,6 +511,43 @@ namespace LapDoctor
 
                 case "scan_bloat":
                     return ScanStubbornApps();
+
+                case "nuke_all_bloat":
+                    return NukeAllStubbornApps();
+
+                case "wallpaper_search":
+                    return SearchWallpapers4K(
+                        args.ContainsKey("q") ? args["q"] : "anime",
+                        args.ContainsKey("cat") ? args["cat"] : "111",
+                        args.ContainsKey("page") ? args["page"] : "1");
+
+                case "wallpaper_apply":
+                    return ApplyWallpaper4K(
+                        args.ContainsKey("url") ? args["url"] : "",
+                        args.ContainsKey("id") ? args["id"] : "");
+
+                case "setup_time_vn":
+                    return SetupTimeVietnam24h();
+
+                case "setup_desktop_icons":
+                    return SetupDesktopIcons();
+
+                case "setup_explorer_essentials":
+                    return SetupExplorerEssentials();
+
+                case "setup_new_pc_all":
+                    return SetupNewPcAllInOne();
+
+                case "app_settings_get":
+                    return GetAppSettingsState();
+
+                case "app_autostart":
+                    return SetAppAutoStart(
+                        args.ContainsKey("on") && (args["on"] == "1" || args["on"] == "true"),
+                        args.ContainsKey("target") ? args["target"] : "app");
+
+                case "app_open_folder":
+                    return OpenAppFolder(args.ContainsKey("which") ? args["which"] : "app");
 
                 case "uninstall_bloat":
                     return UninstallStubbornApp(
@@ -1403,6 +1449,49 @@ namespace LapDoctor
             mode = (mode ?? "wizard").ToLowerInvariant();
             try
             {
+                if (mode == "auto")
+                {
+                    var log = new StringBuilder();
+                    if (_hw.IsAdmin)
+                    {
+                        log.AppendLine("1. Quét lại thiết bị USB / PnP...");
+                        RunCmdCapture("pnputil.exe", "/scan-devices", 10000);
+
+                        string drvRoot = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"tools\drivers");
+                        if (Directory.Exists(drvRoot))
+                        {
+                            log.AppendLine("2. Nạp kho Driver Offline từ tools\\drivers\\...");
+                            string infOut = RunCmdCapture("pnputil.exe", "/add-driver \"" + drvRoot + "\\*.inf\" /subdirs /install", 35000);
+                            if (!string.IsNullOrWhiteSpace(infOut)) log.AppendLine(infOut.Trim());
+                        }
+                        else
+                        {
+                            log.AppendLine("2. Chưa có kho Offline (tools\\drivers\\) — chuyển sang tìm WHQL trực tuyến.");
+                        }
+
+                        log.AppendLine("3. Tự tìm & cài Driver Máy in WHQL từ Windows Update...");
+                        string ps =
+                            "$ErrorActionPreference='SilentlyContinue';" +
+                            "$s = New-Object -ComObject Microsoft.Update.Session;" +
+                            "$sr = $s.CreateUpdateSearcher();" +
+                            "$res = $sr.Search(\"IsInstalled=0 and Type='Driver'\");" +
+                            "$col = New-Object -ComObject Microsoft.Update.UpdateColl;" +
+                            "foreach($u in $res.Updates){ if($u.Title -match 'Print|Canon|HP|Brother|Epson|Ricoh|Fuji|Xerox|Samsung|Pantum|USBPRINT'){ [void]$col.Add($u); Write-Output ('Tim thay WHQL: ' + $u.Title) } };" +
+                            "if($col.Count -gt 0){ $dl = $s.CreateUpdateDownloader(); $dl.Updates = $col; $dl.Download() | Out-Null; $ins = $s.CreateUpdateInstaller(); $ins.Updates = $col; $r = $ins.Install(); Write-Output ('Da cai xong WHQL (ResultCode=' + $r.ResultCode + ')') } else { Write-Output 'Khong co goi driver may in WHQL moi tren Windows Update.' }";
+                        string wuOut = RunCmdCapture("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + ps + "\"", 45000);
+                        if (!string.IsNullOrWhiteSpace(wuOut)) log.AppendLine(wuOut.Trim());
+                    }
+                    else
+                    {
+                        log.AppendLine("Cần quyền Admin để tự động nạp driver PnP / WHQL.");
+                    }
+                    return new Dictionary<string, object>
+                    {
+                        { "ok", true },
+                        { "message", "Đã hoàn tất quy trình tự dò & cài Driver Máy in (Offline USB + WHQL)!" },
+                        { "output", log.ToString().Trim() }
+                    };
+                }
                 if (mode == "whql")
                 {
                     if (_hw.IsAdmin) RunCmdCapture("pnputil.exe", "/scan-devices", 10000);
@@ -1558,6 +1647,460 @@ namespace LapDoctor
                 return Ok("Đã khởi chạy trình gỡ cài đặt cho: " + name + ". Sau khi gỡ xong, bấm [🧹 Dọn tàn dư] để xóa sạch rác & tác vụ ngầm!");
             }
             catch (Exception ex) { return Fail("Không thể chạy trình gỡ: " + ex.Message); }
+        }
+
+        private Dictionary<string, object> NukeAllStubbornApps()
+        {
+            var scan = ScanStubbornApps();
+            var apps = scan.ContainsKey("apps") ? scan["apps"] as List<Dictionary<string, object>> : null;
+            if (apps == null || apps.Count == 0)
+            {
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "count", 0 },
+                    { "items", new List<Dictionary<string, object>>() },
+                    { "message", "✔ Máy sạch! Không phát hiện phần mềm cứng đầu / bloatware (360, WPS, McAfee, Avast, IObit, Store AppX…)." }
+                };
+            }
+
+            var results = new List<Dictionary<string, object>>();
+            int doneCount = 0;
+
+            foreach (var app in apps)
+            {
+                string name = app.ContainsKey("name") ? Convert.ToString(app["name"]) : "";
+                string kind = app.ContainsKey("kind") ? Convert.ToString(app["kind"]) : "win32";
+                string cmd = app.ContainsKey("cmd") ? Convert.ToString(app["cmd"]) : "";
+                string pkgName = app.ContainsKey("pkgName") ? Convert.ToString(app["pkgName"]) : "";
+                string installLoc = app.ContainsKey("installLoc") ? Convert.ToString(app["installLoc"]) : "";
+
+                string detail = "";
+                bool itemOk = true;
+
+                if (string.Equals(kind, "appx", StringComparison.OrdinalIgnoreCase))
+                {
+                    var uRes = UninstallStubbornApp(cmd, name, "appx", pkgName);
+                    itemOk = uRes.ContainsKey("ok") && Convert.ToBoolean(uRes["ok"]);
+                    detail = uRes.ContainsKey("message") ? Convert.ToString(uRes["message"]) : "Đã gỡ gói Store AppX.";
+                }
+                else
+                {
+                    // Bước 1: Chạy trình gỡ (ưu tiên chế độ im lặng cho MSI)
+                    if (!string.IsNullOrWhiteSpace(cmd))
+                    {
+                        try
+                        {
+                            string fixedCmd = cmd.Trim();
+                            bool isMsi = fixedCmd.IndexOf("msiexec", StringComparison.OrdinalIgnoreCase) >= 0;
+                            if (isMsi)
+                            {
+                                if (fixedCmd.IndexOf("/I", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                                    fixedCmd.IndexOf("/X", StringComparison.OrdinalIgnoreCase) < 0)
+                                {
+                                    fixedCmd = System.Text.RegularExpressions.Regex.Replace(fixedCmd, @"/I\b", "/X", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                                }
+                                if (fixedCmd.IndexOf("/q", StringComparison.OrdinalIgnoreCase) < 0)
+                                    fixedCmd += " /qn /norestart";
+                                RunCmdCapture("cmd.exe", "/c " + fixedCmd, 25000);
+                                detail = "Đã gỡ im lặng (MSI)";
+                            }
+                            else
+                            {
+                                var p = Process.Start(new ProcessStartInfo("cmd.exe", "/c " + fixedCmd)
+                                {
+                                    UseShellExecute = true,
+                                    WindowStyle = ProcessWindowStyle.Normal
+                                });
+                                if (p != null) { try { p.WaitForExit(12000); } catch { } }
+                                detail = "Đã chạy trình gỡ";
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            detail = "Lỗi chạy trình gỡ (" + ex.Message + ")";
+                        }
+                    }
+
+                    // Bước 2: Tự động dọn sạch tiến trình, Scheduled Task, Startup Registry & thư mục rác
+                    var cRes = CleanStubbornLeftovers(name, installLoc);
+                    string cMsg = cRes.ContainsKey("message") ? Convert.ToString(cRes["message"]) : "";
+                    detail = string.IsNullOrEmpty(detail) ? cMsg : (detail + " · " + cMsg);
+                }
+
+                if (itemOk) doneCount++;
+                results.Add(new Dictionary<string, object>
+                {
+                    { "name", name },
+                    { "kind", kind },
+                    { "ok", itemOk },
+                    { "detail", detail }
+                });
+            }
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "count", doneCount },
+                { "items", results },
+                { "message", "Đã tự động gỡ & dọn sạch tàn dư cho " + doneCount + "/" + apps.Count + " phần mềm cứng đầu!" }
+            };
+        }
+
+        private Dictionary<string, object> SearchWallpapers4K(string query, string categories, string pageStr)
+        {
+            int page = 1;
+            int.TryParse(pageStr, out page);
+            if (page < 1) page = 1;
+            if (string.IsNullOrWhiteSpace(categories) || categories.Length != 3) categories = "111";
+
+            try
+            {
+                try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12; } catch { }
+                string qEsc = Uri.EscapeDataString((query ?? "").Trim());
+                string apiUrl = "https://wallhaven.cc/api/v1/search?q=" + qEsc
+                    + "&categories=" + categories
+                    + "&purity=100&atleast=3840x2160&ratios=16x9,16x10,21x9&sorting=favorites&page=" + page;
+
+                string json;
+                using (var wc = new WebClient())
+                {
+                    wc.Encoding = Encoding.UTF8;
+                    wc.Headers.Add("User-Agent", "LapTool/1.0");
+                    json = wc.DownloadString(apiUrl);
+                }
+
+                var items = new List<Dictionary<string, object>>();
+                // Tách từng object ảnh trong mảng "data" của Wallhaven
+                var matches = System.Text.RegularExpressions.Regex.Matches(
+                    json,
+                    "\"id\":\"([^\"]+)\".*?\"resolution\":\"([^\"]+)\".*?\"file_size\":(\\d+).*?\"path\":\"([^\"]+)\".*?\"small\":\"([^\"]+)\"",
+                    System.Text.RegularExpressions.RegexOptions.Singleline);
+
+                foreach (System.Text.RegularExpressions.Match m in matches)
+                {
+                    long bytes = 0;
+                    long.TryParse(m.Groups[3].Value, out bytes);
+                    items.Add(new Dictionary<string, object>
+                    {
+                        { "id", m.Groups[1].Value },
+                        { "res", m.Groups[2].Value },
+                        { "sizeMb", Math.Round(bytes / (1024.0 * 1024.0), 1) },
+                        { "full", m.Groups[4].Value.Replace("\\/", "/") },
+                        { "thumb", m.Groups[5].Value.Replace("\\/", "/") }
+                    });
+                }
+
+                int lastPage = page;
+                var lpMatch = System.Text.RegularExpressions.Regex.Match(json, "\"last_page\":(\\d+)");
+                if (lpMatch.Success) int.TryParse(lpMatch.Groups[1].Value, out lastPage);
+
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "page", page },
+                    { "lastPage", Math.Max(1, lastPage) },
+                    { "items", items }
+                };
+            }
+            catch (Exception ex)
+            {
+                return Fail("Không kết nối được kho ảnh 4K (kiểm tra mạng Internet): " + ex.Message);
+            }
+        }
+
+        private Dictionary<string, object> ApplyWallpaper4K(string url, string id)
+        {
+            if (string.IsNullOrWhiteSpace(url) || !url.StartsWith("https://w.wallhaven.cc/", StringComparison.OrdinalIgnoreCase))
+                return Fail("Đường dẫn ảnh 4K không hợp lệ.");
+
+            try
+            {
+                try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12; } catch { }
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LapTool", "Wallpapers");
+                Directory.CreateDirectory(dir);
+
+                string ext = url.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? ".png" : ".jpg";
+                string safeId = string.IsNullOrWhiteSpace(id) ? DateTime.Now.ToString("yyyyMMdd_HHmmss") : System.Text.RegularExpressions.Regex.Replace(id, "[^a-zA-Z0-9_-]", "");
+                string filePath = Path.Combine(dir, "laptool_4k_" + safeId + ext);
+
+                if (!File.Exists(filePath) || new FileInfo(filePath).Length < 50000)
+                {
+                    using (var wc = new WebClient())
+                    {
+                        wc.Headers.Add("User-Agent", "LapTool/1.0");
+                        wc.DownloadFile(url, filePath);
+                    }
+                }
+
+                // Đặt chế độ Fill (10) trong Registry trước khi áp hình nền
+                try
+                {
+                    using (var key = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop", true))
+                    {
+                        if (key != null)
+                        {
+                            key.SetValue("WallpaperStyle", "10");
+                            key.SetValue("TileWallpaper", "0");
+                        }
+                    }
+                }
+                catch { }
+
+                bool ok = SystemParametersInfo(0x0014, 0, filePath, 0x01 | 0x02);
+                if (!ok) return Fail("Đã tải ảnh 4K nhưng Windows không áp được hình nền.");
+
+                double mb = Math.Round(new FileInfo(filePath).Length / (1024.0 * 1024.0), 1);
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "path", filePath },
+                    { "message", "✔ Đã tải ảnh 4K (" + mb + " MB) và cài làm hình nền Desktop thành công!" }
+                };
+            }
+            catch (Exception ex)
+            {
+                return Fail("Lỗi tải / cài hình nền 4K: " + ex.Message);
+            }
+        }
+
+        private Dictionary<string, object> SetupTimeVietnam24h()
+        {
+            try
+            {
+                // 1. Đặt múi giờ Hà Nội (UTC+07:00)
+                RunCmdCapture("tzutil.exe", "/s \"SE Asia Standard Time\"", 6000);
+
+                // 2. Đặt định dạng 24h (HH:mm) và ngày dd/MM/yyyy
+                using (var intl = Registry.CurrentUser.CreateSubKey(@"Control Panel\International"))
+                {
+                    if (intl != null)
+                    {
+                        intl.SetValue("iTime", "1", RegistryValueKind.String);
+                        intl.SetValue("sShortTime", "HH:mm", RegistryValueKind.String);
+                        intl.SetValue("sTimeFormat", "HH:mm:ss", RegistryValueKind.String);
+                        intl.SetValue("sShortDate", "dd/MM/yyyy", RegistryValueKind.String);
+                        intl.SetValue("sLongDate", "dddd, d MMMM, yyyy", RegistryValueKind.String);
+                    }
+                }
+
+                // 3. Bật dịch vụ đồng bộ thời gian & đồng bộ giờ chuẩn Internet
+                RunCmdCapture("cmd.exe", "/c net start w32time & w32tm /resync /force", 10000);
+
+                // Thông báo Windows cập nhật đồng hồ Taskbar ngay
+                try
+                {
+                    UIntPtr res;
+                    SendMessageTimeout((IntPtr)0xFFFF, 0x001A, UIntPtr.Zero, "intl", 0x0002, 1000, out res);
+                }
+                catch { }
+
+                return Ok("✔ Đã đặt múi giờ Hà Nội (UTC+7), định dạng 24h (HH:mm · dd/MM/yyyy) và đồng bộ giờ chuẩn!");
+            }
+            catch (Exception ex)
+            {
+                return Fail("Lỗi thiết lập ngày giờ: " + ex.Message);
+            }
+        }
+
+        private Dictionary<string, object> SetupDesktopIcons()
+        {
+            try
+            {
+                string[] subKeys = new[]
+                {
+                    @"Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel",
+                    @"Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\ClassicStartMenu"
+                };
+                string[] guids = new[]
+                {
+                    "{20D04FE0-3AEA-1069-A2D8-08002B30309D}", // This PC
+                    "{5399E694-6CE5-4D6C-8FCE-1D8870FDCBA0}", // Control Panel
+                    "{645FF040-5081-101B-9F08-00AA002F954E}", // Recycle Bin (Thùng rác)
+                    "{59031a47-3f72-44a7-89c5-5595fe6b30ee}"  // User's Files
+                };
+                foreach (var sk in subKeys)
+                {
+                    using (var key = Registry.CurrentUser.CreateSubKey(sk))
+                    {
+                        if (key == null) continue;
+                        foreach (var g in guids) key.SetValue(g, 0, RegistryValueKind.DWord);
+                    }
+                }
+
+                // Làm mới Desktop để hiện icon ngay lập tức
+                try { SHChangeNotify(0x08000000, 0x0000, IntPtr.Zero, IntPtr.Zero); } catch { }
+                return Ok("✔ Đã đưa This PC, Control Panel, Thùng rác & Thư mục User ra màn hình Desktop!");
+            }
+            catch (Exception ex)
+            {
+                return Fail("Lỗi hiện icon Desktop: " + ex.Message);
+            }
+        }
+
+        private Dictionary<string, object> SetupExplorerEssentials()
+        {
+            try
+            {
+                // 1. Hiện đuôi file + Mở File Explorer vào thẳng This PC
+                using (var adv = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced"))
+                {
+                    if (adv != null)
+                    {
+                        adv.SetValue("HideFileExt", 0, RegistryValueKind.DWord);
+                        adv.SetValue("LaunchTo", 1, RegistryValueKind.DWord);
+                        adv.SetValue("TaskbarMn", 0, RegistryValueKind.DWord); // Ẩn nút Chat rác
+                    }
+                }
+
+                // 2. Bật menu chuột phải cổ điển Windows 10 trên Windows 11
+                using (var clsid = Registry.CurrentUser.CreateSubKey(@"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32"))
+                {
+                    if (clsid != null) clsid.SetValue("", "", RegistryValueKind.String);
+                }
+
+                // 3. Bật lịch sử Clipboard (Win + V)
+                using (var cb = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Clipboard"))
+                {
+                    if (cb != null) cb.SetValue("EnableClipboardHistory", 1, RegistryValueKind.DWord);
+                }
+
+                // 4. Tắt quảng cáo / gợi ý ứng dụng rác trong Start Menu & Lock Screen
+                using (var cdm = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager"))
+                {
+                    if (cdm != null)
+                    {
+                        cdm.SetValue("SubscribedContent-338388Enabled", 0, RegistryValueKind.DWord);
+                        cdm.SetValue("SubscribedContent-338389Enabled", 0, RegistryValueKind.DWord);
+                        cdm.SetValue("SubscribedContent-310093Enabled", 0, RegistryValueKind.DWord);
+                        cdm.SetValue("SoftLandingEnabled", 0, RegistryValueKind.DWord);
+                        cdm.SetValue("SystemPaneSuggestionsEnabled", 0, RegistryValueKind.DWord);
+                    }
+                }
+
+                // 5. Bật sẵn NumLock khi khởi động
+                try
+                {
+                    using (var kb = Registry.Users.OpenSubKey(@".DEFAULT\Control Panel\Keyboard", true))
+                    {
+                        if (kb != null) kb.SetValue("InitialKeyboardIndicators", "2", RegistryValueKind.String);
+                    }
+                }
+                catch { }
+
+                return Ok("✔ Đã áp dụng tinh chỉnh chuẩn (hiện đuôi file, mở thẳng This PC, menu chuột phải cổ điển Win 11, bật Win+V, tắt quảng cáo Start)!");
+            }
+            catch (Exception ex)
+            {
+                return Fail("Lỗi tinh chỉnh Explorer: " + ex.Message);
+            }
+        }
+
+        private Dictionary<string, object> SetupNewPcAllInOne()
+        {
+            var steps = new List<string>();
+            var r1 = SetupTimeVietnam24h();
+            steps.Add("1. Ngày giờ Hà Nội 24h: " + (r1.ContainsKey("message") ? Convert.ToString(r1["message"]) : "Xong"));
+
+            var r2 = SetupDesktopIcons();
+            steps.Add("2. Icon Desktop (This PC / Control Panel / Thùng rác): " + (r2.ContainsKey("message") ? Convert.ToString(r2["message"]) : "Xong"));
+
+            var r3 = SetupExplorerEssentials();
+            steps.Add("3. Tinh chỉnh Windows & Explorer: " + (r3.ContainsKey("message") ? Convert.ToString(r3["message"]) : "Xong"));
+
+            var r4 = SetQuickDns("cf");
+            steps.Add("4. Đổi DNS nhanh 1.1.1.1: " + (r4.ContainsKey("message") ? Convert.ToString(r4["message"]) : "Xong"));
+
+            var r5 = FixLanShareAndPrinterErrors();
+            steps.Add("5. Fix Share LAN & Máy in: " + (r5.ContainsKey("message") ? Convert.ToString(r5["message"]) : "Xong"));
+
+            // Refresh Explorer để icon Desktop, đồng hồ 24h và menu chuột phải cổ điển áp dụng ngay
+            try { RestartExplorerShell(); steps.Add("6. Đã làm mới Explorer để áp dụng ngay giao diện mới."); } catch { }
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "message", "✔ Hoàn tất thiết lập trọn bộ PC / Laptop mới (Giờ Hà Nội 24h · Icon Desktop · Explorer · DNS · LAN)!" },
+                { "output", string.Join(Environment.NewLine, steps) }
+            };
+        }
+
+        private Dictionary<string, object> GetAppSettingsState()
+        {
+            bool autoApp = false;
+            bool autoLunar = false;
+            try
+            {
+                using (var rk = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", false))
+                {
+                    if (rk != null)
+                    {
+                        autoApp = rk.GetValue("LapTool") != null;
+                        autoLunar = rk.GetValue("LapToolLunar") != null;
+                    }
+                }
+            }
+            catch { }
+
+            string exePath = "";
+            try { exePath = Process.GetCurrentProcess().MainModule.FileName; } catch { }
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "autoStart", autoApp },
+                { "autoLunar", autoLunar },
+                { "isAdmin", _hw.IsAdmin },
+                { "exePath", exePath },
+                { "appDir", AppDomain.CurrentDomain.BaseDirectory }
+            };
+        }
+
+        private Dictionary<string, object> SetAppAutoStart(bool enable, string target)
+        {
+            try
+            {
+                string keyName = string.Equals(target, "lunar", StringComparison.OrdinalIgnoreCase) ? "LapToolLunar" : "LapTool";
+                string exePath = Process.GetCurrentProcess().MainModule.FileName;
+                string cmd = keyName == "LapToolLunar"
+                    ? "\"" + exePath + "\" --lunar"
+                    : "\"" + exePath + "\" --no-elevate";
+
+                using (var rk = Registry.CurrentUser.CreateSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run"))
+                {
+                    if (rk == null) return Fail("Không mở được khóa Registry Startup.");
+                    if (enable) rk.SetValue(keyName, cmd, RegistryValueKind.String);
+                    else rk.DeleteValue(keyName, false);
+                }
+
+                string label = keyName == "LapToolLunar" ? "Lịch Âm 5D" : "LapTool";
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "enabled", enable },
+                    { "message", enable ? ("✔ Đã bật tự khởi động " + label + " cùng Windows!") : ("Đã tắt tự khởi động " + label + " cùng Windows.") }
+                };
+            }
+            catch (Exception ex)
+            {
+                return Fail("Lỗi cài đặt khởi động cùng Windows: " + ex.Message);
+            }
+        }
+
+        private Dictionary<string, object> OpenAppFolder(string which)
+        {
+            try
+            {
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                string dir = baseDir;
+                if (which == "reports") dir = Path.Combine(baseDir, "reports");
+                else if (which == "drivers") dir = Path.Combine(baseDir, @"tools\drivers");
+                else if (which == "wallpapers") dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LapTool", "Wallpapers");
+                Directory.CreateDirectory(dir);
+                Process.Start(new ProcessStartInfo("explorer.exe", "\"" + dir + "\"") { UseShellExecute = true });
+                return Ok("Đã mở thư mục: " + dir);
+            }
+            catch (Exception ex) { return Fail("Không mở được thư mục: " + ex.Message); }
         }
 
         private Dictionary<string, object> CleanStubbornLeftovers(string name, string installLoc)
@@ -3409,6 +3952,14 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
         private static extern uint WinBioLocateSensor(uint SessionHandle, out uint UnitId);
 
         [DllImport("winbio.dll")]
+        private static extern uint WinBioIdentify(
+            uint SessionHandle,
+            out uint UnitId,
+            IntPtr Identity,
+            out byte SubFactor,
+            out uint RejectDetail);
+
+        [DllImport("winbio.dll")]
         private static extern uint WinBioCancel(uint SessionHandle);
 
         [DllImport("winbio.dll")]
@@ -3427,25 +3978,57 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
         {
             CancelFingerprintTouch();
             uint session = 0;
+            IntPtr identityBuf = IntPtr.Zero;
             try
             {
-                // WINBIO_TYPE_FINGERPRINT = 0x00000008, WINBIO_POOL_SYSTEM = 1, WINBIO_FLAG_DEFAULT = 0
-                uint hr = WinBioOpenSession(0x00000008u, 1u, 0u, IntPtr.Zero, UIntPtr.Zero, IntPtr.Zero, out session);
+                // Đảm bảo dịch vụ Windows Biometric Service (WbioSrvc) đang chạy
+                try
+                {
+                    using (var sc = new ServiceController("WbioSrvc"))
+                    {
+                        if (sc.Status != ServiceControllerStatus.Running && sc.Status != ServiceControllerStatus.StartPending)
+                        {
+                            sc.Start();
+                            sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(4));
+                        }
+                    }
+                }
+                catch { }
+
+                // WINBIO_TYPE_FINGERPRINT = 0x00000008, WINBIO_POOL_SYSTEM = 1, WINBIO_FLAG_DEFAULT = 0, WINBIO_DB_DEFAULT = (IntPtr)1
+                uint hr = WinBioOpenSession(0x00000008u, 1u, 0u, IntPtr.Zero, UIntPtr.Zero, new IntPtr(1), out session);
                 if (hr != 0 || session == 0)
-                    return Fail("Không mở được cảm biến Vân tay (mã 0x" + hr.ToString("X8") + "). Kiểm tra xem máy có mắt đọc vân tay & dịch vụ Windows Biometric Service đã bật chưa.");
+                {
+                    // Fallback thử với WINBIO_FLAG_RAW (0x1) nếu máy không có database mặc định
+                    hr = WinBioOpenSession(0x00000008u, 1u, 1u, IntPtr.Zero, UIntPtr.Zero, new IntPtr(1), out session);
+                }
+                if (hr != 0 || session == 0)
+                    return Fail("Không mở được cảm biến Vân tay (mã 0x" + hr.ToString("X8") + "). Hãy kiểm tra driver cảm biến vân tay trong Device Manager & bật Windows Biometric Service.");
 
                 _activeBioSession = session;
-                // Auto-cancel after 15 seconds if user doesn't touch
+                // Tự hủy sau 12 giây (nằm gọn trong timeout 15s của HTTP nội bộ)
                 var timer = new System.Threading.Timer(_ =>
                 {
                     try { if (_activeBioSession == session) WinBioCancel(session); } catch { }
-                }, null, 15000, System.Threading.Timeout.Infinite);
+                }, null, 12000, System.Threading.Timeout.Infinite);
 
                 uint unitId = 0;
-                uint locHr;
+                byte subFactor = 0;
+                uint rejectDetail = 0;
+                uint resHr;
+                identityBuf = Marshal.AllocHGlobal(256);
+
                 try
                 {
-                    locHr = WinBioLocateSensor(session, out unitId);
+                    // Dùng WinBioIdentify trước: đánh thức mắt đọc thật trên mọi cảm biến ASUS (Goodix/ELAN/FocalTech/Synaptics)
+                    // kể cả khi ngón tay chưa đăng ký Windows Hello!
+                    resHr = WinBioIdentify(session, out unitId, identityBuf, out subFactor, out rejectDetail);
+
+                    // Nếu driver không hỗ trợ Identify hoặc trả về lỗi database ngay lập tức -> chuyển sang WinBioLocateSensor
+                    if (resHr == 0x80004001u /*E_NOTIMPL*/ || resHr == 0x8009800Du /*NO_MATCH_DB*/ || resHr == 0x80098019u /*DB_CANT_FIND*/)
+                    {
+                        resHr = WinBioLocateSensor(session, out unitId);
+                    }
                 }
                 finally
                 {
@@ -3454,18 +4037,24 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
                     try { WinBioCloseSession(session); } catch { }
                 }
 
-                if (locHr == 0)
+                // 0 = khớp vân tay; 0x80098008 = UNKNOWN_ID (đã chạm tay thành công, chỉ là ngón chưa đăng ký);
+                // 0x80098007 = BAD_CAPTURE (đã chạm tay nhưng quét chưa rõ) -> cả 3 đều chứng minh cảm biến phần cứng HOẠT ĐỘNG TỐT!
+                if (resHr == 0 || resHr == 0x80098008u || resHr == 0x80098007u)
                 {
+                    string extra = resHr == 0
+                        ? "Khớp vân tay đã đăng ký!"
+                        : (resHr == 0x80098008u ? "Đã nhận tín hiệu chạm ngón tay (ngón chưa đăng ký Windows Hello — cảm biến tốt!)."
+                                                : "Đã nhận tín hiệu chạm ngón tay (quét hơi lệch — cảm biến tốt!).");
                     return new Dictionary<string, object>
                     {
                         { "ok", true },
                         { "unitId", unitId },
-                        { "message", "✔ Cảm biến Vân tay hoạt động tốt! Đã nhận tín hiệu chạm tay (Unit #" + unitId + ")." }
+                        { "message", "✔ Cảm biến Vân tay hoạt động tốt (Unit #" + unitId + ")! " + extra }
                     };
                 }
-                if (locHr == 0x80098002u) // WINBIO_E_CANCELED
-                    return Fail("Hết thời gian chờ (15 giây) hoặc đã hủy — chưa nhận được tín hiệu chạm ngón tay.");
-                return Fail("Cảm biến không phản hồi hợp lệ (mã 0x" + locHr.ToString("X8") + ").");
+                if (resHr == 0x80098002u) // WINBIO_E_CANCELED
+                    return Fail("Hết thời gian chờ (12 giây) — chưa nhận được tín hiệu chạm ngón tay (hãy thử chạm mạnh hơn hoặc kiểm tra lại driver cảm biến).");
+                return Fail("Cảm biến không phản hồi hợp lệ (mã 0x" + resHr.ToString("X8") + ").");
             }
             catch (DllNotFoundException)
             {
@@ -3474,6 +4063,10 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
             catch (Exception ex)
             {
                 return Fail("Lỗi test cảm biến vân tay: " + ex.Message);
+            }
+            finally
+            {
+                if (identityBuf != IntPtr.Zero) Marshal.FreeHGlobal(identityBuf);
             }
         }
 

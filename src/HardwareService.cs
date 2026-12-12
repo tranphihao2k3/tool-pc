@@ -2205,6 +2205,29 @@ namespace LapDoctor
                 double sysWatts = bat.HasBattery && bat.RateWatts > 0.2
                     ? bat.RateWatts
                     : Math.Round(cpuPower + gpuPower + 12.0, 1);
+                double batSignedW = 0;
+                double chargerEstW = 0;
+                int batRemainMin = 0;
+                if (bat.HasBattery)
+                {
+                    if (bat.IsCharging) batSignedW = Math.Round(bat.RateWatts, 1);
+                    else if (bat.IsDischarging) batSignedW = Math.Round(-bat.RateWatts, 1);
+
+                    if (bat.AcOnline)
+                    {
+                        double toBat = bat.IsCharging ? bat.RateWatts : 0.0;
+                        chargerEstW = Math.Round(toBat + cpuPower + gpuPower + 12.0, 1);
+                    }
+
+                    if (bat.IsDischarging && bat.RateWatts > 1.0 && bat.CurrentCapacityMwh > 0)
+                    {
+                        batRemainMin = (int)Math.Round((bat.CurrentCapacityMwh / 1000.0) / bat.RateWatts * 60.0);
+                    }
+                    else if (bat.IsCharging && bat.RateWatts > 1.0 && bat.FullChargeCapacityMwh > bat.CurrentCapacityMwh)
+                    {
+                        batRemainMin = (int)Math.Round(((bat.FullChargeCapacityMwh - bat.CurrentCapacityMwh) / 1000.0) / bat.RateWatts * 60.0);
+                    }
+                }
 
                 bool hasPsuVoltages = v12 > 0 || v5 > 0 || v33 > 0;
                 int estFullLoadW = EstimateSystemFullLoadWatts();
@@ -2247,6 +2270,9 @@ namespace LapDoctor
                     { "diskTemp", maxDiskTemp > 0 ? maxDiskTemp : (_diskTemps.Count > 0 ? _diskTemps.Max() : 0) },
                     { "diskTemps", diskTempList },
                     { "batW", sysWatts },
+                    { "batSignedW", batSignedW },
+                    { "chargerEstW", chargerEstW },
+                    { "batRemainMin", batRemainMin },
                     { "v12", v12 },
                     { "v5", v5 },
                     { "v33", v33 },

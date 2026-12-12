@@ -14,10 +14,10 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyTitle("LapTool — Bộ Công Cụ Kiểm Tra & Tối Ưu Laptop / PC")]
-[assembly: AssemblyDescription("Cong cu kiem tra thong so, test phan cung, stress test & toi uu Laptop/PC Portable")]
-[assembly: AssemblyCompany("LapTool")]
-[assembly: AssemblyProduct("LapTool")]
+[assembly: AssemblyTitle("LapLapCanTho.store — Bộ Công Cụ Kiểm Tra & Tối Ưu Laptop / PC")]
+[assembly: AssemblyDescription("Cong cu kiem tra thong so, test phan cung, stress test & toi uu Laptop/PC Portable - Tran Phi Hao")]
+[assembly: AssemblyCompany("LapLapCanTho.store - Tran Phi Hao")]
+[assembly: AssemblyProduct("LapLapCanTho.store")]
 [assembly: AssemblyVersion("1.0.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
 
@@ -303,7 +303,7 @@ namespace LapDoctor
         {
             _url = url;
             _hw = hw;
-            Text = "LapTool — Bộ Công Cụ Kiểm Tra, Test Chức Năng & Tối Ưu Laptop / PC" + (isAdmin ? " (Administrator)" : " (Chế độ thường)");
+            Text = "LapLapCanTho.store — Bộ Công Cụ Kiểm Tra, Test Chức Năng & Tối Ưu Laptop / PC" + (isAdmin ? " (Administrator)" : " (Chế độ thường)");
             StartPosition = FormStartPosition.CenterScreen;
 
             var screen = Screen.PrimaryScreen.WorkingArea;
@@ -448,35 +448,15 @@ namespace LapDoctor
                 await InitWebViewOrFallbackAsync();
             };
 
-            Resize += (s, e) =>
-            {
-                if (WindowState == FormWindowState.Minimized)
-                {
-                    MinimizeToTrayWithWidget();
-                }
-            };
-
+            // Bấm dấu X: thoát hẳn ứng dụng, không tự chạy ngầm hay hiện hộp thoại hỏi phiền phức
             FormClosing += (s, e) =>
             {
-                if (!_forceExit && e.CloseReason == CloseReason.UserClosing)
-                {
-                    int choice = AskCloseBehavior();
-                    if (choice == 1) // Run in background + show Taskbar Mini-Bar
-                    {
-                        e.Cancel = true;
-                        MinimizeToTrayWithWidget();
-                        return;
-                    }
-                    if (choice == 0) // Cancel closing
-                    {
-                        e.Cancel = true;
-                        return;
-                    }
-                }
-                try { if (_miniBar != null) _miniBar.Close(); } catch { }
+                try { if (_miniBar != null && !_miniBar.IsDisposed) _miniBar.Close(); } catch { }
+                try { if (_lunarWidget != null && !_lunarWidget.IsDisposed) _lunarWidget.Close(); } catch { }
                 try { if (_trayIcon != null) _trayIcon.Visible = false; } catch { }
             };
 
+            // Overlay chỉ bật khi người dùng chủ động bấm nút Bật / Tắt Overlay
             server.ToggleTaskbarWidgetCallback = minimizeMain =>
             {
                 try
@@ -484,11 +464,20 @@ namespace LapDoctor
                     BeginInvoke(new Action(() =>
                     {
                         if (minimizeMain)
-                            MinimizeToTrayWithWidget();
+                        {
+                            MinimizeToTrayOnly();
+                        }
                         else if (_miniBar != null)
                         {
-                            if (_miniBar.Visible) _miniBar.Hide();
-                            else _miniBar.ShowDocked();
+                            if (_miniBar.Visible)
+                            {
+                                _miniBar.Hide();
+                            }
+                            else
+                            {
+                                _miniBar.ShowDocked();
+                                if (_trayIcon != null) _trayIcon.Visible = true;
+                            }
                         }
                     }));
                 }
@@ -525,7 +514,7 @@ namespace LapDoctor
             _miniBar = new TaskbarMonitorForm(_hw, RestoreFromTray);
 
             var menu = new ContextMenuStrip();
-            var mShow = new ToolStripMenuItem("Mở cửa sổ LapTool");
+            var mShow = new ToolStripMenuItem("Mở cửa sổ LapLapCanTho.store");
             mShow.Font = new Font(mShow.Font, FontStyle.Bold);
             mShow.Click += (s, e) => RestoreFromTray();
 
@@ -536,7 +525,7 @@ namespace LapDoctor
                 else _miniBar.ShowDocked();
             };
 
-            var mExit = new ToolStripMenuItem("Thoát hẳn LapTool");
+            var mExit = new ToolStripMenuItem("Thoát hẳn LapLapCanTho.store");
             mExit.Click += (s, e) =>
             {
                 _forceExit = true;
@@ -553,9 +542,9 @@ namespace LapDoctor
             _trayIcon = new NotifyIcon
             {
                 Icon = Icon,
-                Text = "LapTool — Đang chạy nền",
+                Text = "LapLapCanTho.store",
                 ContextMenuStrip = menu,
-                Visible = true
+                Visible = false
             };
             _trayIcon.DoubleClick += (s, e) => RestoreFromTray();
 
@@ -582,13 +571,14 @@ namespace LapDoctor
             trayTimer.Start();
         }
 
-        private void MinimizeToTrayWithWidget()
+        private void MinimizeToTrayOnly()
         {
             Hide();
-            if (_miniBar != null && !_miniBar.Visible)
-                _miniBar.ShowDocked();
             if (_trayIcon != null)
-                _trayIcon.ShowBalloonTip(1800, "LapTool đang chạy ngầm", "Thanh thông số realtime đã bật ngay trên Taskbar. Bấm đúp để mở lại cửa sổ chính.", ToolTipIcon.Info);
+            {
+                _trayIcon.Visible = true;
+                _trayIcon.ShowBalloonTip(1500, "LapTool đang thu nhỏ", "Bấm đúp icon dưới khay hệ thống để mở lại.", ToolTipIcon.Info);
+            }
         }
 
         private void RestoreFromTray()

@@ -162,6 +162,97 @@ namespace LapDoctor
             return "";
         }
 
+        private static readonly object _fmDlLock = new object();
+        private static bool _fmDlRunning = false;
+        private static bool _fmDlDone = false;
+        private static bool _fmDlOk = false;
+        private static int _fmDlPct = 0;
+        private static string _fmDlStage = "";
+        private static string _fmDlError = "";
+        private static string _fmDlPath = "";
+        private static readonly List<string> _fmDlLines = new List<string>();
+
+        private static void FmDlUpdate(int pct, string stage, string logLine = null)
+        {
+            lock (_fmDlLock)
+            {
+                if (pct >= 0) _fmDlPct = Math.Max(0, Math.Min(100, pct));
+                if (stage != null) _fmDlStage = stage;
+                if (!string.IsNullOrWhiteSpace(logLine))
+                {
+                    string clean = logLine.Trim();
+                    if (clean.Length > 0 && (_fmDlLines.Count == 0 || _fmDlLines[_fmDlLines.Count - 1] != clean))
+                    {
+                        _fmDlLines.Add(clean);
+                        if (_fmDlLines.Count > 60) _fmDlLines.RemoveAt(0);
+                    }
+                }
+            }
+        }
+
+        public static Dictionary<string, object> GetFurMarkDownloadProgress()
+        {
+            lock (_fmDlLock)
+            {
+                return new Dictionary<string, object>
+                {
+                    { "ok", _fmDlOk },
+                    { "running", _fmDlRunning },
+                    { "done", _fmDlDone },
+                    { "pct", _fmDlPct },
+                    { "stage", _fmDlStage },
+                    { "error", _fmDlError },
+                    { "path", _fmDlPath },
+                    { "log", string.Join("\n", _fmDlLines) }
+                };
+            }
+        }
+
+        public static Dictionary<string, object> StartFurMarkDownloadAsync()
+        {
+            lock (_fmDlLock)
+            {
+                if (_fmDlRunning)
+                    return new Dictionary<string, object> { { "ok", true }, { "started", false }, { "message", "Đang tải FurMark 2…" } };
+                _fmDlRunning = true;
+                _fmDlDone = false;
+                _fmDlOk = false;
+                _fmDlPct = 5;
+                _fmDlStage = "Đang khởi tạo trình tải FurMark 2…";
+                _fmDlError = "";
+                _fmDlPath = "";
+                _fmDlLines.Clear();
+                _fmDlLines.Add("Bắt đầu tải Geeks3D FurMark 2 Portable...");
+            }
+
+            var th = new Thread(() =>
+            {
+                var res = DownloadFurMarkPortable();
+                lock (_fmDlLock)
+                {
+                    _fmDlRunning = false;
+                    _fmDlDone = true;
+                    _fmDlOk = res.ContainsKey("ok") && Convert.ToBoolean(res["ok"]);
+                    _fmDlPath = res.ContainsKey("path") ? Convert.ToString(res["path"]) : "";
+                    if (_fmDlOk)
+                    {
+                        _fmDlPct = 100;
+                        _fmDlStage = "✔ Đã tải và cài đặt sẵn FurMark 2!";
+                        _fmDlLines.Add("Hoàn tất: " + _fmDlPath);
+                    }
+                    else
+                    {
+                        _fmDlError = res.ContainsKey("message") ? Convert.ToString(res["message"]) : "Tải FurMark 2 thất bại.";
+                        _fmDlStage = "✖ Lỗi tải FurMark 2";
+                        _fmDlLines.Add("LỖI: " + _fmDlError);
+                    }
+                }
+            }) { IsBackground = true, Name = "LapTool_FurMarkDL" };
+            th.Start();
+
+            return new Dictionary<string, object> { { "ok", true }, { "started", true } };
+        }
+
         public static Dictionary<string, object> DownloadFurMarkPortable()
         {
             string targetDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"tools\furmark");
@@ -172,7 +263,9 @@ namespace LapDoctor
                 if (Directory.Exists(tmpDir)) { try { Directory.Delete(tmpDir, true); } catch { } }
                 Directory.CreateDirectory(tmpDir);
 
-                // Download official Geeks3D.FurMark.2 installer via winget
+                FmDlUpdate(12, "Đang tải gói FurMark 2 từ winget…", "Chạy: winget download --id Geeks3D.FurMark.2");
+
+                // Download official Geeks3D.FurMark.2 installer via winget with live progress capture
                 var psiDl = new ProcessStartInfo
                 {
                     FileName = "winget.exe",
@@ -182,9 +275,52 @@ namespace LapDoctor
                     RedirectStandardOutput = true,
                     RedirectStandardError = true
                 };
-                using (var p = Process.Start(psiDl))
+                try
                 {
-                    if (p != null) { p.StandardOutput.ReadToEnd(); p.WaitForExit(120000); }
+                    using (var p = new Process { StartInfo = psiDl })
+                    {
+                        int tickPct = 15;
+                        p.OutputDataReceived += (s, ev) =>
+                        {
+                            if (string.IsNullOrWhiteSpace(ev.Data)) return;
+                            string line = ev.Data.Trim();
+                            if (line.Length < 2) return;
+                            var mPct = System.Text.RegularExpressions.Regex.Match(line, @"(\d{1,3})%");
+                            if (mPct.Success)
+                            {
+                                int wp = 0;
+                                if (int.TryParse(mPct.Groups[1].Value, out wp))
+                                    FmDlUpdate(15 + (int)(wp * 0.55), "Đang tải FurMark 2 (" + wp + "%)…", line);
+                            }
+                            else
+                            {
+                                tickPct = Math.Min(68, tickPct + 4);
+                                FmDlUpdate(tickPct, "Đang tải gói FurMark 2…", line);
+                            }
+                        };
+                        p.ErrorDataReceived += (s, ev) =>
+                        {
+                            if (!string.IsNullOrWhiteSpace(ev.Data))
+                                FmDlUpdate(-1, null, "[STDERR] " + ev.Data.Trim());
+                        };
+                        p.Start();
+                        p.BeginOutputReadLine();
+                        p.BeginErrorReadLine();
+                        if (!p.WaitForExit(120000))
+                        {
+                            try { p.Kill(); } catch { }
+                            FmDlUpdate(68, "Quá thời gian chờ winget download…", "Timeout 120s khi tải qua winget.");
+                        }
+                    }
+                }
+                catch (Exception exW)
+                {
+                    FmDlUpdate(20, "Không chạy được winget.exe", "Lỗi khởi chạy winget: " + exW.Message);
+                    return new Dictionary<string, object>
+                    {
+                        { "ok", false },
+                        { "message", "Máy chưa có winget (App Installer) hoặc bị chặn: " + exW.Message }
+                    };
                 }
 
                 string setupExe = null;
@@ -196,6 +332,8 @@ namespace LapDoctor
 
                 if (!string.IsNullOrEmpty(setupExe) && File.Exists(setupExe))
                 {
+                    double mb = Math.Round(new FileInfo(setupExe).Length / (1024.0 * 1024.0), 1);
+                    FmDlUpdate(76, "Đang giải nén & cài vào tools\\furmark\\ (" + mb + " MB)…", "Tìm thấy bộ cài: " + Path.GetFileName(setupExe) + " (" + mb + " MB)");
                     // Inno Setup silent install straight into USB's tools\furmark\ folder!
                     var psiInst = new ProcessStartInfo
                     {
@@ -208,9 +346,11 @@ namespace LapDoctor
                     {
                         if (p != null) p.WaitForExit(60000);
                     }
+                    FmDlUpdate(92, "Đang kiểm tra tệp furmark.exe…", "Đã chạy xong bộ cài vào " + targetDir);
                 }
                 else
                 {
+                    FmDlUpdate(72, "Không thấy file .exe tải về — thử cài trực tiếp qua winget…", "Chuyển sang phương án dự phòng: winget install Geeks3D.FurMark.2");
                     // Fallback direct winget install
                     var psiW = new ProcessStartInfo
                     {
@@ -223,6 +363,7 @@ namespace LapDoctor
                     {
                         if (p != null) p.WaitForExit(120000);
                     }
+                    FmDlUpdate(92, "Đang quét tìm FurMark 2 sau khi cài…");
                 }
 
                 string found = FindFurMarkExecutable("");
@@ -238,7 +379,7 @@ namespace LapDoctor
                 return new Dictionary<string, object>
                 {
                     { "ok", false },
-                    { "message", "Không thể tự tải FurMark 2 (kiểm tra kết nối mạng hoặc winget)." }
+                    { "message", "Không tìm thấy FurMark.exe sau khi tải (kiểm tra kết nối mạng, tường lửa hoặc bấm mở trang tải thủ công)." }
                 };
             }
             catch (Exception ex)

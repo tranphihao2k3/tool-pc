@@ -281,11 +281,19 @@ namespace LapDoctor
                 }
                 if (path == "/api/stress/download-furmark")
                 {
-                    var dl = StressService.DownloadFurMarkPortable();
-                    string found = _stress.RefreshDetectedFurMark();
-                    if (!string.IsNullOrEmpty(found)) dl["path"] = found;
-                    dl["state"] = _stress.GetAllState();
-                    return dl;
+                    return StressService.StartFurMarkDownloadAsync();
+                }
+                if (path == "/api/stress/download-furmark-status")
+                {
+                    var st = StressService.GetFurMarkDownloadProgress();
+                    bool done = st.ContainsKey("done") && Convert.ToBoolean(st["done"]);
+                    if (done)
+                    {
+                        string found = _stress.RefreshDetectedFurMark();
+                        if (!string.IsNullOrEmpty(found)) st["path"] = found;
+                        st["state"] = _stress.GetAllState();
+                    }
+                    return st;
                 }
                 if (path == "/api/pick-furmark")
                 {
