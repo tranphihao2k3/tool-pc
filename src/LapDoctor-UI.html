@@ -709,7 +709,7 @@ function computeOverallScore(){
   const probCount = (S.board && S.board.problemDevices) ? S.board.problemDevices.length : 0;
   const drvScore = Math.max(55, 100 - probCount * 12);
   if(bat.hasBattery && bat.healthPct > 0){
-    return Math.round(avgDisk * 0.45 + bat.healthPct * 0.30 + drvScore * 0.25);
+    return Math.round(avgDisk * 0.45 + Math.min(100, bat.healthPct) * 0.30 + drvScore * 0.25);
   }
   return Math.round(avgDisk * 0.65 + drvScore * 0.35);
 }
@@ -730,7 +730,7 @@ function renderOverview(){
   const batChip = !secReady('battery')
     ? `<span class="skel skel-chip"></span>`
     : (bat.hasBattery
-      ? `<span class="chip ${tone(bat.healthPct,80,60)}">Pin ${bat.healthPct.toFixed(0)}%</span>`
+      ? `<span class="chip ${tone(bat.healthPct,80,60)}">Pin ${bat.healthPct > 100 ? bat.healthPct.toFixed(1) : bat.healthPct.toFixed(0)}%</span>`
       : `<span class="chip acc">Máy bàn (AC)</span>`);
 
   const ramSub = S.ram.onboardGb > 0 && S.ram.removableGb > 0
@@ -1170,6 +1170,7 @@ const SPEC = {
     }
     const h = b.healthPct || 0;
     const lost = Math.max(0, b.design - b.full);
+    const extra = Math.max(0, b.full - b.design);
     const wear = Math.max(0, 100 - h);
     const chargerWeak = b.acOnline && b.isDischarging;
     return `
@@ -1178,17 +1179,19 @@ const SPEC = {
       <section class="card">
         <header>
           <h2>Sức khỏe Pin thực tế</h2>
-          <span class="chip ${tone(h,80,60)}">${h>=80?'Pin tốt':h>=60?'Chai trung bình':'Chai nhiều · Nên thay'}</span>
+          <span class="chip ${tone(h,80,60)}">${h>100?'Pin mới · Vượt thiết kế':h>=80?'Pin tốt':h>=60?'Chai trung bình':'Chai nhiều · Nên thay'}</span>
         </header>
         <div class="split" style="margin-bottom:14px">
-          <div class="ring" style="--p:${h};--c:var(--${tone(h,80,60)})"><div><div><b>${h.toFixed(1)}%</b><small>sức khỏe</small></div></div></div>
+          <div class="ring" style="--p:${Math.min(100,h)};--c:var(--${tone(h,80,60)})"><div><div><b>${h.toFixed(1)}%</b><small>sức khỏe</small></div></div></div>
           <div class="grow" style="display:grid;gap:10px">
             <div><div class="row" style="justify-content:space-between"><span class="lbl">Dung lượng thiết kế ban đầu</span><b class="num">${b.design.toLocaleString('vi-VN')} mWh</b></div><div class="bar"><i style="width:100%"></i></div></div>
             <div><div class="row" style="justify-content:space-between"><span class="lbl">Dung lượng sạc đầy hiện tại</span><b class="num">${b.full.toLocaleString('vi-VN')} mWh</b></div><div class="bar ${tone(h,80,60)}"><i style="width:${Math.min(100,h)}%"></i></div></div>
             <div><div class="row" style="justify-content:space-between"><span class="lbl">Dung lượng hiện đang tích trữ</span><b class="num">${b.now.toLocaleString('vi-VN')} mWh (${b.chargePct.toFixed(1)}%)</b></div><div class="bar good"><i style="width:${Math.min(100,b.now/Math.max(1,b.design)*100)}%"></i></div></div>
           </div>
         </div>
-        <p class="note" style="margin:0 0 12px">Độ chai pin: <b>${wear.toFixed(1)}%</b> (hao hụt <b>${lost.toLocaleString('vi-VN')} mWh</b> so với thiết kế của hãng).</p>
+        ${b.full > b.design
+          ? `<p class="note" style="margin:0 0 12px">Độ chai pin: <b>0.0%</b> (vượt thiết kế <b>+${extra.toLocaleString('vi-VN')} mWh</b> · <b>${h.toFixed(1)}%</b> so với định mức của hãng).</p>`
+          : `<p class="note" style="margin:0 0 12px">Độ chai pin: <b>${wear.toFixed(1)}%</b> (hao hụt <b>${lost.toLocaleString('vi-VN')} mWh</b> so với thiết kế của hãng).</p>`}
         <button class="btn sm" data-act="batReport">Xuất Battery Report HTML gốc của Windows</button>
       </section>
       <section class="card">
@@ -3541,10 +3544,11 @@ function renderQc(){
   // 3. Battery check
   if(S.battery && S.battery.hasBattery){
     const bh = S.battery.healthPct;
+    const wearTxt = bh > 100 ? `Vượt thiết kế +${(bh - 100).toFixed(1)}% (Chưa chai)` : `Đã chai ${Math.max(0, 100 - bh).toFixed(1)}%`;
     checks.push({
       name:'Độ chai Pin Laptop',
       status: bh >= 80 ? 'good' : (bh >= 62 ? 'warn' : 'bad'),
-      detail: `Còn ${bh.toFixed(1)}% dung lượng (${S.battery.full.toLocaleString('vi-VN')} / ${S.battery.design.toLocaleString('vi-VN')} mWh) · Đã chai ${(100-bh).toFixed(1)}%`
+      detail: `Đạt ${bh.toFixed(1)}% dung lượng (${S.battery.full.toLocaleString('vi-VN')} / ${S.battery.design.toLocaleString('vi-VN')} mWh) · ${wearTxt}`
     });
   }
   // 4. Display check

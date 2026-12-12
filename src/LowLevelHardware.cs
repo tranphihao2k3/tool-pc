@@ -734,7 +734,7 @@ namespace LapDoctor
                     }
 
                     if (bat.DesignCapacityMwh > 0 && bat.FullChargeCapacityMwh > 0)
-                        bat.HealthPct = Math.Min(100.0, Math.Round(bat.FullChargeCapacityMwh * 100.0 / bat.DesignCapacityMwh, 1));
+                        bat.HealthPct = Math.Round(bat.FullChargeCapacityMwh * 100.0 / bat.DesignCapacityMwh, 1);
                     if (bat.FullChargeCapacityMwh > 0)
                         bat.ChargePct = Math.Min(100.0, Math.Round(bat.CurrentCapacityMwh * 100.0 / bat.FullChargeCapacityMwh, 1));
 
