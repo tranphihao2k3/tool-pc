@@ -17,6 +17,7 @@ namespace LapDoctor
         private readonly BurnInService _burnIn;
         private readonly ToolsService _tools;
         private readonly AppInstallerService _apps;
+        private readonly MediaControlService _media;
         private readonly PhoneLinkService _phone = new PhoneLinkService();
         private readonly EventLogService _events = new EventLogService();
         private readonly TcpListener _listener;
@@ -42,6 +43,7 @@ namespace LapDoctor
             _burnIn = new BurnInService(hw);
             _tools = tools;
             _apps = apps;
+            _media = new MediaControlService(hw != null && hw.IsAdmin);
             _uiHtml = uiHtml ?? "<h1>LapDoctor UI Missing</h1>";
 
             _listener = new TcpListener(IPAddress.Loopback, 0);
@@ -296,6 +298,15 @@ namespace LapDoctor
                 {
                     return _apps.OpenSaveDirectory();
                 }
+                if (path == "/api/open-url")
+                {
+                    var args = JsonLite.ParseFlatObject(body);
+                    string url = args.ContainsKey("url") ? (args["url"] ?? "").Trim() : "";
+                    string err;
+                    if (!OpenExternalUrl(url, out err))
+                        return new Dictionary<string, object> { { "ok", false }, { "message", err ?? "Đường dẫn không hợp lệ." } };
+                    return new Dictionary<string, object> { { "ok", true }, { "message", "Đã mở trình duyệt." } };
+                }
                 if (path == "/api/open-warranty")
                 {
                     var args = JsonLite.ParseFlatObject(body);
@@ -434,6 +445,34 @@ namespace LapDoctor
                     });
                     return new Dictionary<string, object> { { "ok", true }, { "message", "Đang mở hộp thoại xin quyền Admin (UAC)…" } };
                 }
+                if (path == "/api/media/state")
+                {
+                    return _media.GetMediaState();
+                }
+                if (path == "/api/media/set-default")
+                {
+                    return _media.SetDefaultDevice(JsonLite.ParseFlatObject(body));
+                }
+                if (path == "/api/media/speaker-volume")
+                {
+                    return _media.SetSpeakerVolume(JsonLite.ParseFlatObject(body));
+                }
+                if (path == "/api/media/mic-volume")
+                {
+                    return _media.SetMicVolume(JsonLite.ParseFlatObject(body));
+                }
+                if (path == "/api/media/mono")
+                {
+                    return _media.SetMonoAudio(JsonLite.ParseFlatObject(body));
+                }
+                if (path == "/api/media/privacy")
+                {
+                    return _media.SetDevicePrivacy(JsonLite.ParseFlatObject(body));
+                }
+                if (path == "/api/media/open-setting")
+                {
+                    return _media.OpenMediaSetting(JsonLite.ParseFlatObject(body));
+                }
                 if (path.StartsWith("/api/shell/"))
                 {
                     string target = path.Substring("/api/shell/".Length).ToLowerInvariant();
@@ -446,6 +485,43 @@ namespace LapDoctor
             catch (Exception ex)
             {
                 return new Dictionary<string, object> { { "ok", false }, { "message", ex.Message } };
+            }
+        }
+
+        public static bool OpenExternalUrl(string rawUrl, out string error)
+        {
+            error = null;
+            if (string.IsNullOrWhiteSpace(rawUrl))
+            {
+                error = "Đường dẫn trống.";
+                return false;
+            }
+            Uri uri;
+            if (!Uri.TryCreate(rawUrl.Trim(), UriKind.Absolute, out uri) ||
+                (!string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
+                 !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)))
+            {
+                error = "Chỉ hỗ trợ mở liên kết http:// hoặc https://.";
+                return false;
+            }
+            string safeUrl = uri.AbsoluteUri;
+            try
+            {
+                Process.Start(new ProcessStartInfo(safeUrl) { UseShellExecute = true });
+                return true;
+            }
+            catch
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo("explorer.exe", "\"" + safeUrl.Replace("\"", "") + "\"") { UseShellExecute = false });
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    error = ex.Message;
+                    return false;
+                }
             }
         }
 

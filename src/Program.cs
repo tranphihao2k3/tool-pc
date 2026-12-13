@@ -18,8 +18,8 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyDescription("Cong cu kiem tra thong so, test phan cung, stress test & toi uu Laptop/PC Portable - Tran Phi Hao")]
 [assembly: AssemblyCompany("LapLapCanTho.store - Tran Phi Hao")]
 [assembly: AssemblyProduct("LapLapCanTho.store")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.2.16.0")]
+[assembly: AssemblyFileVersion("1.2.16.0")]
 
 namespace LapDoctor
 {
@@ -866,6 +866,26 @@ namespace LapDoctor
                     bool wantFs = _webView.CoreWebView2.ContainsFullScreenElement;
                     if (wantFs != _isFullscreen)
                         ToggleNativeFullscreen();
+                };
+
+                // Open any external target="_blank" / window.open() links in the user's default system browser
+                _webView.CoreWebView2.NewWindowRequested += (s, ne) =>
+                {
+                    try
+                    {
+                        Uri targetUri;
+                        if (!string.IsNullOrEmpty(ne.Uri) &&
+                            Uri.TryCreate(ne.Uri, UriKind.Absolute, out targetUri) &&
+                            (string.Equals(targetUri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
+                             string.Equals(targetUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) &&
+                            !targetUri.IsLoopback)
+                        {
+                            ne.Handled = true;
+                            string err;
+                            LocalApiServer.OpenExternalUrl(targetUri.AbsoluteUri, out err);
+                        }
+                    }
+                    catch { }
                 };
 
                 _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;

@@ -429,6 +429,21 @@ video.cam{width:100%;max-height:360px;background:#000;border-radius:10px;display
 .part>div.os{background:color-mix(in srgb,var(--accent) 32%,var(--surface2))}
 .part>div.new{background:color-mix(in srgb,var(--good) 38%,var(--surface2))}
 input[type=range]{width:100%;accent-color:var(--accent)}
+.md-box{margin:10px 0;padding:11px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.md-sel{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;color:var(--fg);outline:none}
+.md-sel:focus{border-color:var(--accent)}
+.md-sl{display:grid;grid-template-columns:112px minmax(0,1fr) 50px;gap:10px;align-items:center;margin:7px 0}
+.md-sl label{font-size:12.5px;color:var(--fg);font-weight:500;white-space:nowrap}
+.md-sl .val{font-family:var(--font-mono);font-size:12.5px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.md-sl input[type=range]{height:6px;cursor:pointer;margin:0}
+.md-sl input[type=range].good{accent-color:var(--good)}
+.md-sl input[type=range].warn{accent-color:var(--warn)}
+.md-cam-stage{position:relative;width:100%;aspect-ratio:16/9;max-height:330px;background:#05080e;border-radius:11px;border:1px solid var(--line);overflow:hidden;display:grid;place-items:center}
+.md-cam-stage video{width:100%;height:100%;object-fit:cover;display:none;transition:transform .14s ease}
+.md-cam-idle{display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px;text-align:center;color:var(--muted)}
+.md-cam-grid{position:absolute;inset:0;pointer-events:none;display:none;background-image:linear-gradient(to right,rgba(255,255,255,.22) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.22) 1px,transparent 1px);background-size:33.333% 33.333%}
+.md-cam-badge{position:absolute;left:10px;top:10px;padding:3px 9px;border-radius:99px;background:rgba(8,13,22,.76);border:1px solid rgba(255,255,255,.15);color:#e2e8f0;font-size:11px;font-weight:600;backdrop-filter:blur(6px);pointer-events:none;display:none}
+@media (max-width:560px){.md-sl{grid-template-columns:92px minmax(0,1fr) 44px}}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(30px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:99px;z-index:95;font-weight:600;max-width:calc(100% - 32px);text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.4);animation:toastIn .2s cubic-bezier(.22,1,.36,1)}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes dlgIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
@@ -599,7 +614,7 @@ const DEMO_SPECS = {
   disks:[{idx:0,driveNum:0,name:'Samsung PM9A1 512GB',kind:'NVMe SSD · PCIe 4.0 x4',isNvme:true,isSsd:true,hasSmart:true,health:94,healthSource:'Percentage Used',healthConfidence:'drive-reported',healthConfLabel:'Chuẩn ổ tự báo (NVMe)',dataSource:'native',tbwApprox:false,perf:100,
           perfReasons:['✔ Băng thông Bus tối đa: PCIe 4.0 x4 (7.88 GB/s)','✔ Phân vùng căn chỉnh chuẩn 4K Aligned (Offset 1024 KB · GPT)','✔ Lệnh TRIM & Write-Back Cache đều Bật','✔ Vùng trống 37.8% tối ưu cho bộ đệm SLC Cache'],
           temp:41,tempLimits:'Cảnh báo 82°C · Tới hạn 85°C',hours:2184,days:91,cycles:312,writtenTb:18.4,readTb:24.1,dailyWriteGb:207.1,lifeEst:'> 8 năm',
-          iface:'PCIe 4.0 x4 | Tối đa PCIe 4.0 x4 (7.88 GB/s)',cap:'476.9 GB',freeGb:180.5,freePct:37.8,sectorInfo:'512B logic / 4096B vật lý (512e)',alignInfo:'Chuẩn 4K (1024 KB · GPT (UEFI))',cacheInfo:'Đã bật (Write-Back Cache)',rpmInfo:'NAND Flash (Không cơ học)',trim:'Hỗ trợ · Windows đang Bật TRIM',fw:'GXA7502Q',serial:'S6GXNX0T4421',letters:'C:',benchLetter:'C:',realloc:0,
+          iface:'PCIe 4.0 x4 | Tối đa PCIe 4.0 x4 (7.88 GB/s)',cap:'512 GB (476.9 GB thực)',capShort:'512 GB',capBadge:'512 GB',totalGb:476.9,usedGb:296.4,freeGb:180.5,freePct:37.8,sectorInfo:'512B logic / 4096B vật lý (512e)',alignInfo:'Chuẩn 4K (1024 KB · GPT (UEFI))',cacheInfo:'Đã bật (Write-Back Cache)',rpmInfo:'NAND Flash (Không cơ học)',trim:'Hỗ trợ · Windows đang Bật TRIM',fw:'GXA7502Q',serial:'S6GXNX0T4421',letters:'C:',benchLetter:'C:',realloc:0,
           smart:[['01','Critical Warning (Cảnh báo lỗi nghiêm trọng)','0','Chuẩn = 0','good'],['02','Composite Temperature (Nhiệt độ tổng hợp SSD)','41 °C','Cảnh báo >= 82 °C','good'],['03','Available Spare (Khối dự phòng còn lại)','100%','Tối ưu 100%','good'],['05','Percentage Used (Mức hao mòn NAND)','6%','0% = Mới · 100% = Chạm TBW','good']]}],
   board:{maker:'ASUSTeK COMPUTER INC.',model:'FX507ZC4',serial:'R9NRCX012345',biosVendor:'American Megatrends',biosVer:'FX507ZC4.320',biosDate:'14/08/2023',bootMode:'UEFI',secureBoot:'Đang bật',tpm:'TPM 2.0 (Đã bật)',os:'Windows 11 Pro',arch:'64-bit (x64)',installDate:'12/03/2025',uptime:'1 ngày 04 giờ',activation:'Đã kích hoạt bản quyền',oemKey:'XXXXX-XXXXX-XXXXX',defender:'Đang bật bảo vệ thời gian thực',problemDevices:[]},
   battery:{hasBattery:true,isCharging:false,isDischarging:true,acOnline:false,design:56000,full:46720,now:31200,healthPct:83.4,chargePct:66.8,cycles:287,volt:15.4,watts:16.5,chem:'Lithium-Ion (Li-ion)',maker:'ASUSTeK',name:'ASUS Battery',serial:'00124',status:'Đang xả pin'},
@@ -739,7 +754,7 @@ function buildQuickReportData(wifis){
   const ssdLines = disks.length ? disks.map(d => {
     const k = (d.kind || '').toUpperCase().includes('NVME') ? 'NVMe'
             : ((d.kind || '').toUpperCase().includes('SSD') ? 'SATA SSD' : 'HDD');
-    const cap = (d.cap || '').replace(/\s+/g, '');
+    const cap = (d.capShort || d.cap || '').replace(/\s+/g, '');
     const nm = (d.name || '').trim();
     const days = d.days > 0 ? `${d.days} ngày sử dụng` : (d.hours > 0 ? `${d.hours} giờ sử dụng` : 'Chưa rõ ngày dùng');
     const hTxt = d.hasSmart === false ? 'chưa đọc SMART' : `sức khoẻ ${d.health}%`;
@@ -1058,16 +1073,24 @@ function renderOverview(){
             : (d.health < 80 ? 'Nên sao lưu dữ liệu quan trọng' : (d.health >= 85 ? (d.healthSource ? `Tốt · ${d.healthSource}` : 'Tình trạng rất tốt') : 'Tình trạng tốt')));
         const wmIco = tag.includes('NVME') ? 'nvme' : (tag.includes('HDD') ? 'hdd' : 'disk');
         const wmCol = dt === 'bad' ? 'var(--bad)' : (dt === 'warn' ? 'var(--warn)' : 'var(--good)');
+        const capTag = d.capShort || d.cap || '';
+        const spaceHint = d.totalGb > 0
+          ? `${d.capBadge || capTag} (${d.totalGb} GB thực${d.freeGb > 0 ? ' · Trống ' + d.freeGb + ' GB' : ''})`
+          : capTag;
         return `<button class="ov-disk ${dt}" style="--wc:${wmCol}" data-act="specgo" data-arg="storage">
           <div class="ov-disk-top">
             <div class="ov-disk-head-l">
               <span class="ov-ico-box">${svgIco(wmIco)}</span>
               <span class="ov-disk-name"><span class="ov-disk-idx">#${idx + 1}</span>${esc(title)}</span>
             </div>
-            <span class="tl-tag">${esc(tag)}</span>
+            <div class="row" style="gap:4px;flex-wrap:nowrap">
+              ${capTag && capTag !== '—' ? `<span class="tl-tag" style="color:var(--good);border-color:color-mix(in srgb,var(--good) 35%,var(--line));background:color-mix(in srgb,var(--good) 12%,var(--surface2))">${esc(capTag)}</span>` : ''}
+              <span class="tl-tag">${esc(tag)}</span>
+            </div>
           </div>
           <div class="ov-disk-pct ${dt}">${hasSm ? d.health + '%' : 'N/A'}</div>
           <div class="ov-thinbar ${dt}"><i style="width:${hasSm ? Math.max(4,Math.min(100,d.health)) : 100}%"></i></div>
+          ${spaceHint ? `<span class="ov-disk-sub" style="color:var(--fg);font-weight:500">${esc(spaceHint)}</span>` : ''}
           <span class="ov-disk-sub">${esc(sub)}</span>
         </button>`;
       }).join('') : `<div class="ov-disk"><span class="ov-disk-sub">Không phát hiện ổ cứng hỗ trợ SMART.</span></div>`);
@@ -1110,7 +1133,7 @@ function renderOverview(){
     </button>`;
 
   const gpuShort = g0.name.replace('NVIDIA GeForce ','').replace('AMD Radeon ','');
-  const diskSummary = disks.map(d=>`${d.letters?d.letters.split(',')[0].trim():d.kind.split(' ')[0]}: ${d.hasSmart===false?'N/A':d.health+'%'}`).slice(0,3).join(' · ') || 'Không rõ';
+  const diskSummary = disks.map(d=>`${d.letters?d.letters.split(',')[0].trim():d.kind.split(' ')[0]}${d.capShort?' '+d.capShort:''}: ${d.hasSmart===false?'N/A':d.health+'%'}`).slice(0,3).join(' · ') || 'Không rõ';
 
   $('#view').innerHTML = `
   <section class="card ov-hero">
@@ -1190,13 +1213,22 @@ function renderOverview(){
 
 /* ============ 2. THÔNG SỐ KỸ THUẬT CHI TIẾT (SPECS) ============ */
 let specTab = 'cpu';
-const SPECTABS = [['cpu','CPU','cpu'],['ram','RAM','ram'],['gpu','GPU','gpu'],['storage','Ổ cứng','disks'],['board','Main & HĐH','board'],['battery','Pin & Nguồn','battery'],['display','Màn hình','displays']];
+const SPECTABS = [['cpu','CPU','cpu'],['ram','RAM','ram'],['gpu','GPU','gpu'],['storage','Ổ cứng','disks'],['board','Main & HĐH','board'],['battery','Pin & Nguồn','battery'],['display','Màn hình','displays'],['media','Loa · Mic · Cam','media']];
 
-function renderSpecs(){
+function renderSpecs(forceMedia=false){
   if(!S) return;
+  if(specTab !== 'media') stopMediaHubStreams();
+  if(!forceMedia && specTab === 'media' && $('#mediaHubRoot')){
+    const tabsEl = $('#view .tabs');
+    if(tabsEl){
+      tabsEl.innerHTML = SPECTABS.map(([id,n,rk])=>`<button class="tab" role="tab" aria-selected="${id===specTab}" data-act="spec" data-arg="${id}">${n}${!secReady(rk)?'<span class="tab-dot"></span>':''}</button>`).join('');
+    }
+    return;
+  }
   $('#view').innerHTML =
     `<div class="tabs" role="tablist">${SPECTABS.map(([id,n,rk])=>`<button class="tab" role="tab" aria-selected="${id===specTab}" data-act="spec" data-arg="${id}">${n}${!secReady(rk)?'<span class="tab-dot"></span>':''}</button>`).join('')}</div>` +
     `<div id="specBody">${SPEC[specTab]()}</div>`;
+  if(specTab === 'media') mountMediaHub();
   updateLive();
 }
 
@@ -1404,12 +1436,20 @@ const SPEC = {
         ? `Đã ghi <b>${approxPfx}${d.writtenTb} TB</b>`
         : 'Không báo cáo TBW';
       const hTone = hasSm ? tone(d.health,85,65) : 'warn';
+      const capHead = d.capBadge || d.capShort || d.cap || '—';
+      const totalGbNum = Number(d.totalGb || 0);
+      const freeGbNum = Number(d.freeGb || 0);
+      const hasUsage = totalGbNum > 0 && (freeGbNum > 0 || d.usedGb > 0);
+      const usedGbNum = d.usedGb !== undefined ? Number(d.usedGb) : Math.max(0, +(totalGbNum - freeGbNum).toFixed(1));
+      const usedPct = totalGbNum > 0 ? Math.min(100, Math.max(0, Math.round(usedGbNum * 1000 / totalGbNum) / 10)) : 0;
+      const spaceTone = usedPct >= 92 ? 'bad' : (usedPct >= 78 ? 'warn' : 'good');
 
       return `
       <section class="card" style="margin-bottom:14px">
         <header>
           <div class="row">
             <h2>#${i+1} · ${esc(d.name)}</h2>
+            ${capHead !== '—' ? `<span class="chip good" style="font-size:12.5px;font-weight:700">💾 ${esc(capHead)}</span>` : ''}
             ${d.letters ? `<span class="chip acc">${esc(d.letters)}</span>` : ''}
             <span class="chip">${esc(d.kind)}</span>
             ${srcBadge}
@@ -1424,6 +1464,10 @@ const SPEC = {
         <div class="split" style="margin-bottom:10px">
           <div class="ring" style="--p:${hasSm?d.health:0};--c:var(--${hTone})"><div><div><b>${hasSm?d.health+'%':'N/A'}</b><small>sức khỏe</small></div></div></div>
           <div class="grow" style="display:grid;gap:10px">
+            <div>
+              <div class="row" style="justify-content:space-between"><span class="lbl">Dung lượng ổ cứng · ${esc(capHead)}${totalGbNum > 0 ? ` (Thực tế Windows: ${totalGbNum} GB)` : ''}</span><b class="num">${hasUsage ? `Đã dùng ${usedGbNum} GB · Trống ${freeGbNum} GB (${d.freePct}%)` : esc(d.cap)}</b></div>
+              <div class="bar ${hasUsage ? spaceTone : ''}"><i style="width:${hasUsage ? Math.max(3, usedPct) : 0}%"></i></div>
+            </div>
             <div>
               <div class="row" style="justify-content:space-between"><span class="lbl">Sức khỏe ổ cứng (Chuẩn HD Sentinel)</span><b class="num">${hasSm ? `${d.health}% · ${d.health>=85?'Tốt':d.health>=65?'Hao mòn TB':'Nguy cơ lỗi'}` : 'Chưa đọc được SMART'}</b></div>
               <div class="bar ${hTone}"><i style="width:${hasSm?d.health:100}%"></i></div>
@@ -1451,7 +1495,7 @@ const SPEC = {
           </div>` : ''}
 
         ${kv([
-          ['Dung lượng & Trống', `<b>${esc(d.cap)}</b>${d.freeGb>0 ? ` · Trống <b>${d.freeGb} GB</b> (${d.freePct}%)` : ''}`],
+          ['Dung lượng chuẩn & Trống', `<b>${esc(d.cap)}</b>${hasUsage ? ` · Đã dùng <b>${usedGbNum} GB</b> · Trống <b>${freeGbNum} GB</b> (${d.freePct}%)` : ''}`],
           ['Thời gian dùng', hasSm ? `<b>${Number(d.hours).toLocaleString('vi-VN')} giờ</b> (≈ <b>${Number(d.days).toLocaleString('vi-VN')} ngày</b>) · ${Number(d.cycles).toLocaleString('vi-VN')} lần bật` : '—'],
           ['Nhiệt độ & TBW', `<b class="num" data-disktemp="${i}">${d.temp>0?d.temp+'°C':'—'}</b> · ${tbwShort}`],
           ['Chuẩn Bus & Tuổi thọ', `<b>${esc(d.iface)}</b> · ${esc(d.lifeEst||'Ổn định')}`]
@@ -1811,8 +1855,911 @@ const SPEC = {
         </div>
       </section>`;
     }).join('') + `</div>`;
-  }
+  },
+
+  media: () => `
+    <div id="mediaHubRoot">
+      <div class="grid g2" style="margin-bottom:14px">
+        <!-- 1. LOA & THIẾT BỊ PHÁT ÂM THANH -->
+        <section class="card">
+          <header>
+            <div>
+              <h2>🔊 Loa &amp; Thiết bị phát âm thanh</h2>
+              <div class="hint" id="mdSpkSub">Đang đọc danh sách thiết bị phát âm thanh Windows…</div>
+            </div>
+            <div class="row" style="gap:6px">
+              <span class="chip" id="mdSpkBalChip" style="display:none">L=R</span>
+              <span class="chip good" id="mdSpkBadge">Đang tải…</span>
+            </div>
+          </header>
+
+          <div class="md-box">
+            <div class="row" style="justify-content:space-between;margin-bottom:6px">
+              <span class="lbl" style="margin:0">Chọn Loa phát mặc định (Output)</span>
+              <button class="btn sm" id="mdReloadBtn" title="Quét lại danh sách Loa, Mic, Camera">↻ Làm mới</button>
+            </div>
+            <select id="mdSpkSel" class="md-sel"><option>Đang đọc thiết bị…</option></select>
+          </div>
+
+          <div class="md-box">
+            <div class="row" style="justify-content:space-between;margin-bottom:6px;gap:8px">
+              <span class="lbl" style="margin:0">Âm lượng tổng &amp; Kênh Trái / Phải (L · R)</span>
+              <button class="btn sm" id="mdSpkMuteBtn">🔇 Tắt tiếng Loa</button>
+            </div>
+
+            <div class="md-sl">
+              <label for="mdSpkMaster">Âm lượng tổng</label>
+              <input id="mdSpkMaster" type="range" min="0" max="100" value="80">
+              <span class="val" id="mdSpkMasterVal">80%</span>
+            </div>
+            <div class="md-sl">
+              <label for="mdSpkLeft">◀ Loa Trái (L)</label>
+              <input id="mdSpkLeft" class="good" type="range" min="0" max="100" value="80">
+              <span class="val" id="mdSpkLeftVal" style="color:var(--good)">80%</span>
+            </div>
+            <div class="md-sl">
+              <label for="mdSpkRight">Loa Phải (R) ▶</label>
+              <input id="mdSpkRight" class="good" type="range" min="0" max="100" value="80">
+              <span class="val" id="mdSpkRightVal" style="color:var(--good)">80%</span>
+            </div>
+
+            <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">
+              <button class="btn sm pri" id="mdBalCenter">⚖ Cân bằng L = R</button>
+              <button class="btn sm" id="mdBalLeftOnly">◀ Chỉ Trái</button>
+              <button class="btn sm" id="mdBalRightOnly">Chỉ Phải ▶</button>
+              <button class="btn sm" id="mdToneLeft" title="Phát chuông thử riêng kênh Loa Trái">🎵 Thử Trái</button>
+              <button class="btn sm" id="mdToneRight" title="Phát chuông thử riêng kênh Loa Phải">🎵 Thử Phải</button>
+            </div>
+          </div>
+
+          <div class="md-box" style="margin-bottom:10px">
+            <div class="row" style="justify-content:space-between;gap:10px">
+              <div>
+                <b style="font-size:13px">Âm thanh Mono (Gộp chung Trái + Phải)</b>
+                <div class="hint" style="font-size:11.5px">Hữu ích khi 1 bên tai nghe/loa bị hỏng hoặc nguồn phát lệch kênh</div>
+              </div>
+              <label class="tg"><input type="checkbox" id="mdMonoToggle"><span></span></label>
+            </div>
+          </div>
+
+          <div class="row" style="gap:7px;flex-wrap:wrap">
+            <button class="btn sm" data-md-set="mixer">🎚 Volume Mixer</button>
+            <button class="btn sm" data-md-set="mmsys_playback">🎛 Bass / Spatial / 24-bit</button>
+            <button class="btn sm" data-md-set="sound">⚙ Cài đặt Win</button>
+            <button class="btn sm" data-act="test" data-arg="spk">🧪 Test Rè loa</button>
+            <button class="btn sm" data-md-set="restart_audio" title="Khởi động lại dịch vụ Windows Audio khi mất tiếng">♻ Sửa kẹt Audio</button>
+          </div>
+        </section>
+
+        <!-- 2. MICROPHONE & THIẾT BỊ THU ÂM -->
+        <section class="card">
+          <header>
+            <div>
+              <h2>🎙 Microphone &amp; Thu âm</h2>
+              <div class="hint" id="mdMicSub">Đang đọc danh sách Microphone Windows…</div>
+            </div>
+            <div class="row" style="gap:6px">
+              <span class="chip good" id="mdMicPrivChip">Quyền Mic: Cho phép</span>
+              <span class="chip good" id="mdMicBadge">Đang tải…</span>
+            </div>
+          </header>
+
+          <div class="md-box">
+            <div class="row" style="justify-content:space-between;margin-bottom:6px">
+              <span class="lbl" style="margin:0">Chọn Microphone mặc định (Input)</span>
+              <span class="hint">Áp dụng cho cả Web &amp; Zalo/Zoom</span>
+            </div>
+            <select id="mdMicSel" class="md-sel"><option>Đang đọc thiết bị…</option></select>
+          </div>
+
+          <div class="md-box">
+            <div class="row" style="justify-content:space-between;margin-bottom:8px;gap:8px;flex-wrap:wrap">
+              <span class="lbl" style="margin:0">Tắt / Bật &amp; Độ nhạy thu Mic</span>
+              <button class="btn sm bad" id="mdMicMuteBtn">🔇 Tắt Mic (Mute)</button>
+            </div>
+
+            <div class="md-sl">
+              <label for="mdMicVol">Âm lượng Mic</label>
+              <input id="mdMicVol" type="range" min="0" max="100" value="85">
+              <span class="val" id="mdMicVolVal">85%</span>
+            </div>
+
+            <div class="row" style="gap:6px;margin-top:9px;flex-wrap:wrap">
+              <button class="btn sm" data-mic-step="-10">-10%</button>
+              <button class="btn sm" data-mic-step="+10">+10%</button>
+              <button class="btn sm" data-mic-preset="80">80% (Chuẩn ít sôi)</button>
+              <button class="btn sm pri" data-mic-preset="100">100% (Tối đa)</button>
+            </div>
+          </div>
+
+          <div class="md-box" style="margin-bottom:10px">
+            <div class="row" style="justify-content:space-between;margin-bottom:7px;gap:6px;flex-wrap:wrap">
+              <span class="lbl" style="margin:0">Đo sóng Mic trực tiếp &amp; Thu thử</span>
+              <span class="hint" id="mdMicMonTxt">Chưa bật thu thử</span>
+            </div>
+            <div class="lvl" style="margin-bottom:9px"><i id="mdMicBar"></i></div>
+            <div class="row" style="gap:7px;flex-wrap:wrap">
+              <button class="btn sm pri" id="mdMicMonBtn">📊 Bật thử sóng Mic</button>
+              <button class="btn sm" id="mdMicRecBtn">● Thu thử 4s &amp; Phát lại</button>
+              <button class="btn sm" id="mdMicPrivBtn">🔒 Khóa quyền Mic Win</button>
+            </div>
+            <audio id="mdMicAudio" controls style="width:100%;height:34px;margin-top:8px;display:none"></audio>
+          </div>
+
+          <div class="row" style="gap:7px;flex-wrap:wrap">
+            <button class="btn sm" data-md-set="mmsys_recording">🎚 Mic Boost (+10/+20/+30 dB)</button>
+            <button class="btn sm" data-md-set="privacy_mic">🛡 Quyền riêng tư Mic</button>
+            <button class="btn sm" data-act="test" data-arg="mic">🧪 Mở bài Test Mic</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- 3. CAMERA / WEBCAM STUDIO -->
+      <section class="card">
+        <header>
+          <div>
+            <h2>📷 Camera / Webcam Studio — Xem trực tiếp &amp; Tinh chỉnh hình ảnh</h2>
+            <div class="hint" id="mdCamHwSub">Đang kiểm tra phần cứng Camera…</div>
+          </div>
+          <div class="row" style="gap:6px">
+            <span class="chip good" id="mdCamPrivChip">Quyền Cam: Cho phép</span>
+            <span class="chip" id="mdCamBadge">Đang tắt (Bảo mật)</span>
+          </div>
+        </header>
+
+        <div class="grid g2" style="align-items:start">
+          <div>
+            <div class="md-cam-stage">
+              <div class="md-cam-idle" id="mdCamIdle">
+                <div style="font-size:30px;line-height:1">📷</div>
+                <div style="font-size:13px;max-width:300px">Camera đang ở chế độ chờ để bảo vệ quyền riêng tư (đèn LED webcam tắt).</div>
+                <button class="btn pri" id="mdCamStartBtn">▶ Bật xem trực tiếp Camera</button>
+              </div>
+              <video id="mdCamVid" autoplay playsinline muted></video>
+              <div class="md-cam-grid" id="mdCamGrid"></div>
+              <div class="md-cam-badge" id="mdCamLiveInfo">FHD 1080p</div>
+            </div>
+
+            <div class="row" style="gap:7px;margin-top:10px;flex-wrap:wrap">
+              <button class="btn sm pri" id="mdCamToggleBtn">▶ Bật Camera</button>
+              <button class="btn sm good" id="mdCamSnapBtn" disabled>📸 Chụp ảnh PNG</button>
+              <button class="btn sm" id="mdCamMirrorBtn">🪞 Lật gương: Bật</button>
+              <button class="btn sm" id="mdCamFlip180Btn">🔄 Xoay 180°</button>
+              <button class="btn sm" id="mdCamGridBtn"># Lưới 3×3</button>
+            </div>
+
+            <div id="mdCamSnapBox" style="display:none;margin-top:10px;padding:10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)">
+              <div class="row" style="gap:12px;align-items:center">
+                <img id="mdCamSnapImg" alt="Ảnh chụp Camera" style="width:136px;aspect-ratio:16/9;object-fit:cover;border-radius:7px;border:1px solid var(--accent)">
+                <div style="flex:1;min-width:140px">
+                  <b style="font-size:12.5px;display:block;margin-bottom:4px">Đã chụp khung hình đã tinh chỉnh!</b>
+                  <div class="hint" id="mdCamSnapMeta" style="margin-bottom:7px;font-size:11.5px">—</div>
+                  <a id="mdCamSnapDl" class="btn sm pri" download="LapTool-Camera.png" style="text-decoration:none">⬇ Tải ảnh PNG về máy</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="md-box" style="margin-top:0">
+              <span class="lbl" style="display:block;margin-bottom:6px">Thiết bị Camera &amp; Độ phân giải mục tiêu</span>
+              <div class="row" style="gap:8px;flex-wrap:wrap">
+                <select id="mdCamSel" class="md-sel" style="flex:1.4;min-width:170px"><option value="">Camera mặc định</option></select>
+                <select id="mdCamResSel" class="md-sel" style="flex:1;min-width:135px">
+                  <option value="1920x1080x30" selected>Full HD 1080p · 30fps</option>
+                  <option value="1920x1080x60">Full HD 1080p · 60fps</option>
+                  <option value="1280x720x30">HD 720p · 30fps</option>
+                  <option value="1280x720x60">HD 720p · 60fps</option>
+                  <option value="2560x1440x30">2K QHD · 30fps</option>
+                  <option value="640x480x30">SD 480p (Nhẹ)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="md-box">
+              <div class="row" style="justify-content:space-between;margin-bottom:6px">
+                <span class="lbl" style="margin:0">Tinh chỉnh Hình ảnh &amp; Thu phóng trực tiếp</span>
+                <button class="btn sm" id="mdCamResetTune">↺ Mặc định</button>
+              </div>
+
+              <div class="md-sl">
+                <label for="mdCamBr">☀ Độ sáng</label>
+                <input id="mdCamBr" type="range" min="50" max="165" value="100">
+                <span class="val" id="mdCamBrVal">100%</span>
+              </div>
+              <div class="md-sl">
+                <label for="mdCamCt">◐ Tương phản</label>
+                <input id="mdCamCt" type="range" min="60" max="165" value="100">
+                <span class="val" id="mdCamCtVal">100%</span>
+              </div>
+              <div class="md-sl">
+                <label for="mdCamSat">🎨 Độ tươi màu</label>
+                <input id="mdCamSat" type="range" min="0" max="185" value="100">
+                <span class="val" id="mdCamSatVal">100%</span>
+              </div>
+              <div class="md-sl">
+                <label for="mdCamWarm">🌡 Ấm / Lạnh</label>
+                <input id="mdCamWarm" class="warn" type="range" min="-50" max="50" value="0">
+                <span class="val" id="mdCamWarmVal">0</span>
+              </div>
+              <div class="md-sl">
+                <label for="mdCamZoom">🔍 Thu phóng</label>
+                <input id="mdCamZoom" type="range" min="100" max="250" step="5" value="100">
+                <span class="val" id="mdCamZoomVal">1.0×</span>
+              </div>
+
+              <div class="row" style="gap:6px;margin-top:9px;flex-wrap:wrap">
+                <span class="hint" style="font-size:11.5px;margin-right:2px">Preset:</span>
+                <button class="btn sm" data-cam-preset="bright">💡 Sáng phòng tối</button>
+                <button class="btn sm" data-cam-preset="warm">🌤 Tông ấm da</button>
+                <button class="btn sm" data-cam-preset="crisp">✨ Rõ nét Họp</button>
+                <button class="btn sm" data-cam-preset="mono">🎬 Đen trắng</button>
+              </div>
+            </div>
+
+            <div class="row" style="gap:7px;flex-wrap:wrap">
+              <button class="btn sm" id="mdCamPrivBtn">🔒 Khóa quyền Camera Win</button>
+              <button class="btn sm" data-md-set="camera_settings">⚙ Cài đặt Camera Win</button>
+              <button class="btn sm" data-md-set="privacy_cam">🛡 Quyền riêng tư Cam</button>
+              <button class="btn sm" data-act="shell" data-arg="devmgmt">🔌 Device Manager</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>`
 };
+
+/* ============ BỘ ĐIỀU KHIỂN TRUNG TÂM LOA · MIC · CAMERA ============ */
+let _mdCleanup = null;
+function stopMediaHubStreams(){
+  if(_mdCleanup){
+    try{ _mdCleanup(); }catch(e){}
+    _mdCleanup = null;
+  }
+}
+
+function mountMediaHub(){
+  stopMediaHubStreams();
+  const root = $('#mediaHubRoot');
+  if(!root) return;
+
+  let mState = {
+    speakers: [{ id:'demo_spk', name:'Speakers (Realtek High Definition Audio)', isDefault:true, volume:80, left:80, right:80, muted:false, formatText:'Stereo (2 kênh) · 24-bit · 48 kHz' }],
+    mics: [{ id:'demo_mic', name:'Microphone Array (Realtek Audio)', isDefault:true, volume:85, muted:false, formatText:'Stereo (2 kênh) · 24-bit · 48 kHz' }],
+    cameras: [{ name:'Integrated HD Webcam', manufacturer:'Chuẩn UVC Windows', status:'OK', ok:true, isIr:false, connection:'USB / UVC' }],
+    monoAudio: false,
+    micPrivacyAllowed: true,
+    camPrivacyAllowed: true
+  };
+
+  let curSpkId = '', curMicId = '';
+  let spkTimer = null, micTimer = null;
+  let toneCtx = null;
+  let micStream = null, micAudioCtx = null, micRaf = 0, micRecorder = null;
+  let camStream = null, camMirrored = true, camFlip180 = false, camGrid = false;
+  const camTune = { br:100, ct:100, sat:100, warm:0, zoom:100 };
+
+  const stopMicMonitor = () => {
+    if(micRaf) cancelAnimationFrame(micRaf);
+    micRaf = 0;
+    try{ if(micRecorder && micRecorder.state === 'recording') micRecorder.stop(); }catch(e){}
+    micRecorder = null;
+    if(micStream){ micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+    if(micAudioCtx){ try{ micAudioCtx.close(); }catch(e){} micAudioCtx = null; }
+    const bar = $('#mdMicBar', root), txt = $('#mdMicMonTxt', root), btn = $('#mdMicMonBtn', root);
+    if(bar) bar.style.width = '0%';
+    if(txt) txt.textContent = 'Chưa bật thu thử';
+    if(btn){ btn.textContent = '📊 Bật thử sóng Mic'; btn.classList.add('pri'); }
+  };
+
+  const stopCamPreview = () => {
+    if(camStream){ camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+    const vid = $('#mdCamVid', root), idle = $('#mdCamIdle', root), badge = $('#mdCamBadge', root);
+    const liveInfo = $('#mdCamLiveInfo', root), tBtn = $('#mdCamToggleBtn', root), sBtn = $('#mdCamSnapBtn', root);
+    if(vid){ vid.srcObject = null; vid.style.display = 'none'; }
+    if(idle) idle.style.display = 'flex';
+    if(liveInfo) liveInfo.style.display = 'none';
+    if(badge){ badge.className = 'chip'; badge.textContent = 'Đang tắt (Bảo mật)'; }
+    if(tBtn){ tBtn.textContent = '▶ Bật Camera'; tBtn.className = 'btn sm pri'; }
+    if(sBtn) sBtn.disabled = true;
+  };
+
+  _mdCleanup = () => {
+    clearTimeout(spkTimer); clearTimeout(micTimer);
+    stopMicMonitor();
+    stopCamPreview();
+    if(toneCtx){ try{ toneCtx.close(); }catch(e){} toneCtx = null; }
+  };
+
+  const getCurSpk = () => (mState.speakers || []).find(s => s.id === curSpkId) || (mState.speakers || [])[0] || null;
+  const getCurMic = () => (mState.mics || []).find(m => m.id === curMicId) || (mState.mics || [])[0] || null;
+
+  const updateSpkUiOnly = spk => {
+    const badge = $('#mdSpkBadge', root), balChip = $('#mdSpkBalChip', root), muteBtn = $('#mdSpkMuteBtn', root);
+    const sub = $('#mdSpkSub', root);
+    if(!spk){
+      if(sub) sub.textContent = 'Không tìm thấy thiết bị Loa đang kết nối.';
+      if(badge){ badge.className = 'chip bad'; badge.textContent = 'Không có Loa'; }
+      return;
+    }
+    if(sub) sub.textContent = `${spk.formatText || 'Stereo'} · ${(mState.speakers||[]).length} thiết bị phát khả dụng`;
+    $('#mdSpkMaster', root).value = spk.volume;
+    $('#mdSpkMasterVal', root).textContent = spk.volume + '%';
+    $('#mdSpkLeft', root).value = spk.left;
+    $('#mdSpkLeftVal', root).textContent = spk.left + '%';
+    $('#mdSpkRight', root).value = spk.right;
+    $('#mdSpkRightVal', root).textContent = spk.right + '%';
+
+    if(spk.muted){
+      badge.className = 'chip bad';
+      badge.textContent = '🔇 Đã tắt tiếng';
+      muteBtn.className = 'btn sm good';
+      muteBtn.textContent = '🔊 Bật tiếng Loa';
+    } else {
+      badge.className = 'chip good';
+      badge.textContent = `Âm lượng ${spk.volume}%`;
+      muteBtn.className = 'btn sm';
+      muteBtn.textContent = '🔇 Tắt tiếng Loa';
+    }
+
+    const diff = Math.abs((spk.left||0) - (spk.right||0));
+    if(diff >= 2){
+      balChip.style.display = 'inline-flex';
+      balChip.className = 'chip warn';
+      balChip.textContent = `L ${spk.left}% · R ${spk.right}%`;
+    } else {
+      balChip.style.display = 'inline-flex';
+      balChip.className = 'chip acc';
+      balChip.textContent = 'Cân bằng L = R';
+    }
+  };
+
+  const updateMicUiOnly = mic => {
+    const badge = $('#mdMicBadge', root), muteBtn = $('#mdMicMuteBtn', root), sub = $('#mdMicSub', root);
+    const privChip = $('#mdMicPrivChip', root), privBtn = $('#mdMicPrivBtn', root);
+    const allowed = mState.micPrivacyAllowed !== false;
+    if(privChip){
+      privChip.className = 'chip ' + (allowed ? 'good' : 'bad');
+      privChip.textContent = allowed ? 'Quyền Mic: Cho phép' : 'Quyền Mic: Đang chặn!';
+    }
+    if(privBtn){
+      privBtn.className = 'btn sm ' + (allowed ? '' : 'good');
+      privBtn.textContent = allowed ? '🔒 Khóa quyền Mic Win' : '🔓 Mở khóa quyền Mic Win';
+    }
+
+    if(!mic){
+      if(sub) sub.textContent = 'Không tìm thấy Microphone nào đang cắm.';
+      if(badge){ badge.className = 'chip bad'; badge.textContent = 'Không có Mic'; }
+      if(muteBtn) muteBtn.disabled = true;
+      return;
+    }
+    if(muteBtn) muteBtn.disabled = false;
+    if(sub) sub.textContent = `${mic.formatText || '1 kênh'} · ${(mState.mics||[]).length} thiết bị thu khả dụng`;
+    $('#mdMicVol', root).value = mic.volume;
+    $('#mdMicVolVal', root).textContent = mic.volume + '%';
+
+    if(mic.muted){
+      badge.className = 'chip bad';
+      badge.textContent = '🔇 ĐANG TẮT MIC';
+      muteBtn.className = 'btn sm good';
+      muteBtn.textContent = '🎙 Bật lại Mic';
+    } else {
+      badge.className = 'chip good';
+      badge.textContent = `🎙 Đang bật · ${mic.volume}%`;
+      muteBtn.className = 'btn sm bad';
+      muteBtn.textContent = '🔇 Tắt Mic (Mute)';
+    }
+  };
+
+  const updateCamHeaderOnly = () => {
+    const cams = mState.cameras || [];
+    const sub = $('#mdCamHwSub', root);
+    if(sub){
+      if(cams.length){
+        const okCnt = cams.filter(c => c.ok !== false).length;
+        sub.textContent = cams.map(c => `${c.name}${c.isIr?' (IR Hello)':''}`).join(' · ') + ` (${okCnt}/${cams.length} Driver OK)`;
+      } else {
+        sub.textContent = 'Chưa thấy Camera PnP tích hợp — cắm USB Webcam hoặc bấm Bật Camera để kiểm tra.';
+      }
+    }
+    const allowed = mState.camPrivacyAllowed !== false;
+    const privChip = $('#mdCamPrivChip', root), privBtn = $('#mdCamPrivBtn', root);
+    if(privChip){
+      privChip.className = 'chip ' + (allowed ? 'good' : 'bad');
+      privChip.textContent = allowed ? 'Quyền Cam: Cho phép' : 'Quyền Cam: Đang chặn!';
+    }
+    if(privBtn){
+      privBtn.className = 'btn sm ' + (allowed ? '' : 'good');
+      privBtn.textContent = allowed ? '🔒 Khóa quyền Camera Win' : '🔓 Mở khóa quyền Camera Win';
+    }
+  };
+
+  const paintAllFromState = () => {
+    const spks = mState.speakers || [];
+    const spkSel = $('#mdSpkSel', root);
+    const defSpk = spks.find(s => s.isDefault) || spks[0];
+    curSpkId = defSpk ? defSpk.id : '';
+    spkSel.innerHTML = spks.length
+      ? spks.map(s => `<option value="${esc(s.id)}" ${s.id===curSpkId?'selected':''}>${esc(s.name)}${s.isDefault?' ★ (Mặc định)':''}</option>`).join('')
+      : '<option value="">Không tìm thấy thiết bị Loa</option>';
+    updateSpkUiOnly(getCurSpk());
+
+    const mics = mState.mics || [];
+    const micSel = $('#mdMicSel', root);
+    const defMic = mics.find(m => m.isDefault) || mics[0];
+    curMicId = defMic ? defMic.id : '';
+    micSel.innerHTML = mics.length
+      ? mics.map(m => `<option value="${esc(m.id)}" ${m.id===curMicId?'selected':''}>${esc(m.name)}${m.isDefault?' ★ (Mặc định)':''}</option>`).join('')
+      : '<option value="">Không tìm thấy Microphone</option>';
+    updateMicUiOnly(getCurMic());
+
+    $('#mdMonoToggle', root).checked = !!mState.monoAudio;
+    updateCamHeaderOnly();
+  };
+
+  const loadBackendState = async (showToast=false) => {
+    if(!API.isReal){
+      paintAllFromState();
+      return;
+    }
+    try{
+      const r = await API.get('/api/media/state');
+      if(r && r.ok){
+        mState = r;
+        paintAllFromState();
+        if(showToast) toast('Đã cập nhật trạng thái Loa, Mic & Camera!');
+      }
+    }catch(e){}
+  };
+
+  // --- LOA HANDLERS ---
+  const pushSpkVolume = (payload, immediate=false) => {
+    const spk = getCurSpk();
+    if(!spk) return;
+    Object.assign(spk, payload.localPatch || {});
+    updateSpkUiOnly(spk);
+    if(!API.isReal) return;
+    clearTimeout(spkTimer);
+    const send = async () => {
+      const body = Object.assign({ id: spk.id }, payload.api);
+      const r = await API.post('/api/media/speaker-volume', body);
+      if(r && r.ok){
+        spk.volume = r.volume; spk.left = r.left; spk.right = r.right; spk.muted = r.muted;
+        updateSpkUiOnly(spk);
+      }
+    };
+    if(immediate) send();
+    else spkTimer = setTimeout(send, 40);
+  };
+
+  $('#mdReloadBtn', root).onclick = () => loadBackendState(true);
+
+  $('#mdSpkSel', root).onchange = async e => {
+    const id = e.target.value;
+    if(!id) return;
+    curSpkId = id;
+    if(!API.isReal) return updateSpkUiOnly(getCurSpk());
+    const r = await API.post('/api/media/set-default', { flow:'render', id });
+    if(r && r.ok){
+      mState = r;
+      paintAllFromState();
+      toast(r.message || '✔ Đã chuyển Loa mặc định!');
+    } else toast((r && r.message) || 'Không chuyển được Loa');
+  };
+
+  $('#mdSpkMuteBtn', root).onclick = () => {
+    const spk = getCurSpk();
+    if(!spk) return;
+    const next = !spk.muted;
+    pushSpkVolume({ localPatch:{ muted:next }, api:{ muted: next ? '1' : '0' } }, true);
+  };
+
+  $('#mdSpkMaster', root).oninput = e => {
+    const v = +e.target.value;
+    const spk = getCurSpk();
+    if(!spk) return;
+    const prevM = Math.max(1, spk.volume || Math.max(spk.left||0, spk.right||0) || 100);
+    const newL = (spk.left === 0 && spk.right === 0) ? v : Math.min(100, Math.round((spk.left || 0) * v / prevM));
+    const newR = (spk.left === 0 && spk.right === 0) ? v : Math.min(100, Math.round((spk.right || 0) * v / prevM));
+    pushSpkVolume({ localPatch:{ volume:v, left:newL, right:newR, muted:false }, api:{ volume:String(v), muted:'0' } }, false);
+  };
+
+  $('#mdSpkLeft', root).oninput = e => {
+    const l = +e.target.value;
+    const spk = getCurSpk();
+    if(!spk) return;
+    const r = spk.right;
+    pushSpkVolume({ localPatch:{ left:l, volume:Math.max(l, r), muted:false }, api:{ left:String(l), right:String(r), muted:'0' } }, false);
+  };
+
+  $('#mdSpkRight', root).oninput = e => {
+    const r = +e.target.value;
+    const spk = getCurSpk();
+    if(!spk) return;
+    const l = spk.left;
+    pushSpkVolume({ localPatch:{ right:r, volume:Math.max(l, r), muted:false }, api:{ left:String(l), right:String(r), muted:'0' } }, false);
+  };
+
+  $('#mdBalCenter', root).onclick = () => {
+    const spk = getCurSpk();
+    if(!spk) return;
+    const v = Math.max(spk.volume || 0, spk.left || 0, spk.right || 0) || 70;
+    pushSpkVolume({ localPatch:{ volume:v, left:v, right:v, muted:false }, api:{ volume:String(v), balanceBoth:'1', muted:'0' } }, true);
+    toast(`⚖ Đã cân bằng Loa Trái = Loa Phải = ${v}%`, 2000);
+  };
+
+  $('#mdBalLeftOnly', root).onclick = () => {
+    const spk = getCurSpk();
+    if(!spk) return;
+    const v = Math.max(spk.volume || 0, spk.left || 0, spk.right || 0) || 75;
+    pushSpkVolume({ localPatch:{ volume:v, left:v, right:0, muted:false }, api:{ left:String(v), right:'0', muted:'0' } }, true);
+    toast('◀ Đang bật riêng kênh Loa Trái (Loa Phải = 0%)', 2200);
+  };
+
+  $('#mdBalRightOnly', root).onclick = () => {
+    const spk = getCurSpk();
+    if(!spk) return;
+    const v = Math.max(spk.volume || 0, spk.left || 0, spk.right || 0) || 75;
+    pushSpkVolume({ localPatch:{ volume:v, left:0, right:v, muted:false }, api:{ left:'0', right:String(v), muted:'0' } }, true);
+    toast('▶ Đang bật riêng kênh Loa Phải (Loa Trái = 0%)', 2200);
+  };
+
+  const playChime = pan => {
+    try{
+      toneCtx = toneCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if(toneCtx.state === 'suspended') toneCtx.resume();
+      const now = toneCtx.currentTime;
+      const osc = toneCtx.createOscillator();
+      const gain = toneCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(pan < 0 ? 523.25 : 659.25, now);
+      osc.frequency.setValueAtTime(pan < 0 ? 659.25 : 783.99, now + 0.16);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.24, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+      if(toneCtx.createStereoPanner){
+        const sp = toneCtx.createStereoPanner();
+        sp.pan.setValueAtTime(pan, now);
+        osc.connect(gain); gain.connect(sp); sp.connect(toneCtx.destination);
+      } else {
+        osc.connect(gain); gain.connect(toneCtx.destination);
+      }
+      osc.start(now);
+      osc.stop(now + 0.55);
+      toast(pan < 0 ? '🎵 Đang phát chuông thử kênh Loa Trái…' : '🎵 Đang phát chuông thử kênh Loa Phải…', 1600);
+    }catch(err){ toast('Không phát được âm thử: ' + err.message); }
+  };
+
+  $('#mdToneLeft', root).onclick = () => playChime(-1);
+  $('#mdToneRight', root).onclick = () => playChime(1);
+
+  $('#mdMonoToggle', root).onchange = async e => {
+    const on = e.target.checked;
+    mState.monoAudio = on;
+    if(!API.isReal) return toast('Chế độ xem trước HTML: Mở LapTool.exe để đổi Mono Audio');
+    const r = await API.post('/api/media/mono', { on: on ? '1' : '0' });
+    toast((r && r.message) || 'Đã cập nhật Mono Audio!', 2600);
+  };
+
+  // --- MICROPHONE HANDLERS ---
+  const pushMicVolume = (payload, immediate=false) => {
+    const mic = getCurMic();
+    if(!mic) return;
+    Object.assign(mic, payload.localPatch || {});
+    updateMicUiOnly(mic);
+    if(!API.isReal) return;
+    clearTimeout(micTimer);
+    const send = async () => {
+      const r = await API.post('/api/media/mic-volume', Object.assign({ id: mic.id }, payload.api));
+      if(r && r.ok){
+        mic.volume = r.volume; mic.muted = r.muted;
+        updateMicUiOnly(mic);
+      }
+    };
+    if(immediate) send();
+    else micTimer = setTimeout(send, 40);
+  };
+
+  $('#mdMicSel', root).onchange = async e => {
+    const id = e.target.value;
+    if(!id) return;
+    curMicId = id;
+    const wasMonitoring = !!micStream;
+    if(wasMonitoring) stopMicMonitor();
+    if(!API.isReal) return updateMicUiOnly(getCurMic());
+    const r = await API.post('/api/media/set-default', { flow:'capture', id });
+    if(r && r.ok){
+      mState = r;
+      paintAllFromState();
+      toast(r.message || '✔ Đã chuyển Microphone mặc định!');
+      if(wasMonitoring) startMicMonitor();
+    } else toast((r && r.message) || 'Không chuyển được Microphone');
+  };
+
+  $('#mdMicMuteBtn', root).onclick = () => {
+    const mic = getCurMic();
+    if(!mic) return;
+    const next = !mic.muted;
+    pushMicVolume({ localPatch:{ muted:next }, api:{ muted: next ? '1' : '0' } }, true);
+    toast(next ? '🔇 Đã TẮT tiếng Microphone toàn hệ thống!' : '🎙 Đã BẬT lại Microphone!', 2200);
+  };
+
+  $('#mdMicVol', root).oninput = e => {
+    const v = +e.target.value;
+    pushMicVolume({ localPatch:{ volume:v, muted: v === 0 }, api:{ volume:String(v), muted: v === 0 ? '1' : '0' } }, false);
+  };
+
+  root.querySelectorAll('[data-mic-step]').forEach(b => b.onclick = () => {
+    const mic = getCurMic();
+    if(!mic) return;
+    const v = Math.max(0, Math.min(100, (mic.volume || 0) + parseInt(b.dataset.micStep, 10)));
+    pushMicVolume({ localPatch:{ volume:v, muted: v === 0 }, api:{ volume:String(v), muted: v === 0 ? '1' : '0' } }, true);
+  });
+
+  root.querySelectorAll('[data-mic-preset]').forEach(b => b.onclick = () => {
+    const v = parseInt(b.dataset.micPreset, 10);
+    pushMicVolume({ localPatch:{ volume:v, muted:false }, api:{ volume:String(v), muted:'0' } }, true);
+    toast(`🎙 Đã đặt âm lượng Mic: ${v}%`, 1800);
+  });
+
+  const startMicMonitor = async () => {
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+      return toast('Không hỗ trợ giao diện thu âm WebRTC trên máy này.');
+    try{
+      stopMicMonitor();
+      const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+      micStream = st;
+      micAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const an = micAudioCtx.createAnalyser();
+      an.fftSize = 256;
+      micAudioCtx.createMediaStreamSource(st).connect(an);
+      const buf = new Uint8Array(an.fftSize);
+      const bar = $('#mdMicBar', root), txt = $('#mdMicMonTxt', root), btn = $('#mdMicMonBtn', root);
+      if(btn){ btn.textContent = '⏹ Dừng thử sóng'; btn.classList.remove('pri'); }
+      const label = (st.getAudioTracks()[0] && st.getAudioTracks()[0].label) || 'Microphone mặc định';
+      const loop = () => {
+        if(!micStream) return;
+        an.getByteTimeDomainData(buf);
+        let pk = 0;
+        for(let i = 0; i < buf.length; i++) pk = Math.max(pk, Math.abs(buf[i] - 128));
+        const pct = Math.min(100, Math.round(pk / 128 * 185));
+        if(bar) bar.style.width = pct + '%';
+        if(txt) txt.textContent = `Đang đo (${pct}%): ${label}`;
+        micRaf = requestAnimationFrame(loop);
+      };
+      loop();
+    }catch(err){
+      toast('Không mở được Mic (kiểm tra Quyền Mic Windows): ' + err.message, 4000);
+    }
+  };
+
+  $('#mdMicMonBtn', root).onclick = () => {
+    if(micStream) stopMicMonitor();
+    else startMicMonitor();
+  };
+
+  $('#mdMicRecBtn', root).onclick = async () => {
+    if(!micStream) await startMicMonitor();
+    if(!micStream || !window.MediaRecorder) return;
+    const recBtn = $('#mdMicRecBtn', root), au = $('#mdMicAudio', root);
+    const chunks = [];
+    micRecorder = new MediaRecorder(micStream);
+    recBtn.disabled = true;
+    recBtn.textContent = '● Đang thu 4 giây… Hãy nói thử!';
+    micRecorder.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+    micRecorder.onstop = () => {
+      recBtn.disabled = false;
+      recBtn.textContent = '● Thu thử lại 4s';
+      if(chunks.length && au){
+        au.src = URL.createObjectURL(new Blob(chunks));
+        au.style.display = 'block';
+        au.play().catch(()=>{});
+      }
+    };
+    micRecorder.start();
+    setTimeout(() => { try{ if(micRecorder && micRecorder.state === 'recording') micRecorder.stop(); }catch(e){} }, 4000);
+  };
+
+  $('#mdMicPrivBtn', root).onclick = async () => {
+    const nextAllow = mState.micPrivacyAllowed === false;
+    if(!API.isReal) return toast('Mở LapTool.exe để bật/khóa quyền Microphone Windows');
+    const r = await API.post('/api/media/privacy', { target:'mic', allow: nextAllow ? '1' : '0' });
+    if(r && r.ok){
+      mState.micPrivacyAllowed = r.allowed;
+      updateMicUiOnly(getCurMic());
+      toast(r.message, 3200);
+    } else toast((r && r.message) || 'Không đổi được quyền Mic');
+  };
+
+  // --- CAMERA STUDIO HANDLERS ---
+  const buildCamCssFilter = () => {
+    const parts = [
+      `brightness(${camTune.br}%)`,
+      `contrast(${camTune.ct}%)`,
+      `saturate(${camTune.sat}%)`
+    ];
+    if(camTune.warm > 0){
+      parts.push(`sepia(${(camTune.warm * 0.48).toFixed(1)}%)`);
+      parts.push(`hue-rotate(${(-camTune.warm * 0.08).toFixed(1)}deg)`);
+    } else if(camTune.warm < 0){
+      parts.push(`hue-rotate(${(camTune.warm * 0.36).toFixed(1)}deg)`);
+    }
+    return parts.join(' ');
+  };
+
+  const applyCamVisuals = () => {
+    $('#mdCamBr', root).value = camTune.br;
+    $('#mdCamBrVal', root).textContent = camTune.br + '%';
+    $('#mdCamCt', root).value = camTune.ct;
+    $('#mdCamCtVal', root).textContent = camTune.ct + '%';
+    $('#mdCamSat', root).value = camTune.sat;
+    $('#mdCamSatVal', root).textContent = camTune.sat + '%';
+    $('#mdCamWarm', root).value = camTune.warm;
+    $('#mdCamWarmVal', root).textContent = (camTune.warm > 0 ? '+' : '') + camTune.warm;
+    $('#mdCamZoom', root).value = camTune.zoom;
+    $('#mdCamZoomVal', root).textContent = (camTune.zoom / 100).toFixed(1) + '×';
+
+    const vid = $('#mdCamVid', root);
+    if(vid){
+      vid.style.filter = buildCamCssFilter();
+      const z = camTune.zoom / 100;
+      const sx = (camMirrored ? -1 : 1) * (camFlip180 ? -1 : 1) * z;
+      const sy = (camFlip180 ? -1 : 1) * z;
+      vid.style.transform = `scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+    }
+    $('#mdCamMirrorBtn', root).textContent = '🪞 Lật gương: ' + (camMirrored ? 'Bật' : 'Tắt');
+    $('#mdCamFlip180Btn', root).classList.toggle('pri', camFlip180);
+    $('#mdCamGridBtn', root).classList.toggle('pri', camGrid);
+    $('#mdCamGrid', root).style.display = (camGrid && camStream) ? 'block' : 'none';
+  };
+
+  const populateBrowserCams = async selectedId => {
+    if(!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    try{
+      const devs = await navigator.mediaDevices.enumerateDevices();
+      const cams = (devs || []).filter(d => d.kind === 'videoinput');
+      const sel = $('#mdCamSel', root);
+      if(cams.length && sel){
+        const cur = selectedId || sel.value;
+        sel.innerHTML = cams.map((c, i) => `<option value="${esc(c.deviceId)}" ${c.deviceId===cur?'selected':''}>${esc(c.label || ('Camera #' + (i+1)))}</option>`).join('');
+      }
+    }catch(e){}
+  };
+
+  const startCamPreview = async () => {
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+      return toast('Máy không hỗ trợ giao diện Camera trực tiếp.');
+    const [w, h, fps] = ($('#mdCamResSel', root).value || '1920x1080x30').split('x').map(Number);
+    const devId = $('#mdCamSel', root).value;
+    stopCamPreview();
+    const badge = $('#mdCamBadge', root);
+    badge.className = 'chip acc';
+    badge.textContent = 'Đang khởi động Camera…';
+
+    try{
+      const videoCons = {
+        width: { ideal: w || 1920 },
+        height: { ideal: h || 1080 },
+        frameRate: { ideal: fps || 30 }
+      };
+      if(devId) videoCons.deviceId = { exact: devId };
+
+      const st = await navigator.mediaDevices.getUserMedia({ video: videoCons });
+      camStream = st;
+      const vid = $('#mdCamVid', root);
+      vid.srcObject = st;
+      vid.style.display = 'block';
+      $('#mdCamIdle', root).style.display = 'none';
+
+      const tr = st.getVideoTracks()[0];
+      const se = (tr && tr.getSettings) ? tr.getSettings() : {};
+      const actualTxt = `${se.width || w}×${se.height || h} @ ${Math.round(se.frameRate || fps)} FPS`;
+      badge.className = 'chip good';
+      badge.textContent = '● Live · ' + actualTxt;
+      const liveInfo = $('#mdCamLiveInfo', root);
+      liveInfo.textContent = `${(tr && tr.label) ? tr.label : 'Camera'} · ${actualTxt}`;
+      liveInfo.style.display = 'block';
+
+      const tBtn = $('#mdCamToggleBtn', root);
+      tBtn.textContent = '⏹ Tắt Camera';
+      tBtn.className = 'btn sm bad';
+      $('#mdCamSnapBtn', root).disabled = false;
+
+      await populateBrowserCams(se.deviceId || devId);
+      applyCamVisuals();
+    }catch(err){
+      stopCamPreview();
+      badge.className = 'chip bad';
+      badge.textContent = 'Lỗi mở Camera';
+      toast('Không mở được Camera (kiểm tra quyền Cam hoặc phím khóa Fn/nắp che cam): ' + err.message, 4500);
+    }
+  };
+
+  $('#mdCamStartBtn', root).onclick = startCamPreview;
+  $('#mdCamToggleBtn', root).onclick = () => {
+    if(camStream) stopCamPreview();
+    else startCamPreview();
+  };
+  $('#mdCamSel', root).onchange = () => { if(camStream) startCamPreview(); };
+  $('#mdCamResSel', root).onchange = () => { if(camStream) startCamPreview(); };
+
+  ['Br','Ct','Sat','Warm','Zoom'].forEach(k => {
+    const key = k.toLowerCase();
+    $('#mdCam' + k, root).oninput = e => {
+      camTune[key] = +e.target.value;
+      applyCamVisuals();
+    };
+  });
+
+  $('#mdCamResetTune', root).onclick = () => {
+    Object.assign(camTune, { br:100, ct:100, sat:100, warm:0, zoom:100 });
+    camMirrored = true; camFlip180 = false;
+    applyCamVisuals();
+    toast('↺ Đã đặt lại màu sắc & khung hình Camera về mặc định!', 1800);
+  };
+
+  root.querySelectorAll('[data-cam-preset]').forEach(b => b.onclick = () => {
+    const p = b.dataset.camPreset;
+    if(p === 'bright') Object.assign(camTune, { br:128, ct:112, sat:108, warm:6 });
+    else if(p === 'warm') Object.assign(camTune, { br:106, ct:105, sat:112, warm:24 });
+    else if(p === 'crisp') Object.assign(camTune, { br:108, ct:122, sat:106, warm:0 });
+    else if(p === 'mono') Object.assign(camTune, { br:106, ct:124, sat:0, warm:0 });
+    applyCamVisuals();
+  });
+
+  $('#mdCamMirrorBtn', root).onclick = () => { camMirrored = !camMirrored; applyCamVisuals(); };
+  $('#mdCamFlip180Btn', root).onclick = () => { camFlip180 = !camFlip180; applyCamVisuals(); };
+  $('#mdCamGridBtn', root).onclick = () => { camGrid = !camGrid; applyCamVisuals(); };
+
+  $('#mdCamSnapBtn', root).onclick = () => {
+    const vid = $('#mdCamVid', root);
+    if(!vid || !vid.videoWidth) return toast('Hãy bật Camera trước khi chụp!');
+    const w = vid.videoWidth, h = vid.videoHeight;
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.filter = buildCamCssFilter();
+    const z = camTune.zoom / 100;
+    const sx = (camMirrored ? -1 : 1) * (camFlip180 ? -1 : 1) * z;
+    const sy = (camFlip180 ? -1 : 1) * z;
+    ctx.translate(w / 2, h / 2);
+    ctx.scale(sx, sy);
+    ctx.drawImage(vid, -w / 2, -h / 2, w, h);
+
+    const dataUrl = cv.toDataURL('image/png');
+    $('#mdCamSnapImg', root).src = dataUrl;
+    const dl = $('#mdCamSnapDl', root);
+    dl.href = dataUrl;
+    dl.download = `LapTool-Camera-${w}x${h}-${Date.now()}.png`;
+    $('#mdCamSnapMeta', root).textContent = `Độ phân giải gốc ${w} × ${h} px · Zoom ${(z).toFixed(1)}× · Sáng ${camTune.br}%`;
+    $('#mdCamSnapBox', root).style.display = 'block';
+    toast('📸 Đã chụp ảnh Camera kèm thông số tinh chỉnh!', 2200);
+  };
+
+  $('#mdCamPrivBtn', root).onclick = async () => {
+    const nextAllow = mState.camPrivacyAllowed === false;
+    if(!API.isReal) return toast('Mở LapTool.exe để bật/khóa quyền Camera Windows');
+    const r = await API.post('/api/media/privacy', { target:'cam', allow: nextAllow ? '1' : '0' });
+    if(r && r.ok){
+      mState.camPrivacyAllowed = r.allowed;
+      updateCamHeaderOnly();
+      toast(r.message, 3200);
+    } else toast((r && r.message) || 'Không đổi được quyền Camera');
+  };
+
+  // --- SYSTEM SETTINGS BUTTONS ---
+  root.querySelectorAll('[data-md-set]').forEach(b => b.onclick = async () => {
+    const target = b.dataset.mdSet;
+    if(!API.isReal) return toast('Mở LapTool.exe để gọi cài đặt hệ thống Windows!');
+    const r = await API.post('/api/media/open-setting', { target });
+    toast((r && r.message) || 'Đã thực thi!', 3000);
+    if(target === 'restart_audio') setTimeout(() => loadBackendState(false), 900);
+  });
+
+  applyCamVisuals();
+  populateBrowserCams();
+  loadBackendState(false);
+}
 
 /* ============ 3. TAB TEST CHỨC NĂNG PHẦN CỨNG (ALL 12 WORKING!) ============ */
 const TESTS = [
@@ -1841,6 +2788,7 @@ function renderTests(){
       <div class="note"><span style="color:var(--good)">${pass} Đạt</span> · <span style="color:var(--bad)">${done-pass} Có lỗi</span> · ${TESTS.length-done} Chưa test (Kết quả sẽ tự đính kèm khi Xuất báo cáo)</div>
     </div>
     <div class="row">
+      <button class="btn" data-act="specgo" data-arg="media">🎚 Chỉnh Loa · Mic · Cam</button>
       <button class="btn pri" data-act="seq">Chạy test lần lượt từ đầu</button>
       <button class="btn" data-act="resetTests">Đặt lại</button>
     </div>
@@ -1864,7 +2812,10 @@ function renderTests(){
         <p>${t.d}</p>
         <div class="r">
           <span class="hint">Sẵn sàng kiểm tra trực tiếp</span>
-          <button class="btn sm ${st?'':'pri'}" data-act="test" data-arg="${t.id}">${st?'Test lại':'Bắt đầu'}</button>
+          <div class="row" style="gap:6px">
+            ${(t.id==='spk'||t.id==='mic'||t.id==='cam') ? `<button class="btn sm" data-act="specgo" data-arg="media">⚙ Cài đặt</button>` : ''}
+            <button class="btn sm ${st?'':'pri'}" data-act="test" data-arg="${t.id}">${st?'Test lại':'Bắt đầu'}</button>
+          </div>
         </div>
       </div>`;
     }).join('')}
@@ -2130,7 +3081,7 @@ const STAGE = {
       o.querySelectorAll('[data-yt]').forEach(b => b.onclick = () => playYt(b.dataset.yt));
       $('#ytPlayUrl', o).onclick = () => playYt($('#ytUrlIn', o).value);
       ytStop.onclick = stopYt;
-      ytExt.onclick = () => { if(curYtUrl && API.isReal) API.post('/api/open-url', {url: curYtUrl}); else if(curYtUrl) window.open(curYtUrl, '_blank'); };
+      ytExt.onclick = () => { if(curYtUrl) ACT.openExt(curYtUrl); };
       return () => { stop(); stopYt(); setBal(0); c && c.close(); };
     }
   }),
@@ -4828,7 +5779,7 @@ function renderSettings(){
     <div class="set-top">
       <div class="row" style="gap:8px">
         <span class="chip ${APP_SET.isAdmin?'good':'warn'}">${APP_SET.isAdmin?'✔ Quyền Administrator':'⚠ Chế độ thường'}</span>
-        <span class="chip acc">Portable v1.2.15</span>
+        <span class="chip acc">Portable v1.2.16</span>
         <span class="hint">${esc(APP_SET.exePath || 'LapTool.exe')}</span>
       </div>
       <div class="row" style="gap:6px">
@@ -4981,6 +5932,7 @@ function triggerViewEnter(el){
 function route(scrollTop=true){
   const id = (location.hash || '#overview').slice(1);
   const v = RENDER[id] ? id : 'overview';
+  if(v !== 'specs') stopMediaHubStreams();
   $$('[data-nav]').forEach(b => {
     if(b.dataset.nav === v) b.setAttribute('aria-current','page');
     else b.removeAttribute('aria-current');
@@ -5230,8 +6182,8 @@ const ACT = {
     const r = await API.post('/api/tools/run/export_report', {testsJson: JSON.stringify(R)});
     toast(r.message || 'Đã xuất báo cáo!', 4200);
   },
-  spec: a => { specTab = a; renderSpecs(); triggerViewEnter($('#specBody')); },
-  specgo: a => { specTab = a; location.hash === '#specs' ? (renderSpecs(), triggerViewEnter($('#specBody'))) : (location.hash = 'specs'); },
+  spec: a => { specTab = a; renderSpecs(true); triggerViewEnter($('#specBody')); },
+  specgo: a => { specTab = a; location.hash === '#specs' ? (renderSpecs(true), triggerViewEnter($('#specBody'))) : (location.hash = 'specs'); },
   toolTab: a => { toolTab = a; renderTools(); triggerViewEnter($('#view')); },
   toolQCat: a => { toolQuickCat = a; renderTools(); },
   openEvLog: () => { toolTab = 'evlog'; EV.mode = 'scan'; location.hash = 'tools'; if(location.hash==='#tools'){ renderTools(); triggerViewEnter($('#view')); } },
@@ -5351,7 +6303,7 @@ const ACT = {
         const errBox  = $('#fmErrBox', dlg);
         const retryBtn = $('#fmRetry', dlg);
 
-        $('#fmManual', dlg).onclick = () => API.post('/api/open-url', { url: 'https://geeks3d.com/furmark/downloads/' });
+        $('#fmManual', dlg).onclick = () => ACT.openExt('https://geeks3d.com/furmark/downloads/');
 
         const startDl = async () => {
           errBox.style.display = 'none';
@@ -6262,10 +7214,15 @@ const ACT = {
       }
     });
   },
-  openExt: url => {
+  openExt: async url => {
     if(!url) return;
-    if(API.isReal) API.post('/api/open-url', { url });
-    else window.open(url, '_blank');
+    toast('Đang mở trình duyệt…', 1800);
+    if(API.isReal){
+      const r = await API.post('/api/open-url', { url });
+      if(!r || !r.ok) window.open(url, '_blank');
+    } else {
+      window.open(url, '_blank');
+    }
   },
   setAutoStart: async (target, el) => {
     if(!API.isReal) return toast('Mở LapTool.exe để bật tự khởi động cùng Windows!');
@@ -6594,8 +7551,8 @@ const ACT = {
           }
         };
         $('#rescanBloat', dlg).onclick = runAllInOne;
-        $('#dlMcpr', dlg).onclick = () => API.post('/api/open-url', {url:'https://download.mcafee.com/molbin/iss-loc/SupportTools/MCPR/MCPR.exe'});
-        $('#dlAvast', dlg).onclick = () => API.post('/api/open-url', {url:'https://files.avast.com/iavs9x/avastclear.exe'});
+        $('#dlMcpr', dlg).onclick = () => ACT.openExt('https://download.mcafee.com/molbin/iss-loc/SupportTools/MCPR/MCPR.exe');
+        $('#dlAvast', dlg).onclick = () => ACT.openExt('https://files.avast.com/iavs9x/avastclear.exe');
         runAllInOne();
       }
     });

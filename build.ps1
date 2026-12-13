@@ -85,6 +85,7 @@ $cscArgs = @(
     "$src\JsonLite.cs",
     "$src\VietnameseFontConverter.cs",
     "$src\PhoneLinkService.cs",
+    "$src\MediaControlService.cs",
     "$src\LunarCalendarWidget.cs",
     "$src\LowLevelHardware.cs",
     "$src\DiskHealthEngine.cs",

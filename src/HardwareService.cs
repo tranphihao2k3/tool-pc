@@ -1439,11 +1439,12 @@ namespace LapDoctor
                     }
 
                     double totalGb = totalBytes > 0 ? Math.Round(totalBytes / 1073741824.0, 1) : 0;
-                    double freeGb = (volSum != null && volSum.SumFreeBytes > 0) ? Math.Round(volSum.SumFreeBytes / 1073741824.0, 1) : 0;
-                    double freePct = (totalGb > 0 && freeGb > 0) ? Math.Min(100.0, Math.Round(freeGb * 100.0 / totalGb, 1)) : 50.0;
-                    string capStr = totalGb >= 950
-                        ? (Math.Round(totalGb / 1024.0, 2) + " TB (" + totalGb.ToString("0.0", CultureInfo.InvariantCulture) + " GB)")
-                        : (totalGb > 0 ? (totalGb.ToString("0.0", CultureInfo.InvariantCulture) + " GB") : "—");
+                    bool hasVolFree = (volSum != null && volSum.SumTotalBytes > 0);
+                    double freeGb = hasVolFree ? Math.Round(volSum.SumFreeBytes / 1073741824.0, 1) : 0;
+                    double freePct = (totalGb > 0 && hasVolFree) ? Math.Min(100.0, Math.Round(freeGb * 100.0 / totalGb, 1)) : 0.0;
+                    double usedGb = (totalGb > 0 && hasVolFree) ? Math.Max(0.0, Math.Round(totalGb - freeGb, 1)) : 0.0;
+                    string capShort, capBadge, capStr;
+                    FormatCommercialDiskCapacity(totalBytes, totalGb, out capShort, out capBadge, out capStr);
 
                     ulong hours = rep.PowerOnHours.HasValue && rep.PowerOnHours.Value > 0 ? (ulong)rep.PowerOnHours.Value : 0UL;
                     ulong cycles = rep.PowerCycles.HasValue && rep.PowerCycles.Value > 0 ? (ulong)rep.PowerCycles.Value : 0UL;
@@ -1593,7 +1594,7 @@ namespace LapDoctor
                     }
 
                     // Pillar 5: Dynamic SLC Cache Free-Space Headroom on SSDs
-                    if (isSsd && totalGb > 0 && freeGb > 0)
+                    if (isSsd && totalGb > 0 && hasVolFree)
                     {
                         if (freePct < 4.0)
                         {
@@ -1702,7 +1703,10 @@ namespace LapDoctor
                         { "lifeEst", lifeEstText },
                         { "iface", ifaceStr },
                         { "cap", capStr },
+                        { "capShort", capShort },
+                        { "capBadge", capBadge },
                         { "totalGb", totalGb },
+                        { "usedGb", usedGb },
                         { "freeGb", freeGb },
                         { "freePct", freePct },
                         { "sectorInfo", sectorFormat },
@@ -1751,6 +1755,62 @@ namespace LapDoctor
             catch { }
 
             return result;
+        }
+
+        private static readonly int[] CommercialDiskTiersGb = new[]
+        {
+            8, 16, 32, 60, 64, 80, 120, 128, 160, 180, 240, 250, 256, 320, 400, 480, 500, 512,
+            640, 750, 800, 960, 1000, 1024, 1500, 1920, 2000, 2048, 3000, 3840, 4000, 4096,
+            6000, 8000, 10000, 12000, 14000, 16000, 18000, 20000
+        };
+
+        private static void FormatCommercialDiskCapacity(long totalBytes, double binaryGiB, out string capShort, out string capBadge, out string capDetail)
+        {
+            if (totalBytes <= 0 || binaryGiB <= 0)
+            {
+                capShort = "—";
+                capBadge = "—";
+                capDetail = "—";
+                return;
+            }
+
+            double decGb = totalBytes / 1000000000.0;
+            int bestTier = 0;
+            double bestRel = 0.035;
+            for (int i = 0; i < CommercialDiskTiersGb.Length; i++)
+            {
+                int t = CommercialDiskTiersGb[i];
+                double rel = Math.Abs(decGb - t) / t;
+                if (rel <= bestRel)
+                {
+                    bestRel = rel;
+                    bestTier = t;
+                }
+            }
+
+            int nominalGb = bestTier > 0 ? bestTier : Math.Max(1, (int)Math.Round(decGb));
+            string realStr = binaryGiB.ToString("0.0", CultureInfo.InvariantCulture) + " GB thực";
+
+            if (nominalGb >= 1000)
+            {
+                string tbText;
+                if (nominalGb % 1024 == 0)
+                    tbText = (nominalGb / 1024) + " TB";
+                else if (nominalGb % 1000 == 0)
+                    tbText = (nominalGb / 1000) + " TB";
+                else
+                    tbText = Math.Round(nominalGb / 1000.0, 2).ToString(CultureInfo.InvariantCulture) + " TB";
+
+                capShort = tbText;
+                capBadge = tbText + " (" + nominalGb + " GB)";
+                capDetail = tbText + " · " + nominalGb + " GB (" + realStr + ")";
+            }
+            else
+            {
+                capShort = nominalGb + " GB";
+                capBadge = capShort;
+                capDetail = capShort + " (" + realStr + ")";
+            }
         }
 
         private static string FormatDetectedBusAndSataGen(DiskHealthLib.PhysicalDriveInfo pd, bool isNvme)

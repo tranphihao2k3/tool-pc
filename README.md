@@ -1,6 +1,6 @@
 # LapTool (`LapLapCanTho.store`) — Bộ Công Cụ Kiểm Tra, Chẩn Đoán, Stress Test & Tối Ưu Laptop / PC (Portable)
 
-**LapTool** là bộ phần mềm kỹ thuật toàn diện dành cho Windows, đóng gói dạng **Single-File Portable (`LapTool.exe` ~4.7 MB)** kết hợp **Giao diện Web SPA hiện đại (`LapDoctor-UI.html` / `LapDoctor-Frontend.html`)**. Ứng dụng chạy trực tiếp từ USB hoặc ổ cứng mà không cần cài đặt, phục vụ trọn vẹn quy trình: **Kiểm định phần cứng chuyên sâu → Test chức năng ngoại vi → Stress Test / Burn-In 24H → Chẩn đoán lỗi Event Viewer/BSOD → Thiết lập máy mới, Cài phần mềm & Sao lưu dữ liệu 1-Click**.
+**LapTool** là bộ phần mềm kỹ thuật toàn diện dành cho Windows, đóng gói dạng **Single-File Portable (`LapTool.exe` ~5.0 MB)** kết hợp **Giao diện Web SPA hiện đại (`LapDoctor-UI.html` / `LapDoctor-Frontend.html`)**. Ứng dụng chạy trực tiếp từ USB hoặc ổ cứng mà không cần cài đặt, phục vụ trọn vẹn quy trình: **Kiểm định phần cứng chuyên sâu → Điều khiển Loa · Mic · Camera → Test chức năng ngoại vi → Stress Test / Burn-In 24H → Chẩn đoán lỗi Event Viewer/BSOD → Thiết lập máy mới, Cài phần mềm & Sao lưu dữ liệu 1-Click**.
 
 ---
 
@@ -63,17 +63,18 @@ curl -L -o "%USERPROFILE%\Desktop\LapTool.exe" "https://github.com/tranphihao2k3
 
 ---
 
-### 2. Tab `Thông số` (`#specs` — 7 Sub-tabs Kỹ thuật Chuyên sâu)
+### 2. Tab `Thông số` (`#specs` — 8 Sub-tabs Kỹ thuật Chuyên sâu)
 
 | Sub-tab | Chức năng & Thông số đọc trực tiếp từ phần cứng |
 | :--- | :--- |
 | **CPU** | Nhận diện kiến trúc nhân lai **P-Core / E-Core**, biểu đồ sparkline tải/xung/nhiệt/công suất realtime, mức tải từng luồng xử lý, bộ nhớ đệm L1/L2/L3, Socket, công nghệ ảo hóa (VT-x/AMD-V) và phiên bản vi mã (Microcode). |
 | **RAM** | Đọc bảng **SMBIOS Type 16/17** phân biệt chính xác **RAM Onboard (hàn chết BGA trên main)** và **RAM khe cắm rời (SODIMM/DIMM)**, tổng dung lượng tối đa main hỗ trợ, số khe trống để nâng cấp, chế độ kênh (`Single / Dual / Quad Channel`), chuẩn DDR, xung nhịp thực tế, hãng sản xuất chip nhớ, Part Number và Serial từng thanh. |
 | **GPU** | Đọc VRAM thực 64-bit (vượt giới hạn 4GB của WMI), phân biệt VGA rời và iGPU tích hợp, mã chip đồ họa, phiên bản & ngày phát hành Driver, xung Core/VRAM, nhiệt độ Core/HotSpot và công suất **TGP tối đa (W)** trên card NVIDIA (`nvidia-smi`). |
-| **Ổ cứng** | Đọc sâu **NVMe Health Log Page `02h`** & **ATA SMART**: % Sức khỏe, **% Hiệu năng 6 trụ cột** (kiểm tra băng thông PCIe Gen/Lanes hiện tại so với tối đa của SSD, chuẩn căn chỉnh `4K Aligned`, `TRIM`, `Write-Back Cache`, tỷ lệ trống cho SLC Cache), tổng TBW đã ghi/đọc, số giờ & số ngày chạy, số lần bật/tắt, ước tính tuổi thọ còn lại và nút **Đo tốc độ thực tế Direct I/O (`SEQ1M Q8T1` & `RND4K` MB/s + IOPS)** cho từng phân vùng. |
+| **Ổ cứng** | Đọc sâu **NVMe Health Log Page `02h`**, **ATA/M.2 SATA SMART & CSMI RAID**, hiển thị rõ **dung lượng chuẩn thương mại (`250 GB / 500 GB / 512 GB / 1 TB…`) kèm dung lượng thực dùng/đã dùng/còn trống**, % Sức khỏe, **% Hiệu năng 6 trụ cột** (kiểm tra băng thông PCIe Gen/Lanes, `4K Aligned`, `TRIM`, `Write-Back Cache`, vùng trống SLC Cache), tổng TBW đã ghi/đọc, số giờ & số ngày chạy và nút **Đo tốc độ thực tế Direct I/O (`SEQ1M Q8T1` & `RND4K`)**. |
 | **Main & HĐH** | Hãng/Model/SKU/Serial Mainboard & BIOS, phiên bản/ngày BIOS, **Phát hiện khóa Mật khẩu BIOS (Supervisor / Power-On Password qua WMI Lenovo/HP/Dell)**, chế độ Boot (`UEFI / Legacy`), `Secure Boot`, `TPM 2.0`, phiên bản & ngày cài Windows, trạng thái bản quyền & **OEM Product Key trong BIOS**, trạng thái Windows Defender và danh sách thiết bị lỗi Driver kèm nút mở nhanh Device Manager. |
-| **Pin & Nguồn** | Dung lượng thiết kế vs sạc đầy thực tế (`mWh` / `Wh`), % độ chai pin, số chu kỳ sạc (`Cycle Count`), điện áp pin, **công suất nạp/xả có dấu (`+W` đang sạc / `-W` đang xả), công suất ước tính củ sạc Adapter (W) & thời gian pin/sạc đầy còn lại**, các đường điện áp nguồn PSU (`+12V`, `+5V`, `+3.3V`, `VCore`), gợi ý công suất nguồn PSU khuyến nghị, nút cài 1-Click driver cảm biến Microsoft (`PawnIO`) và xuất báo cáo `Battery Report` HTML gốc của Windows. |
-| **Màn hình** | Giải mã trực tiếp **Raw EDID 128/256-byte** & tọa độ màu **CIE 1931** để tính **% sRGB, % DCI-P3, % Adobe RGB, % NTSC** (Coverage & Volume), điểm trắng (`K`), phân hạng độ chuẩn màu, kích thước vật lý (`inch`), mật độ điểm ảnh (`PPI`), độ sâu màu (`bit`), mã tấm nền (AUO, BOE, LG, Samsung…), tuần/năm sản xuất và nút **Bật ngay tần số quét tối đa (`Hz`)** nếu Windows đang để 60Hz. |
+| **Pin & Nguồn** | Hỗ trợ đầy đủ cả **máy 2 pin (ThinkPad PowerBridge Pin 1 + Pin 2)**, dung lượng thiết kế vs sạc đầy thực tế (`mWh` / `Wh`), % độ chai pin, số chu kỳ sạc (`Cycle Count`), điện áp pin, **công suất nạp/xả có dấu (`+W` / `-W`) & thời gian pin/sạc đầy còn lại**, đường áp nguồn PSU, nút cài 1-Click driver cảm biến (`PawnIO`) và xuất báo cáo `Battery Report` HTML gốc của Windows. |
+| **Màn hình** | Giải mã trực tiếp **Raw EDID 128/256-byte** & tọa độ màu **CIE 1931** để tính **% sRGB, % DCI-P3, % Adobe RGB, % NTSC**, kích thước vật lý (`inch`), `PPI`, mã tấm nền, **đổi nhanh Độ phân giải & Tần số quét (`Hz`) có tự hoàn tác 15s** và **tạo Custom Resolution / Hz (`EDID_OVERRIDE` chuẩn CVT-RB)**. |
+| **Loa · Mic · Cam** | **Loa:** chọn Loa phát mặc định, kéo chỉnh âm lượng tổng & tách riêng kênh **Loa Trái (L) / Loa Phải (R)**, bật/tắt Mono Audio, mở nhanh Volume Mixer / Bass & Spatial Sound / sửa kẹt `Audiosrv`. **Mic:** chọn Mic mặc định, nút **Tắt/Bật Mic cấp hệ thống**, kéo chỉnh âm lượng thu, đo sóng & thu thử 4s, khóa/mở quyền Mic, mở Mic Boost. **Camera Studio:** xem trực tiếp 16:9, đổi độ phân giải/FPS, chỉnh **Độ sáng, Tương phản, Độ tươi màu, Tông Ấm/Lạnh, Zoom 1.0×–2.5×**, Lật gương, Xoay 180°, Lưới 3×3, chụp tải ảnh PNG và khóa/mở quyền Camera Windows. |
 
 ---
 
@@ -217,7 +218,7 @@ Hỗ trợ chế độ **Chạy test lần lượt từ đầu** hoặc test l�
 
 ```text
 Toolpc/
-├── LapTool.exe                      # File thực thi Single-File Portable duy nhất (~4.7 MB)
+├── LapTool.exe                      # File thực thi Single-File Portable duy nhất (~5.0 MB)
 ├── LapDoctor-Frontend.html          # Bản đồng bộ giao diện Web SPA (xem trước trực tiếp hoặc tham chiếu)
 ├── build.ps1                        # Script tự động đồng bộ UI & biên dịch bằng csc.exe có sẵn trên Windows
 ├── run.ps1                          # Script PowerShell 1 dòng tự tải bản Release mới nhất & khởi chạy
@@ -237,6 +238,8 @@ Toolpc/
 │   ├── ToolsService.cs              # 65+ tiện ích kỹ thuật: Setup máy mới, LAN/Printer, Bloatware, 4K Wallpaper, WinBio...
 │   ├── AppInstallerService.cs       # Kho 50 phần mềm, quản lý cache USB Offline, cài/nâng cấp/gỡ hàng loạt
 │   ├── VietnameseFontConverter.cs   # Bộ chuyển mã Font TCVN3 <-> VNI <-> Unicode Offline (Clipboard, Text & .docx)
+│   ├── DiskHealthEngine.cs          # Engine đọc SMART NVMe / ATA / M.2 SATA / CSMI RAID & bảng Quirk theo dòng ổ
+│   ├── MediaControlService.cs       # Điều khiển Core Audio (Loa L/R, Mic, chọn thiết bị mặc định, Mono) & Camera Studio
 │   ├── PhoneLinkService.cs          # Máy chủ Web QR truyền File & Clipboard 2 chiều qua Wi-Fi + Scrcpy + AirPlay
 │   ├── LunarCalendarWidget.cs       # Widget Lịch Âm 5D kính mờ ngoài Desktop (Âm lịch VN, Can Chi, ghi chú, Tết)
 │   ├── JsonLite.cs                  # Thư viện Serialize / Parse JSON gọn nhẹ tự viết, không phụ thuộc DLL ngoài
