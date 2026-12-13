@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LapTool — Bộ Công Cụ Kiểm Tra, Stress Test & Tối Ưu Laptop / PC Portable | LapLapCanTho.store</title>
+  <meta name="description" content="LapTool (LapLapCanTho.store) — Phần mềm Portable 1 file duy nhất (~4.7 MB) cho Windows 10/11: kiểm định phần cứng chuyên sâu, 10 bài test ngoại vi, Stress Test & Burn-In 24H, 65+ tiện ích kỹ thuật và kho 50+ phần mềm cài 1-Click.">
+  <meta property="og:title" content="LapTool — Bộ Công Cụ Kiểm Tra & Tối Ưu Laptop / PC (Portable)">
+  <meta property="og:description" content="Chạy ngay bằng 1 lệnh PowerShell: irm nexgzone.top | iex — Kiểm định phần cứng, Stress Test 24H, chẩn đoán BSOD, thiết lập máy mới & cài 50+ phần mềm 1-Click.">
+  <meta property="og:type" content="website">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #080d13;
+      --bg-elev: #0d141d;
+      --surface: #111924;
+      --surface2: #172230;
+      --line: #223246;
+      --line-strong: #2e435e;
+      --fg: #e8eef6;
+      --muted: #8ea0b5;
+      --accent: #4da3ff;
+      --accent2: #2563eb;
+      --good: #3ecf8e;
+      --warn: #f0b445;
+      --bad: #ff6b6b;
+      --purple: #a78bfa;
+      --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.25);
+      --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.45);
+      --font-display: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+      --font-body: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', Consolas, ui-monospace, monospace;
+      color-scheme: dark;
+    }
+
+    :root[data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-elev: #e7eef6;
+      --surface: #ffffff;
+      --surface2: #eef3f9;
+      --line: #d4dfe9;
+      --line-strong: #b9cadb;
+      --fg: #0e1824;
+      --muted: #526478;
+      --accent: #0d63c9;
+      --accent2: #1d4ed8;
+      --good: #12804e;
+      --warn: #a16207;
+      --bad: #c52b2b;
+      --purple: #6d28d9;
+      --shadow-sm: 0 4px 16px rgba(14, 24, 36, 0.06);
+      --shadow-lg: 0 20px 45px rgba(14, 24, 36, 0.12);
+      color-scheme: light;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(900px 460px at 18% -80px, rgba(77, 163, 255, 0.14), transparent 70%),
+        radial-gradient(760px 420px at 85% 40px, rgba(62, 207, 142, 0.09), transparent 70%),
+        var(--bg);
+      color: var(--fg);
+      font: 15px/1.62 var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--font-display);
+      margin: 0;
+      line-height: 1.22;
+      letter-spacing: 0.01em;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    code, pre, .mono { font-family: var(--font-mono); }
+
+    .container {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+
+    /* Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 84%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 66px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 19px;
+      letter-spacing: 0.02em;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.36);
+      flex: none;
+    }
+    .brand-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: color-mix(in srgb, var(--good) 14%, var(--surface2));
+      color: var(--good);
+      border: 1px solid color-mix(in srgb, var(--good) 38%, var(--line));
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-links a {
+      padding: 7px 12px;
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 0.16s, background 0.16s;
+    }
+    .nav-links a:hover {
+      color: var(--fg);
+      background: var(--surface2);
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface2);
+      color: var(--fg);
+      font-weight: 600;
+      font-size: 14px;
+      transition: transform 0.12s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+    .btn:hover {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, var(--surface2));
+      transform: translateY(-1px);
+    }
+    .btn:active { transform: translateY(0); }
+    .btn.primary {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      border-color: #3b82f6;
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+    }
+    .btn.primary:hover {
+      background: linear-gradient(135deg, #60a5fa, #2563eb);
+      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.48);
+    }
+    .btn.good {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      border-color: #22c55e;
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(22, 163, 74, 0.3);
+    }
+    .btn.sm { padding: 7px 13px; font-size: 13px; border-radius: 8px; }
+    .btn.icon-only { padding: 8px 10px; }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 46px;
+      position: relative;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.98fr);
+      gap: 38px;
+      align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 11%, var(--surface));
+      border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line));
+      margin-bottom: 18px;
+    }
+    .dot-live {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--good);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 24%, transparent);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.18); opacity: 0.72; }
+    }
+    .hero h1 {
+      font-size: clamp(32px, 4.4vw, 48px);
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .gradient-text {
+      background: linear-gradient(120deg, var(--accent) 0%, #6ee7b7 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-lead {
+      color: var(--muted);
+      font-size: 16px;
+      margin: 0 0 24px;
+      max-width: 590px;
+    }
+
+    /* Quick Command Box */
+    .cmd-box {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 22px;
+    }
+    .cmd-tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    .cmd-tab-group {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .cmd-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .cmd-tab.active {
+      color: var(--fg);
+      background: var(--surface);
+      border-color: var(--line);
+    }
+    .cmd-hint {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .cmd-body {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 14px;
+    }
+    .cmd-code {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      color: var(--good);
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+    }
+    .cmd-code::-webkit-scrollbar { display: none; }
+    .cmd-prompt { color: var(--accent); margin-right: 6px; user-select: none; }
+
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* Mockup Window */
+    .mockup {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      position: relative;
+    }
+    .mockup::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: 16px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    .mockup-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+    }
+    .win-dots { display: flex; gap: 6px; }
+    .win-dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .win-dots span:nth-child(1) { background: #ff5f56; }
+    .win-dots span:nth-child(2) { background: #ffbd2e; }
+    .win-dots span:nth-child(3) { background: #27c93f; }
+    .mockup-title {
+      font-family: var(--font-mono);
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+    .mockup-body {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+    .mock-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 13%, var(--surface2)), var(--surface2));
+      border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+    }
+    .score-ring {
+      display: flex;
+      align-items: baseline;
+      gap: 3px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 28px;
+      color: var(--good);
+    }
+    .score-ring small { font-size: 13px; color: var(--muted); }
+    .mock-kpis {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .mock-kpi {
+      padding: 11px 12px;
+      border-radius: 11px;
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+    }
+    .mock-kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .mock-kpi-val {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 14.5px;
+      margin-bottom: 6px;
+    }
+    .meter {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface2);
+      overflow: hidden;
+    }
+    .meter > i {
+      display: block;
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--accent), var(--good));
+    }
+    .meter.warn > i { background: linear-gradient(90deg, var(--warn), #f97316); }
+    .mock-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+    .pill.good { color: var(--good); border-color: color-mix(in srgb, var(--good) 40%, var(--line)); }
+    .pill.acc { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+    .pill.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+
+    /* Stats Strip */
+    .stats-strip {
+      padding: 14px 0 42px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .stat-num {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .stat-label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Sections */
+    section.block {
+      padding: 64px 0;
+      border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+    }
+    .sec-head {
+      max-width: 720px;
+      margin-bottom: 30px;
+    }
+    .sec-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .sec-head h2 {
+      font-size: clamp(24px, 3.2vw, 34px);
+      margin-bottom: 10px;
+    }
+    .sec-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15.5px;
+    }
+
+    /* Interactive 8-Module Explorer */
+    .explorer-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    .exp-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 13.5px;
+      transition: all 0.16s ease;
+    }
+    .exp-tab:hover {
+      color: var(--fg);
+      border-color: var(--line-strong);
+      background: var(--surface2);
+    }
+    .exp-tab.active {
+      color: #fff;
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      border-color: #3b82f6;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.32);
+    }
+    .exp-panel {
+      display: none;
+      animation: fadeUp 0.24s ease;
+    }
+    .exp-panel.active { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .feat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 15px;
+    }
+    .feat-grid.two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .feat-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .feat-card:hover {
+      border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-sm);
+    }
+    .feat-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      background: color-mix(in srgb, var(--accent) 13%, var(--surface2));
+      border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+      margin-bottom: 4px;
+    }
+    .feat-card h3 {
+      font-size: 16.5px;
+      font-weight: 600;
+    }
+    .feat-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13.8px;
+    }
+    .feat-tags {
+      margin-top: auto;
+      padding-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface2);
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+
+    /* Workflow Steps */
+    .workflow-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      position: relative;
+    }
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 10px;
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--accent) 12%, var(--surface2));
+    }
+    .step-card h3 { font-size: 15.5px; margin-bottom: 6px; }
+    .step-card p { margin: 0; font-size: 13px; color: var(--muted); }
+
+    /* Highlight Split (USB Cache & Tech Specs) */
+    .split-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .big-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 26px;
+      box-shadow: var(--shadow-sm);
+    }
+    .big-card h3 { font-size: 20px; margin-bottom: 10px; }
+    .big-card p { color: var(--muted); margin: 0 0 14px; font-size: 14.5px; }
+    .check-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 9px;
+    }
+    .check-list li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      font-size: 14px;
+      color: var(--fg);
+    }
+    .check-list li::before {
+      content: "✓";
+      color: var(--good);
+      font-weight: 700;
+      flex: none;
+    }
+
+    /* Install / CTA Banner */
+    .cta-banner {
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, var(--surface)), color-mix(in srgb, var(--good) 12%, var(--surface)));
+      border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--line));
+      border-radius: 20px;
+      padding: 36px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+      gap: 28px;
+      align-items: center;
+      box-shadow: var(--shadow-lg);
+    }
+    .cta-banner h2 { font-size: clamp(24px, 3vw, 32px); margin-bottom: 10px; }
+    .cta-banner p { margin: 0 0 18px; color: var(--muted); }
+    .req-box {
+      background: color-mix(in srgb, var(--bg) 75%, var(--surface));
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px 20px;
+      font-size: 13.5px;
+    }
+    .req-box h4 { font-size: 15px; margin-bottom: 10px; color: var(--accent); }
+    .req-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0;
+      border-bottom: 1px dashed color-mix(in srgb, var(--line) 75%, transparent);
+    }
+    .req-row:last-child { border-bottom: none; }
+    .req-row span { color: var(--muted); }
+    .req-row b { font-weight: 600; text-align: right; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 44px 0 36px;
+      background: color-mix(in srgb, var(--surface) 60%, var(--bg));
+    }
+    .foot-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr;
+      gap: 28px;
+      margin-bottom: 28px;
+    }
+    .foot-title {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .foot-links {
+      display: grid;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .foot-links a:hover { color: var(--accent); }
+    .foot-bottom {
+      padding-top: 18px;
+      border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 99;
+      background: var(--surface);
+      color: var(--fg);
+      border: 1px solid var(--good);
+      box-shadow: var(--shadow-lg);
+      padding: 11px 16px;
+      border-radius: 11px;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(14px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .hero-grid, .cta-banner, .split-cards, .foot-grid {
+        grid-template-columns: 1fr;
+      }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .feat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .workflow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 620px) {
+      .hero { padding: 40px 0 28px; }
+      .feat-grid, .feat-grid.two, .workflow-grid, .stats-grid {
+        grid-template-columns: 1fr;
+      }
+      .cta-banner { padding: 24px 20px; }
+      .cmd-body { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+            <path d="M8 21h8M12 17v4"></path>
+            <path d="M7 10l2.5 2.5L13 8l4 4"></path>
+          </svg>
+        </span>
+        <span>LapTool</span>
+        <span class="brand-badge">v1.2.9</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Điều hướng chính">
+        <a href="#features">8 Phân hệ</a>
+        <a href="#workflow">Quy trình</a>
+        <a href="#offline-usb">USB Offline</a>
+        <a href="#download">Chạy nhanh</a>
+        <a href="#contact">Liên hệ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="btn sm icon-only" id="themeToggle" type="button" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng / Tối">☀️ / 🌙</button>
+        <a class="btn sm primary" href="https://github.com/tranphihao2k3/tool-pc/releases/latest/download/LapTool.exe">
+          ⬇ Tải LapTool.exe
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">
+            <span class="dot-live"></span>
+            Single-File Portable ~4.7 MB · LapLapCanTho.store
+          </div>
+          <h1>
+            Kiểm định Phần cứng, <span class="gradient-text">Stress Test 24H</span> &amp; Tối ưu Laptop / PC trong 1 File duy nhất
+          </h1>
+          <p class="hero-lead">
+            <strong>LapTool</strong> là bộ công cụ kỹ thuật toàn diện cho Windows 10/11 — chạy thẳng từ USB hoặc PowerShell không cần cài đặt. Tích hợp trọn vẹn từ soi thông số sâu SMBIOS/EDID/SMART, 10 bài test ngoại vi, chẩn đoán BSOD đến thiết lập máy mới &amp; cài 50+ phần mềm 1-Click.
+          </p>
+
+          <!-- Quick 1-Line Command -->
+          <div class="cmd-box" id="quick-cmd">
+            <div class="cmd-tabs">
+              <div class="cmd-tab-group" role="tablist">
+                <button class="cmd-tab active" type="button" data-cmd="irm nexgzone.top | iex">⚡ PowerShell (Rút gọn)</button>
+                <button class="cmd-tab" type="button" data-cmd="irm https://raw.githubusercontent.com/tranphihao2k3/tool-pc/main/run.ps1 | iex">GitHub Raw</button>
+                <button class="cmd-tab" type="button" data-cmd='curl -L -o "%USERPROFILE%\Desktop\LapTool.exe" "https://github.com/tranphihao2k3/tool-pc/releases/latest/download/LapTool.exe" &amp;&amp; "%USERPROFILE%\Desktop\LapTool.exe"'>CMD</button>
+              </div>
+              <span class="cmd-hint">Win + R → powershell</span>
+            </div>
+            <div class="cmd-body">
+              <div class="cmd-code"><span class="cmd-prompt">&gt;</span><span id="cmdText">irm nexgzone.top | iex</span></div>
+              <button class="btn sm good" id="copyCmdBtn" type="button">📋 Copy lệnh</button>
+            </div>
+          </div>
+
+          <div class="hero-cta">
+            <a class="btn primary" href="https://github.com/tranphihao2k3/tool-pc/releases/latest/download/LapTool.exe">
+              ⬇ Tải trực tiếp LapTool.exe
+            </a>
+            <a class="btn" href="LapDoctor-Frontend.html" target="_blank" rel="noopener">
+              🖥 Xem Demo giao diện Web
+            </a>
+            <a class="btn" href="https://github.com/tranphihao2k3/tool-pc/releases" target="_blank" rel="noopener">
+              GitHub Releases ↗
+            </a>
+          </div>
+        </div>
+
+        <!-- Live Telemetry Preview Mockup -->
+        <div class="mockup" aria-label="Mô phỏng giao diện LapTool">
+          <div class="mockup-bar">
+            <div class="win-dots"><span></span><span></span><span></span></div>
+            <div class="mockup-title">LapTool.exe — Hybrid WebView2 + Local API</div>
+            <span class="pill good">● Admin Ready</span>
+          </div>
+          <div class="mockup-body">
+            <div class="mock-head">
+              <div>
+                <div style="font-size:12px;color:var(--muted);font-weight:600">ĐIỂM SỨC KHỎE TỔNG THỂ</div>
+                <div style="font-weight:700;font-size:15px">Lenovo ThinkPad X1 · NVMe + 100% sRGB</div>
+              </div>
+              <div class="score-ring">96<small>/100</small></div>
+            </div>
+
+            <div class="mock-kpis">
+              <div class="mock-kpi">
+                <div class="mock-kpi-top"><span>CPU · P-Core / E-Core</span><span class="mono" style="color:var(--good)">48°C · 18W</span></div>
+                <div class="mock-kpi-val">i7-13700H · 3.9 GHz</div>
+                <div class="meter"><i style="width:42%"></i></div>
+              </div>
+              <div class="mock-kpi">
+                <div class="mock-kpi-top"><span>SSD NVMe Gen4 x4</span><span class="mono" style="color:var(--good)">98% Health</span></div>
+                <div class="mock-kpi-val">SEQ1M: 6,840 MB/s</div>
+                <div class="meter"><i style="width:94%"></i></div>
+              </div>
+              <div class="mock-kpi">
+                <div class="mock-kpi-top"><span>Màn hình Raw EDID</span><span class="mono" style="color:var(--accent)">165 Hz</span></div>
+                <div class="mock-kpi-val">100% sRGB · 96% P3</div>
+                <div class="meter"><i style="width:96%"></i></div>
+              </div>
+              <div class="mock-kpi">
+                <div class="mock-kpi-top"><span>Pin &amp; Củ sạc Adapter</span><span class="mono" style="color:var(--warn)">+65W Đang sạc</span></div>
+                <div class="mock-kpi-val">54.2 / 57.0 Wh (95%)</div>
+                <div class="meter warn"><i style="width:82%"></i></div>
+              </div>
+            </div>
+
+            <div class="mock-checks">
+              <span class="pill good">✓ BIOS Không khóa mật khẩu</span>
+              <span class="pill good">✓ 0 Lỗi Driver</span>
+              <span class="pill acc">⚡ Fan: 2,450 RPM</span>
+              <span class="pill acc">🎧 Loa L/R Core Audio</span>
+              <span class="pill warn">⏱ Burn-In 24H Ready</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats Strip -->
+    <section class="stats-strip">
+      <div class="container stats-grid">
+        <div class="stat-card">
+          <div class="stat-num">~4.7 MB</div>
+          <div class="stat-label">1 file <code>LapTool.exe</code> duy nhất — tự nạp DLL trong RAM, chạy thẳng từ USB không cài đặt.</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">8 Phân hệ</div>
+          <div class="stat-label">Tổng quan, Thông số sâu, 10 Test ngoại vi, Stress 24H, Tiện ích PC, 50 App, Bảo hành &amp; Cài đặt.</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">65+ Tiện ích</div>
+          <div class="stat-label">Setup máy mới 1-Click, Fix Share LAN/Máy in, Chuyển Font Offline, 4K Wallpaper &amp; 47+ mã lỗi BSOD.</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">50+ Phần mềm</div>
+          <div class="stat-label">Cài đặt ngầm tự động, nhận diện app OEM đúng hãng &amp; lưu Cache Offline ngay trên USB.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8-Module Interactive Feature Explorer -->
+    <section class="block" id="features">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-kicker">Khám phá toàn bộ sức mạnh</div>
+          <h2>8 Phân hệ Chuyên sâu trong Giao diện Web SPA Hiện đại</h2>
+          <p>Chọn từng phân hệ bên dưới để xem chi tiết các tính năng kỹ thuật được thiết kế riêng cho kỹ thuật viên, cửa hàng Laptop và người dùng Windows.</p>
+        </div>
+
+        <div class="explorer-tabs" role="tablist" aria-label="Danh sách 8 phân hệ LapTool">
+          <button class="exp-tab active" type="button" data-tab="overview">📊 1. Tổng quan</button>
+          <button class="exp-tab" type="button" data-tab="specs">🔬 2. Thông số sâu</button>
+          <button class="exp-tab" type="button" data-tab="tests">🧪 3. Test 10 ngoại vi</button>
+          <button class="exp-tab" type="button" data-tab="stress">🔥 4. Stress &amp; Burn-In 24H</button>
+          <button class="exp-tab" type="button" data-tab="tools">🛠 5. 65+ Tiện ích PC</button>
+          <button class="exp-tab" type="button" data-tab="apps">📦 6. Kho 50+ App</button>
+          <button class="exp-tab" type="button" data-tab="warranty">🛡 7. Bảo hành OEM</button>
+          <button class="exp-tab" type="button" data-tab="settings">⚙ 8. Cài đặt &amp; Overlay</button>
+        </div>
+
+        <!-- Tab 1: Overview -->
+        <div class="exp-panel active" id="panel-overview">
+          <div class="feat-grid">
+            <article class="feat-card">
+              <div class="feat-icon">⚡</div>
+              <h3>Progressive Skeleton Loading</h3>
+              <p>Giao diện mở tức thì; 7 phân hệ phần cứng (CPU, RAM, GPU, SSD, Main/BIOS, Pin, Màn hình) quét đa luồng song song, xong phần nào hiển thị ngay phần đó.</p>
+              <div class="feat-tags"><span class="tag">Multi-threaded</span><span class="tag">0s Freeze</span></div>
+            </article>
+            <article class="feat-card">
+              <div class="feat-icon">🚨</div>
+              <h3>Điểm Sức khỏe &amp; Cảnh báo Đỏ</h3>
+              <p>Chấm điểm tổng thể tự động và ghim cảnh báo đỏ ngay khi phát hiện máy <strong>bị khóa mật khẩu BIOS</strong>, ổ cứng Bad Sector, pin chai nặng, thiếu driver hoặc màn chạy dưới Hz tối đa.</p>
+              <div class="feat-tags"><span class="tag">BIOS Lock Alert</span><span class="tag">SMART Health</span></div>
+            </article>
+            <article class="feat-card">
+              <div class="feat-icon">📋</div>
+              <h3>Báo cáo nhanh 10 mục &amp; Xuất PDF</h3>
+              <p>Tổng hợp tức thì 10 thông số quan trọng (CPU, RAM, SSD, VGA TGP, Màn % sRGB, Pin, Serial, SKU, BIOS, Wi-Fi) để copy gửi Zalo hoặc xuất phiếu kiểm định HTML/PDF chuyên nghiệp.</p>
+              <div class="feat-tags"><span class="tag">1-Click Copy Zalo</span><span class="tag">Fan RPM Live</span></div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Tab 2: Specs -->
+        <div class="exp-panel" id="panel-specs">
+          <div class="feat-grid">
+            <article class="feat-card">
+              <div class="feat-icon">🧠</div>
+              <h3>CPU, RAM SMBIOS &amp; GPU 64-bit</h3>
+              <p>Nhận diện nhân lai P-Core / E-Core; đọc SMBIOS Type 16/17 phân biệt chính xác <strong>RAM Onboard hàn chết vs RAM khe rời</strong>; đọc VRAM 64-bit thực &amp; công suất tối đa <strong>TGP (W)</strong> card NVIDIA.</p>
+              <div class="feat-tags"><span class="tag">SMBIOS 16/17</span><span class="tag">NVIDIA TGP W</span></div>
+            </article>
+            <article class="feat-card">
+              <div class="feat-icon">💾</div>
+              <h3>Ổ cứng 6 Trụ cột &amp; SEQ1M Q8T1</h3>
+              <p>Đọc NVMe Log Page <code>02h</code> &amp; ATA SMART (TBW, giờ/ngày chạy, % tuổi thọ), kiểm tra PCIe Gen/Lanes, 4K Aligned, TRIM và đo tốc độ thực tế <strong>Direct I/O SEQ1M Q8T1 &amp; RND4K</strong>.</p>
+              <div class="feat-tags"><span class="tag">NVMe 02h</span><span class="tag">Direct I/O Bench</span></div>
+            </article>
+            <article class="feat-card">
+              <div class="feat-icon">🎨</div>
+              <h3>Raw EDID Màu sắc, BIOS &amp; Pin</h3>
+              <p>Giải mã tọa độ CIE 1931 từ chip EDID tính <strong>% sRGB, % DCI-P3, % Adobe RGB</strong> + bật max Hz 1 chạm; phát hiện khóa BIOS Lenovo/HP/Dell; đo dòng sạc/xả có dấu &amp; công suất củ sạc (W).</p>
+              <div class="feat-tags"><span class="tag">CIE 1931 EDID</span><span class="tag">OEM Product Key</span></div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Tab 3: 10 Tests -->
+        <div class="exp-panel" id="panel-tests">
+          <div class="feat-grid">
+            <article class="feat-card">
+              <div class="feat-icon">⌨️</div>
+              <h3>Bàn phím, Màn hình &amp; Cảm ứng</h3>
+              <p>Bàn phím Laptop + Numpad đo NKRO &amp; lỗi dính/đúp phím (chatter); test điểm chết màn hình sạch 100% không che pixel; lưới 48 ô sát mép bắt vùng liệt cảm ứng &amp; cử chỉ Touchpad.</p>
+              <div class="feat-tags"><span class="tag">NKRO Chatter</span><span class="tag">48-Cell Touch</span></div>
+            </article>
+            <article class="feat-card">
+              <div class="feat-icon">🔊</div>
+              <h3>Loa L/R Core Audio trên YouTube</h3>
+              <p>Phát trực tiếp nhạc test loa YouTube ngay trong app và <strong>tách kênh Loa Trái / Phải trực tiếp qua Windows Core Audio API</strong>, kèm quét tần số 20Hz–16kHz, thu phát lại Mic 4s và test Webcam HD.</p>
+              <div class="feat-tags"><span class="tag">IAudioEndpointVolume</span><span class="tag">Mic 4s Loopback</span></div>
+            </article>
+            <article class="feat-card">
+              <div class="feat-icon">👆</div>
+              <h3>Chạm thử Vân tay WinBio &amp; Sạc</h3>
+              <p>Chạm ngón tay trực tiếp lên cảm biến để xác thực phần cứng qua <code>winbio.dll</code> mà không cần cài PIN; quét sóng Wi-Fi, Bluetooth, đo Ping và theo dõi cắm/rút sạc AC + công suất nạp realtime.</p>
+              <div class="feat-tags"><span class="tag">WinBioIdentify</span><span class="tag">AC Wattage Live</span></div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Tab 4: Stress & Burn-In -->
+        <div class="exp-panel" id="panel-stress">
+          <div class="feat-grid">
+            <article class="feat-card">
+              <div class="feat-icon">🔥</div>
+              <h3>Combo Stress 1-Click &amp; FurMark 2</h3>
+              <p>Chạy tuần tự 4 chặng (5–60 phút): CPU đa luồng → RAM quét 4 thuật toán lỗi bit → GPU <strong>tự tải FurMark 2 Portable</strong> (hoặc WebGL Raymarch Shader offline) → Đọc ổ cứng <strong>0 ghi</strong> an toàn SSD.</p>
+              <div class="feat-tags"><span class="tag">Auto FurMark 2</span><span class="tag">0-Write SSD Safe</span></div>
+            </article>
+            <article class="feat-card">
+              <div class="feat-icon">⏱</div>
+              <h3>Treo Test 24H Burn-In Showcase</h3>
+              <p>Giả lập tải hỗn hợp 1h–24h, tự chống Sleep/tắt màn hình, trình chiếu <strong>Full-Screen 3D Showcase</strong> kèm HUD đếm ngược cực đẹp để kiểm định hoặc trưng bày máy tại cửa hàng.</p>
+              <div class="feat-tags"><span class="tag">3D Full-Screen</span><span class="tag">Anti-Sleep</span></div>
+            </article>
+            <article class="feat-card">
+              <div class="feat-icon">🛡</div>
+              <h3>Cắt nhiệt An toàn &amp; Còi Báo Đỏ</h3>
+              <p>Tự động cắt tải khẩn cấp nếu CPU/GPU vượt ngưỡng an toàn; bật <strong>Màn hình Red Alert + Còi báo động</strong> khi phát hiện lỗi RAM, rớt SMART SSD, sụt pin bất thường hoặc phím bị kẹt, xuất log CSV/HTML.</p>
+              <div class="feat-tags"><span class="tag">Red Alert Alarm</span><span class="tag">Stuck-Key Detect</span></div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Tab 5: 65+ PC Tools -->
+        <div class="exp-panel" id="panel-tools">
+          <div class="feat-grid">
+            <article class="feat-card">
+              <div class="feat-icon">🆕</div>
+              <h3>Thiết lập máy mới 1-Click &amp; 4K Wallpapers</h3>
+              <p>1 chạm đồng bộ giờ VN (UTC+7), kéo icon This PC, bật menu chuột phải cổ điển Win 11, hiện đuôi file, DNS <code>1.1.1.1</code>, vá Share LAN + duyệt <strong>Kho Hình Nền PC 4K (Anime · Marvel)</strong> đặt nền ngay.</p>
+              <div class="feat-tags"><span class="tag">1-Click VN Setup</span><span class="tag">4K Wallpapers</span></div>
+            </article>
+            <article class="feat-card">
+              <div class="feat-icon">🌐</div>
+              <h3>Fix Share LAN, Máy in &amp; Liên kết ĐT</h3>
+              <p>Xử lý triệt để lỗi Share máy in <code>0x11b / 0x709 / 0x7c</code> trên Win 11 22H2–24H2, quét 254 IP LAN, xem mật khẩu Wi-Fi; gửi File/Clipboard qua mã QR + <strong>chiếu Android (Scrcpy) &amp; iPhone (AirPlay)</strong>.</p>
+              <div class="feat-tags"><span class="tag">Fix 0x0000011b</span><span class="tag">QR + Scrcpy + AirPlay</span></div>
+            </article>
+            <article class="feat-card">
+              <div class="feat-icon">🩺</div>
+              <h3>BSOD 47+ Mã lỗi, Office &amp; Backup</h3>
+              <p>Quét Event Viewer &amp; tra cứu 47+ mã lỗi BSOD tiếng Việt; chuyển mã Font TCVN3/VNI/Unicode <strong>giữ nguyên định dạng file .docx</strong>; chuẩn NĐ30; Backup/Phục hồi 1-Click Zalo + Wi-Fi + Desktop + Driver; BitLocker &amp; chia ổ đĩa.</p>
+              <div class="feat-tags"><span class="tag">47+ BSOD Dict</span><span class="tag">Word .docx Font</span><span class="tag">Gỡ App Cứng Đầu</span></div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Tab 6: 50+ Apps -->
+        <div class="exp-panel" id="panel-apps">
+          <div class="feat-grid two">
+            <article class="feat-card">
+              <div class="feat-icon">📦</div>
+              <h3>50 Phần mềm Tuyển chọn — 4 Nhóm rõ ràng</h3>
+              <p>Từ <strong>Văn phòng &amp; Cơ bản</strong> (Chrome, Cốc Cốc, EVKey, Zalo, LibreOffice, WinRAR, UltraViewer…), <strong>Thư viện Runtimes</strong> (VC++, DirectX, .NET 8, PawnIO), <strong>App OEM tự nhận diện hãng máy</strong> (Armoury Crate, G-Helper, Legion Toolkit, NitroSense…) đến <strong>Tiện ích kỹ thuật</strong> (CPU-Z, GPU-Z, CrystalDisk…).</p>
+              <div class="feat-tags"><span class="tag">★ Đúng hãng máy</span><span class="tag">Gói Văn phòng 1-Click</span></div>
+            </article>
+            <article class="feat-card">
+              <div class="feat-icon">⚡</div>
+              <h3>Cache Offline trên USB &amp; Nâng cấp Winget</h3>
+              <p>Mọi bộ cài tải về được tự động lưu vào thư mục <code>apps/</code> cạnh <code>LapTool.exe</code>. Lần sau cắm USB sang máy khách khác cài ngầm Offline siêu tốc không tốn thời gian tải lại. Hỗ trợ <code>winget upgrade --all</code> và gỡ cài đặt hàng loạt 1-Click.</p>
+              <div class="feat-tags"><span class="tag">USB Offline Cache</span><span class="tag">Silent Install</span><span class="tag">Batch Uninstall</span></div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Tab 7: Warranty -->
+        <div class="exp-panel" id="panel-warranty">
+          <div class="feat-grid two">
+            <article class="feat-card">
+              <div class="feat-icon">🏷</div>
+              <h3>Trích xuất Mọi Serial Linh kiện 1 Chạm</h3>
+              <p>Tự động đọc Serial BIOS/Máy, Serial Mainboard, mã SKU, Serial từng ổ cứng SSD/HDD và từng thanh RAM. Bấm mở bất kỳ cổng tra cứu nào sẽ tự động copy Serial vào Clipboard (riêng Dell/Alienware tự điền thẳng Service Tag).</p>
+              <div class="feat-tags"><span class="tag">Auto Copy Serial</span><span class="tag">Dell Auto-Fill</span></div>
+            </article>
+            <article class="feat-card">
+              <div class="feat-icon">🏢</div>
+              <h3>8 Cổng Hãng OEM &amp; 5 Nhà Phân Phối VN</h3>
+              <p>Tích hợp sẵn Dell/Alienware, HP/Omen, ASUS/ROG/TUF, Acer/Nitro, Lenovo/ThinkPad/Legion, MSI, Gigabyte/AORUS, Apple cùng FPT Shop, TGDĐ/ĐMX, Viễn Sơn, Digiworld (DGW) và CellphoneS.</p>
+              <div class="feat-tags"><span class="tag">8 OEM Portals</span><span class="tag">5 NPP Việt Nam</span></div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Tab 8: Settings & Overlay -->
+        <div class="exp-panel" id="panel-settings">
+          <div class="feat-grid">
+            <article class="feat-card">
+              <div class="feat-icon">📈</div>
+              <h3>Thanh Overlay HUD trên Taskbar</h3>
+              <p>Hiển thị gọn thông số CPU (%, GHz, °C), GPU (%, MHz, °C) và FPS nổi trực tiếp trên thanh Taskbar khi người dùng chủ động bật; nhấn giữ 0.45s để kéo vị trí tự do.</p>
+              <div class="feat-tags"><span class="tag">Taskbar HUD</span><span class="tag">FPS Monitor</span></div>
+            </article>
+            <article class="feat-card">
+              <div class="feat-icon">🗓</div>
+              <h3>Widget Lịch Âm 5D Kính mờ</h3>
+              <p>Lịch Glassmorphism ngoài Desktop hiển thị Âm/Dương lịch Việt Nam, Can Chi ngày/tháng/năm, giờ Hoàng Đạo, ghi chú theo ngày &amp; đếm ngược Tết. Có thể chạy độc lập cực nhẹ với <code>LapTool.exe --lunar</code>.</p>
+              <div class="feat-tags"><span class="tag">Glassmorphism</span><span class="tag">--lunar Mode</span></div>
+            </article>
+            <article class="feat-card">
+              <div class="feat-icon">🎛</div>
+              <h3>Cá nhân hóa &amp; Tiết kiệm Pin</h3>
+              <p>Chọn chế độ Sáng / Tối / Tự động, chỉnh chu kỳ quét cảm biến (1s / 2s / 4s) giúp tiết kiệm pin Laptop, chọn tab mặc định khi mở app và mở nhanh thư mục <code>apps</code>, <code>reports</code>, <code>wallpapers</code>.</p>
+              <div class="feat-tags"><span class="tag">System Tray</span><span class="tag">1s / 2s / 4s Poll</span></div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5-Step Workflow -->
+    <section class="block" id="workflow">
+      <div class="container">
+        <div class="sec-head">
+          <div class="sec-kicker">Quy trình chuẩn kỹ thuật viên</div>
+          <h2>Từ lúc mở hộp đến khi bàn giao máy — Gọn trong 5 bước</h2>
+          <p>Không cần mang theo cả chục phần mềm rời rạc hay nhớ nhiều lệnh phức tạp.</p>
+        </div>
+
+        <div class="workflow-grid">
+          <div class="step-card">
+            <span class="step-num">BƯỚC 01</span>
+            <h3>Khởi chạy tức thì</h3>
+            <p>Gõ <code>irm nexgzone.top | iex</code> hoặc chạy thẳng <code>LapTool.exe</code> từ USB kỹ thuật.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">BƯỚC 02</span>
+            <h3>Soi phần cứng sâu</h3>
+            <p>Kiểm tra khóa BIOS, RAM Onboard/Rời, % sRGB màn hình, độ chai pin &amp; lịch sử lỗi BSOD.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">BƯỚC 03</span>
+            <h3>Test 10 ngoại vi</h3>
+            <p>Chạy tuần tự Phím, Điểm chết LCD, Loa L/R YouTube, Mic, Cam, Touch, Vân tay &amp; Sạc.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">BƯỚC 04</span>
+            <h3>Stress &amp; Burn-In</h3>
+            <p>Ép tải Combo CPU/RAM/GPU/SSD hoặc treo test 24H Full-Screen kiểm định độ ổn định nhiệt.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">BƯỚC 05</span>
+            <h3>Setup &amp; Bàn giao</h3>
+            <p>Bấm Thiết lập máy mới 1-Click, cài gói 50+ phần mềm từ USB Cache và xuất Phiếu báo cáo PDF.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture & USB Offline Highlights -->
+    <section class="block" id="offline-usb">
+      <div class="container split-cards">
+        <div class="big-card">
+          <div class="sec-kicker">Kiến trúc Hybrid siêu gọn</div>
+          <h3>1 File .EXE — Không rác hệ thống, Tự biên dịch không cần Visual Studio</h3>
+          <p>LapTool kết hợp sức mạnh Native C# (WinForms + WebView2 + Local HTTP REST API) với giao diện Web SPA thuần không bundler.</p>
+          <ul class="check-list">
+            <li>Toàn bộ thư viện phần cứng (<code>LibreHardwareMonitorLib</code>, <code>DiskInfoToolkit</code>, <code>RAMSPDToolkit</code>, <code>WebView2Loader</code>) được nhúng gọn trong 1 file <code>LapTool.exe</code> duy nhất.</li>
+            <li>Tự động fallback sang trình duyệt mặc định nếu chạy trên bản Windows rút gọn thiếu WebView2 Runtime.</li>
+            <li>Mã nguồn mở minh bạch — biên dịch trực tiếp bằng <code>csc.exe</code> có sẵn trên Windows qua <code>build.ps1</code>.</li>
+          </ul>
+        </div>
+
+        <div class="big-card">
+          <div class="sec-kicker">Sinh ra cho USB Kỹ thuật</div>
+          <h3>Làm việc cực nhanh kể cả khi Máy khách không có Internet</h3>
+          <p>Cấu trúc thư mục Portable xung quanh <code>LapTool.exe</code> giúp kỹ thuật viên mang trọn bộ đồ nghề trên 1 chiếc USB.</p>
+          <ul class="check-list">
+            <li><code>apps/</code> — Lưu sẵn bộ cài 50+ phần mềm để cài đặt ngầm Offline siêu tốc.</li>
+            <li><code>tools/furmark/</code>, <code>drivers/</code>, <code>office/</code>, <code>scrcpy/</code> — Tự động nhận diện công cụ di động đi kèm.</li>
+            <li><code>reports/</code> &amp; <code>logs/</code> — Lưu phiếu kiểm định HTML/PDF và biểu đồ nhiệt độ Stress CSV theo từng máy.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Download & System Requirements CTA -->
+    <section class="block" id="download">
+      <div class="container">
+        <div class="cta-banner">
+          <div>
+            <div class="sec-kicker">Sẵn sàng trải nghiệm ngay</div>
+            <h2>Tải LapTool v1.2.9 hoặc chạy 1 lệnh PowerShell</h2>
+            <p>Miễn phí, cập nhật liên tục từ GitHub Releases chính thức. Luôn tải bản mới nhất chỉ với một dòng lệnh duy nhất.</p>
+            <div class="hero-cta">
+              <a class="btn primary" href="https://github.com/tranphihao2k3/tool-pc/releases/latest/download/LapTool.exe">
+                ⬇ Tải LapTool.exe (Latest)
+              </a>
+              <button class="btn good" type="button" id="copyShortBtn">
+                ⚡ Copy: irm nexgzone.top | iex
+              </button>
+              <a class="btn" href="https://github.com/tranphihao2k3/tool-pc" target="_blank" rel="noopener">
+                Mã nguồn GitHub ↗
+              </a>
+            </div>
+          </div>
+
+          <div class="req-box">
+            <h4>Yêu cầu hệ thống &amp; Phiên bản</h4>
+            <div class="req-row"><span>Hệ điều hành</span><b>Windows 10 / 11 (64-bit)</b></div>
+            <div class="req-row"><span>Phiên bản mới nhất</span><b class="mono" style="color:var(--good)">v1.2.9 (~4.7 MB)</b></div>
+            <div class="req-row"><span>Nền tảng</span><b>.NET 4.7.2+ &amp; WebView2 (Có sẵn)</b></div>
+            <div class="req-row"><span>Quyền khuyến nghị</span><b>Administrator (Đọc đủ SMART/BIOS)</b></div>
+            <div class="req-row"><span>Tham số phụ</span><b class="mono">--lunar (Mở riêng Lịch Âm 5D)</b></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer id="contact">
+    <div class="container">
+      <div class="foot-grid">
+        <div>
+          <div class="brand" style="margin-bottom:10px">
+            <span class="brand-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                <path d="M8 21h8M12 17v4"></path>
+                <path d="M7 10l2.5 2.5L13 8l4 4"></path>
+              </svg>
+            </span>
+            <span>LapTool · LapLapCanTho.store</span>
+          </div>
+          <p style="margin:0;color:var(--muted);font-size:14px;max-width:360px">
+            Bộ công cụ kiểm định phần cứng, Stress Test 24H, sửa lỗi Windows và cài đặt phần mềm 1-Click được phát triển bởi <strong>Trần Phi Hào</strong> — Hệ thống mua bán &amp; kiểm định Laptop uy tín Cần Thơ.
+          </p>
+        </div>
+
+        <div>
+          <div class="foot-title">Liên kết nhanh</div>
+          <div class="foot-links">
+            <a href="https://github.com/tranphihao2k3/tool-pc/releases/latest/download/LapTool.exe">Tải LapTool.exe mới nhất</a>
+            <a href="https://github.com/tranphihao2k3/tool-pc/releases" target="_blank" rel="noopener">Danh sách GitHub Releases</a>
+            <a href="https://github.com/tranphihao2k3/tool-pc" target="_blank" rel="noopener">Kho mã nguồn GitHub</a>
+            <a href="LapDoctor-Frontend.html" target="_blank" rel="noopener">Mở Demo giao diện Web SPA</a>
+          </div>
+        </div>
+
+        <div>
+          <div class="foot-title">Tác giả &amp; Hỗ trợ</div>
+          <div class="foot-links">
+            <a href="https://laplapcantho.store" target="_blank" rel="noopener">🌐 Website: laplapcantho.store</a>
+            <a href="https://zalo.me/0978648720" target="_blank" rel="noopener">💬 Zalo / Hotline: 0978.648.720</a>
+            <a href="https://www.facebook.com/tranphihao2k3" target="_blank" rel="noopener">📘 Facebook: tranphihao2k3</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="foot-bottom">
+        <span>© 2026 LapTool · LapLapCanTho.store — Phát triển bởi Trần Phi Hào.</span>
+        <span class="mono">irm nexgzone.top | iex</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span style="color:var(--good)">✓</span>
+    <span id="toastMsg">Đã sao chép vào Clipboard!</span>
+  </div>
+
+  <script>
+    (function () {
+      // Theme toggle (Dark default, persisted in localStorage)
+      const root = document.documentElement;
+      const savedTheme = localStorage.getItem('laptool-landing-theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        root.setAttribute('data-theme', savedTheme);
+      }
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        root.setAttribute('data-theme', next);
+        localStorage.setItem('laptool-landing-theme', next);
+      });
+
+      // Toast helper
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      let toastTimer;
+      function showToast(msg) {
+        toastMsg.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+      }
+
+      async function copyText(text, label) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(label || 'Đã sao chép lệnh vào Clipboard!');
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(label || 'Đã sao chép lệnh vào Clipboard!');
+        }
+      }
+
+      // Command switcher
+      const cmdTabs = document.querySelectorAll('.cmd-tab');
+      const cmdText = document.getElementById('cmdText');
+      cmdTabs.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          cmdTabs.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          cmdText.textContent = btn.dataset.cmd;
+        });
+      });
+
+      document.getElementById('copyCmdBtn').addEventListener('click', () => {
+        copyText(cmdText.textContent, 'Đã copy lệnh! Dán vào PowerShell/CMD và nhấn Enter.');
+      });
+
+      document.getElementById('copyShortBtn').addEventListener('click', () => {
+        copyText('irm nexgzone.top | iex', 'Đã copy: irm nexgzone.top | iex');
+      });
+
+      // 8-Module Explorer tabs
+      const expTabs = document.querySelectorAll('.exp-tab');
+      const expPanels = document.querySelectorAll('.exp-panel');
+      expTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          expTabs.forEach((t) => t.classList.remove('active'));
+          expPanels.forEach((p) => p.classList.remove('active'));
+          tab.classList.add('active');
+          const target = document.getElementById('panel-' + tab.dataset.tab);
+          if (target) target.classList.add('active');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
