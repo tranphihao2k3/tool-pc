@@ -29,6 +29,7 @@ namespace LapDoctor
         public string[] DetectKeywords;
         public string[] AppxPrefixes;
         public bool IsZipPortable;
+        public bool IsPortableExe;
         public string ZipExeName;
     }
 
@@ -186,7 +187,7 @@ namespace LapDoctor
                 new AppCatalogItem {
                     Id = "winrar", Name = "WinRAR 64-bit", Category = "office", DefaultOfficePack = true,
                     Description = "Công cụ nén & giải nén .RAR quen thuộc cho văn phòng.",
-                    FileName = "winrar-x64.exe", SilentArgs = "/S",
+                    FileName = "winrar-x64.exe", SilentArgs = "-s1",
                     WingetId = "RARLab.WinRAR", DetectKeywords = new[] { "WinRAR" }
                 },
                 new AppCatalogItem {
@@ -204,7 +205,7 @@ namespace LapDoctor
                 new AppCatalogItem {
                     Id = "foxit", Name = "Foxit PDF Reader", Category = "office", DefaultOfficePack = true,
                     Description = "Đọc, ghi chú và ký file PDF nhẹ và nhanh hơn Adobe Reader.",
-                    FileName = "FoxitPDFReader.exe", SilentArgs = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART", WingetId = "Foxit.FoxitReader",
+                    FileName = "FoxitPDFReader.exe", SilentArgs = "/quiet", WingetId = "Foxit.FoxitReader",
                     DetectKeywords = new[] { "Foxit PDF", "Foxit Reader" }
                 },
                 new AppCatalogItem {
@@ -228,12 +229,6 @@ namespace LapDoctor
                     WingetId = "AnyDesk.AnyDesk", DetectKeywords = new[] { "AnyDesk" }
                 },
                 new AppCatalogItem {
-                    Id = "libreoffice", Name = "LibreOffice (Bộ Office miễn phí)", Category = "office", DefaultOfficePack = false,
-                    Description = "Bộ soạn thảo văn bản, bảng tính, trình chiếu tương thích Word/Excel/PowerPoint.",
-                    FileName = "LibreOffice.msi", SilentArgs = "/qn /norestart", WingetId = "TheDocumentFoundation.LibreOffice",
-                    DetectKeywords = new[] { "LibreOffice", "Microsoft Office", "Microsoft 365" }
-                },
-                new AppCatalogItem {
                     Id = "firefox", Name = "Mozilla Firefox", Category = "office", DefaultOfficePack = false,
                     Description = "Trình duyệt web nhanh, bảo mật cao và tiết kiệm RAM.",
                     FileName = "FirefoxSetup.exe", SilentArgs = "/S", WingetId = "Mozilla.Firefox",
@@ -254,13 +249,13 @@ namespace LapDoctor
                 new AppCatalogItem {
                     Id = "teams", Name = "Microsoft Teams", Category = "office", DefaultOfficePack = false,
                     Description = "Làm việc nhóm, họp online và tích hợp Microsoft 365.",
-                    FileName = "MSTeams.exe", WingetId = "Microsoft.Teams",
-                    DetectKeywords = new[] { "Microsoft Teams" }
+                    FileName = "MSTeams.msix", WingetId = "Microsoft.Teams",
+                    DetectKeywords = new[] { "Microsoft Teams" }, AppxPrefixes = new[] { "MSTeams" }
                 },
                 new AppCatalogItem {
                     Id = "sumatrapdf", Name = "SumatraPDF (Siêu nhẹ)", Category = "office", DefaultOfficePack = false,
                     Description = "Đọc PDF, EPUB, MOBI khởi động tức thì dưới 1 giây.",
-                    FileName = "SumatraPDF.exe", SilentArgs = "-s -install", WingetId = "SumatraPDF.SumatraPDF",
+                    FileName = "SumatraPDF.exe", SilentArgs = "-s", WingetId = "SumatraPDF.SumatraPDF",
                     DetectKeywords = new[] { "SumatraPDF" }
                 },
                 new AppCatalogItem {
@@ -278,7 +273,7 @@ namespace LapDoctor
                 new AppCatalogItem {
                     Id = "spotify", Name = "Spotify", Category = "office", DefaultOfficePack = false,
                     Description = "Nghe nhạc, podcast trực tuyến chất lượng cao.",
-                    FileName = "SpotifySetup.exe", WingetId = "Spotify.Spotify",
+                    FileName = "SpotifySetup.exe", SilentArgs = "/silent /skip-app-launch", WingetId = "Spotify.Spotify",
                     DetectKeywords = new[] { "Spotify" }
                 },
                 new AppCatalogItem {
@@ -382,7 +377,7 @@ namespace LapDoctor
                 new AppCatalogItem {
                     Id = "legiontoolkit", Name = "Lenovo Legion Toolkit", Category = "oem", BrandMatch = "LENOVO",
                     Description = "Công cụ mã nguồn mở siêu nhẹ thay Lenovo Vantage cho dòng Lenovo Legion / LOQ.",
-                    FileName = "LenovoLegionToolkitSetup.exe", WingetId = "BartoszCichecki.LenovoLegionToolkit",
+                    FileName = "LenovoLegionToolkitSetup.exe", SilentArgs = "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART", WingetId = "BartoszCichecki.LenovoLegionToolkit",
                     DetectKeywords = new[] { "Lenovo Legion Toolkit" }
                 },
                 new AppCatalogItem {
@@ -400,14 +395,15 @@ namespace LapDoctor
                 new AppCatalogItem {
                     Id = "dellupdate", Name = "Dell Command | Update", Category = "oem", BrandMatch = "DELL",
                     Description = "Tự động tải và cài đặt đầy đủ Driver & BIOS chính hãng cho Laptop Dell.",
-                    FileName = "DellCommandUpdate.exe", WingetId = "Dell.CommandUpdate",
+                    FileName = "DellCommandUpdate.exe", SilentArgs = "/passthrough /S /V/quiet /V/norestart", WingetId = "Dell.CommandUpdate",
                     DetectKeywords = new[] { "Dell Command | Update", "Dell SupportAssist" }
                 },
                 new AppCatalogItem {
                     Id = "nvidiaapp", Name = "NVIDIA App (Driver & Game Ready)", Category = "oem", BrandMatch = "NVIDIA",
                     Description = "Cập nhật Driver NVIDIA GeForce chính chủ, tối ưu game và quay màn hình cho máy có card rời NVIDIA.",
-                    FileName = "NVIDIA_App.exe", WingetId = "Nvidia.NvidiaApp",
-                    DetectKeywords = new[] { "NVIDIA App", "NVIDIA GeForce Experience" }
+                    WingetId = "XP8CLZL93F5Z4P", WingetSource = "msstore",
+                    DetectKeywords = new[] { "NVIDIA App", "NVIDIA GeForce Experience" },
+                    AppxPrefixes = new[] { "NVIDIACorp.NVIDIAApp" }
                 },
 
                 // ============ 4. TIỆN ÍCH KỸ THUẬT & BẢO TRÌ ============
@@ -459,7 +455,7 @@ namespace LapDoctor
                 new AppCatalogItem {
                     Id = "rufus", Name = "Rufus (Tạo USB Boot)", Category = "util",
                     Description = "Công cụ tạo USB cài Windows 10/11 chuẩn UEFI/Legacy phổ biến nhất.",
-                    FileName = "rufus.exe", WingetId = "Rufus.Rufus", DetectKeywords = new[] { "Rufus" }
+                    FileName = "rufus.exe", IsPortableExe = true, WingetId = "Rufus.Rufus", DetectKeywords = new[] { "Rufus" }
                 },
                 new AppCatalogItem {
                     Id = "afterburner", Name = "MSI Afterburner", Category = "util",
@@ -676,6 +672,16 @@ namespace LapDoctor
                 if (app.Id == "evkey" && (Directory.Exists(@"C:\Program Files\EVKey") || File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "EVKey.lnk"))))
                     return true;
             }
+            if (app.IsPortableExe)
+            {
+                string d1 = Path.Combine(@"C:\Program Files\LapDoctorApps", app.Id);
+                string d2 = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LapDoctorApps", app.Id);
+                if ((Directory.Exists(d1) && Directory.GetFiles(d1, "*.exe").Length > 0) ||
+                    (Directory.Exists(d2) && Directory.GetFiles(d2, "*.exe").Length > 0))
+                    return true;
+            }
+            if (app.Id == "directx" && File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "d3dx9_43.dll")))
+                return true;
             return false;
         }
 
@@ -686,16 +692,17 @@ namespace LapDoctor
             {
                 string p1 = Path.Combine(saveDir, app.FileName);
                 if (File.Exists(p1) && new FileInfo(p1).Length > 100 * 1024) return p1;
+            }
 
-                string sub = Path.Combine(saveDir, app.Id);
-                if (Directory.Exists(sub))
+            string sub = Path.Combine(saveDir, app.Id);
+            if (Directory.Exists(sub))
+            {
+                foreach (var f in Directory.GetFiles(sub))
                 {
-                    foreach (var f in Directory.GetFiles(sub))
-                    {
-                        string ext = Path.GetExtension(f).ToLowerInvariant();
-                        if ((ext == ".exe" || ext == ".msi" || ext == ".zip") && new FileInfo(f).Length > 100 * 1024)
-                            return f;
-                    }
+                    string ext = Path.GetExtension(f).ToLowerInvariant();
+                    if ((ext == ".exe" || ext == ".msi" || ext == ".zip" || ext == ".msix" || ext == ".msixbundle" || ext == ".appx" || ext == ".appxbundle")
+                        && new FileInfo(f).Length > 100 * 1024)
+                        return f;
                 }
             }
             return "";
@@ -842,25 +849,30 @@ namespace LapDoctor
         {
             try
             {
-                // 1. Portable ZIP apps (EVKey / UniKey)
-                if (app.IsZipPortable)
+                // 1. Portable ZIP / Portable EXE apps (EVKey / UniKey / G-Helper / Rufus)
+                if (app.IsZipPortable || app.IsPortableExe)
                 {
-                    if (!string.IsNullOrEmpty(app.ZipExeName))
+                    string exeToKill = !string.IsNullOrEmpty(app.ZipExeName) ? app.ZipExeName : app.FileName;
+                    if (!string.IsNullOrEmpty(exeToKill))
                     {
-                        string procName = Path.GetFileNameWithoutExtension(app.ZipExeName);
+                        string procName = Path.GetFileNameWithoutExtension(exeToKill);
                         foreach (var p in Process.GetProcessesByName(procName))
                         {
                             try { p.Kill(); } catch { }
                         }
                     }
-                    string pDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LapDoctorApps", app.Id);
-                    if (Directory.Exists(pDir))
-                    {
-                        try { Directory.Delete(pDir, true); } catch { }
-                    }
-                    string lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), app.Name + ".lnk");
-                    if (File.Exists(lnk)) { try { File.Delete(lnk); } catch { } }
-                    return !Directory.Exists(pDir);
+                    string pDir1 = Path.Combine(@"C:\Program Files\LapDoctorApps", app.Id);
+                    string pDir2 = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LapDoctorApps", app.Id);
+                    if (Directory.Exists(pDir1)) { try { Directory.Delete(pDir1, true); } catch { } }
+                    if (Directory.Exists(pDir2)) { try { Directory.Delete(pDir2, true); } catch { } }
+
+                    string safeName = string.Concat(app.Name.Split(Path.GetInvalidFileNameChars())).Trim();
+                    if (safeName.Contains("(")) safeName = safeName.Substring(0, safeName.IndexOf('(')).Trim();
+                    string lnk1 = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), safeName + ".lnk");
+                    string lnk2 = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), app.Name + ".lnk");
+                    if (File.Exists(lnk1)) { try { File.Delete(lnk1); } catch { } }
+                    if (File.Exists(lnk2)) { try { File.Delete(lnk2); } catch { } }
+                    return !Directory.Exists(pDir1) && !Directory.Exists(pDir2);
                 }
 
                 // 2. Try Winget silent uninstall first (cleanest)
@@ -1237,32 +1249,45 @@ namespace LapDoctor
                 _activeWebReq = req;
 
                 using (var resp = (HttpWebResponse)req.GetResponse())
-                using (var netStream = resp.GetResponseStream())
-                using (var fs = File.Create(tempPath))
                 {
-                    long total = resp.ContentLength;
-                    byte[] buf = new byte[65536];
-                    long readTotal = 0;
-                    var sw = Stopwatch.StartNew();
-
-                    int r;
-                    while ((r = netStream.Read(buf, 0, buf.Length)) > 0)
+                    string ct = (resp.ContentType ?? "").ToLowerInvariant();
+                    if (ct.Contains("text/html"))
                     {
-                        if (_cancelFlag)
-                        {
-                            try { req.Abort(); } catch { }
-                            return false;
-                        }
-                        fs.Write(buf, 0, r);
-                        readTotal += r;
+                        err = "Máy chủ trả về trang HTML thay vì tệp cài đặt";
+                        return false;
+                    }
+                    using (var netStream = resp.GetResponseStream())
+                    using (var fs = File.Create(tempPath))
+                    {
+                        long total = resp.ContentLength;
+                        byte[] buf = new byte[65536];
+                        long readTotal = 0;
+                        var sw = Stopwatch.StartNew();
 
-                        double sec = Math.Max(0.1, sw.Elapsed.TotalSeconds);
-                        lock (_lock)
+                        int r;
+                        while ((r = netStream.Read(buf, 0, buf.Length)) > 0)
                         {
-                            _prog.DownloadedMb = readTotal / 1048576.0;
-                            _prog.TotalMb = total > 0 ? (total / 1048576.0) : 0;
-                            _prog.SpeedMBs = (readTotal / 1048576.0) / sec;
-                            _prog.CurrentPct = total > 0 ? Math.Min(99, (int)(readTotal * 100L / total)) : 50;
+                            if (_cancelFlag)
+                            {
+                                try { req.Abort(); } catch { }
+                                return false;
+                            }
+                            fs.Write(buf, 0, r);
+                            readTotal += r;
+
+                            double sec = Math.Max(0.1, sw.Elapsed.TotalSeconds);
+                            lock (_lock)
+                            {
+                                _prog.DownloadedMb = readTotal / 1048576.0;
+                                _prog.TotalMb = total > 0 ? (total / 1048576.0) : 0;
+                                _prog.SpeedMBs = (readTotal / 1048576.0) / sec;
+                                _prog.CurrentPct = total > 0 ? Math.Min(99, (int)(readTotal * 100L / total)) : 50;
+                            }
+                        }
+                        if (readTotal < 20 * 1024)
+                        {
+                            err = "Tệp tải về quá nhỏ (" + readTotal + " byte), có thể link đã đổi";
+                            return false;
                         }
                     }
                 }
@@ -1284,20 +1309,193 @@ namespace LapDoctor
             }
         }
 
+        private class YamlManifestInfo
+        {
+            public string InstallerType = "";
+            public string NestedInstallerType = "";
+            public string RelativeFilePath = "";
+            public string SilentSwitch = "";
+        }
+
+        private static YamlManifestInfo ParseYamlManifest(string filePath)
+        {
+            var info = new YamlManifestInfo();
+            try
+            {
+                string yamlPath = Path.ChangeExtension(filePath, ".yaml");
+                if (!File.Exists(yamlPath))
+                {
+                    string dir = Path.GetDirectoryName(filePath);
+                    if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
+                    {
+                        var yFiles = Directory.GetFiles(dir, "*.yaml");
+                        if (yFiles.Length > 0) yamlPath = yFiles[0];
+                    }
+                }
+                if (string.IsNullOrEmpty(yamlPath) || !File.Exists(yamlPath)) return info;
+
+                string[] lines = File.ReadAllLines(yamlPath, Encoding.UTF8);
+                bool inSwitches = false;
+                int switchesIndent = 0;
+                foreach (var rawLine in lines)
+                {
+                    string t = rawLine.Trim();
+                    if (string.IsNullOrEmpty(t) || t.StartsWith("#")) continue;
+                    int indent = rawLine.Length - rawLine.TrimStart(' ', '\t').Length;
+
+                    if (inSwitches && indent <= switchesIndent)
+                        inSwitches = false;
+
+                    if (t.StartsWith("InstallerType:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string v = t.Substring(14).Trim().Trim('\'', '"').ToLowerInvariant();
+                        if (!string.IsNullOrEmpty(v) && string.IsNullOrEmpty(info.InstallerType)) info.InstallerType = v;
+                    }
+                    else if (t.StartsWith("NestedInstallerType:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string v = t.Substring(20).Trim().Trim('\'', '"').ToLowerInvariant();
+                        if (!string.IsNullOrEmpty(v) && string.IsNullOrEmpty(info.NestedInstallerType)) info.NestedInstallerType = v;
+                    }
+                    else if (t.StartsWith("RelativeFilePath:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string v = t.Substring(17).Trim().Trim('\'', '"');
+                        if (!string.IsNullOrEmpty(v) && string.IsNullOrEmpty(info.RelativeFilePath)) info.RelativeFilePath = v;
+                    }
+                    else if (t.StartsWith("InstallerSwitches:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        inSwitches = true;
+                        switchesIndent = indent;
+                    }
+                    else if (inSwitches && t.StartsWith("Silent:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string sw = t.Substring(7).Trim().Trim('\'', '"');
+                        if (!string.IsNullOrEmpty(sw) && string.IsNullOrEmpty(info.SilentSwitch))
+                            info.SilentSwitch = sw;
+                    }
+                }
+            }
+            catch { }
+            return info;
+        }
+
+        private bool TryWingetInstallFallback(AppCatalogItem app)
+        {
+            if (!_hasWinget || string.IsNullOrEmpty(app.WingetId) || _cancelFlag) return false;
+            string wArgs = "install --id \"" + app.WingetId + "\" --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity";
+            if (!string.IsNullOrEmpty(app.WingetSource)) wArgs += " --source " + app.WingetSource;
+            string wOut;
+            int wec = RunTrackedProcess("winget.exe", wArgs, out wOut, 360000);
+            if (wec == 0 || wec == -1978335189 || wec == -1978335188) return true;
+            AddLog("✖ Winget fallback trả lỗi: " + ExtractLastLine(wOut, wec));
+            return false;
+        }
+
         private bool InstallLocalFile(AppCatalogItem app, string filePath)
         {
             string ext = Path.GetExtension(filePath).ToLowerInvariant();
+            string fnLower = Path.GetFileName(filePath).ToLowerInvariant();
+            YamlManifestInfo yaml = ParseYamlManifest(filePath);
             string outTxt;
+
+            // 1. MSI package
             if (ext == ".msi")
             {
                 string msiArgs = "/i \"" + filePath + "\" /qn /norestart";
-                int ec = RunTrackedProcess("msiexec.exe", msiArgs, out outTxt);
+                int ec = RunTrackedProcess("msiexec.exe", msiArgs, out outTxt, 300000);
                 if (ec == 0 || ec == 3010 || ec == 1638) return true;
                 AddLog("⚠ msiexec trả mã " + ec + " cho " + app.Name + " (" + ExtractLastLine(outTxt, ec) + ")");
-                return false;
+                return TryWingetInstallFallback(app);
             }
+
+            // 2. MSIX / APPX package (e.g. Microsoft Teams)
+            if (ext == ".msix" || ext == ".msixbundle" || ext == ".appx" || ext == ".appxbundle")
+            {
+                AddLog("▶ Cài gói MSIX/AppX: " + Path.GetFileName(filePath));
+                string psCmd = "-NoProfile -ExecutionPolicy Bypass -Command \"Add-AppxPackage -Path '" + filePath.Replace("'", "''") + "'\"";
+                int ec = RunTrackedProcess("powershell.exe", psCmd, out outTxt, 300000);
+                if (ec == 0) return true;
+                AddLog("⚠ Add-AppxPackage trả mã " + ec + " — thử cài qua Winget…");
+                return TryWingetInstallFallback(app);
+            }
+
+            // 3. ZIP file: distinguish Portable ZIP (EVKey, UniKey, G-Helper, Armoury) vs Nested-Installer ZIP (HDSentinel Pro, MSI Afterburner)!
             if (ext == ".zip")
             {
+                bool isNestedInstallerZip = !app.IsZipPortable
+                    && (!string.IsNullOrEmpty(yaml.NestedInstallerType)
+                        || yaml.InstallerType == "zip"
+                        || fnLower.Contains("_inno_")
+                        || fnLower.Contains("_nullsoft_")
+                        || fnLower.Contains("_msi_"));
+
+                if (isNestedInstallerZip)
+                {
+                    string tempExtract = Path.Combine(Path.GetTempPath(), "LapTool_Extract_" + app.Id + "_" + Guid.NewGuid().ToString("N").Substring(0, 6));
+                    try
+                    {
+                        Directory.CreateDirectory(tempExtract);
+                        using (var za = ZipFile.OpenRead(filePath))
+                        {
+                            foreach (var entry in za.Entries)
+                            {
+                                if (string.IsNullOrEmpty(entry.Name)) continue;
+                                string outPath = Path.Combine(tempExtract, entry.FullName);
+                                string dir = Path.GetDirectoryName(outPath);
+                                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                                entry.ExtractToFile(outPath, true);
+                            }
+                        }
+
+                        string nested = null;
+                        if (!string.IsNullOrEmpty(yaml.RelativeFilePath))
+                        {
+                            string cand = Path.Combine(tempExtract, yaml.RelativeFilePath);
+                            if (File.Exists(cand)) nested = cand;
+                        }
+                        if (string.IsNullOrEmpty(nested))
+                        {
+                            var msis = Directory.GetFiles(tempExtract, "*.msi", SearchOption.AllDirectories);
+                            if (msis.Length > 0) nested = msis[0];
+                        }
+                        if (string.IsNullOrEmpty(nested))
+                        {
+                            var exes = Directory.GetFiles(tempExtract, "*.exe", SearchOption.AllDirectories);
+                            nested = exes.FirstOrDefault(x => Path.GetFileName(x).IndexOf("setup", StringComparison.OrdinalIgnoreCase) >= 0)
+                                  ?? exes.FirstOrDefault();
+                        }
+
+                        if (!string.IsNullOrEmpty(nested))
+                        {
+                            string nExt = Path.GetExtension(nested).ToLowerInvariant();
+                            if (nExt == ".msi")
+                            {
+                                AddLog("▶ Chạy bộ cài MSI trong gói ZIP: " + Path.GetFileName(nested));
+                                int ec = RunTrackedProcess("msiexec.exe", "/i \"" + nested + "\" /qn /norestart", out outTxt, 300000);
+                                if (ec == 0 || ec == 3010 || ec == 1638) return true;
+                            }
+                            else
+                            {
+                                string sw = ResolveSilentSwitchForExe(app, nested, yaml);
+                                AddLog("▶ Chạy bộ cài trong gói ZIP: " + Path.GetFileName(nested) + " " + sw);
+                                int ec = RunTrackedProcess(nested, sw, out outTxt, 300000);
+                                if (ec == 0 || ec == 3010 || ec == 1638) return true;
+                                AddLog("⚠ Bộ cài lồng trong ZIP trả mã " + ec + " — thử cài qua Winget…");
+                            }
+                        }
+                        return TryWingetInstallFallback(app);
+                    }
+                    catch (Exception ex)
+                    {
+                        AddLog("✖ Lỗi giải nén bộ cài " + app.Name + ": " + ex.Message);
+                        return TryWingetInstallFallback(app);
+                    }
+                    finally
+                    {
+                        try { if (Directory.Exists(tempExtract)) Directory.Delete(tempExtract, true); } catch { }
+                    }
+                }
+
+                // True Portable ZIP (EVKey, UniKey, G-Helper, Armoury Crate)
                 string baseInstall = _hw.IsAdmin
                     ? Path.Combine(@"C:\Program Files\LapDoctorApps", app.Id)
                     : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LapDoctorApps", app.Id);
@@ -1316,7 +1514,6 @@ namespace LapDoctor
                         }
                     }
 
-                    // Find target executable inside extracted folder
                     string exeFound = null;
                     if (!string.IsNullOrEmpty(app.ZipExeName))
                     {
@@ -1333,12 +1530,10 @@ namespace LapDoctor
                     {
                         if (app.Id == "armoury")
                         {
-                            // Launch ASUS Armoury Crate official installer tool
                             Process.Start(new ProcessStartInfo(exeFound) { UseShellExecute = true });
                             AddLog("ℹ Đã giải nén & khởi chạy trình cài đặt ASUS Armoury Crate.");
                             return true;
                         }
-                        // Create Desktop shortcut for portable utilities (EVKey, UniKey, G-Helper)
                         CreateDesktopShortcut(app.Name, exeFound);
                         AddLog("✔ Đã giải nén vào " + baseInstall + " & tạo lối tắt ngoài Desktop.");
                         return true;
@@ -1352,74 +1547,55 @@ namespace LapDoctor
                 }
             }
 
-            // Standard .exe installer: resolve exact silent switch from side-by-side Winget .yaml -> filename hint -> catalog -> smart fallback
-            string silent = ResolveSilentSwitchForExe(app, filePath);
-            AddLog("▶ Chạy bộ cài: " + Path.GetFileName(filePath) + " " + silent);
-            int code = RunTrackedProcess(filePath, silent, out outTxt);
-            if (code == 0 || code == 3010 || code == 1638) return true;
-
-            // Automatic fallback: if Winget is available and local silent switch returned non-zero, try winget install --silent
-            AddLog("⚠ Bộ cài trả mã " + code + " với tham số [" + silent + "]" + (_hasWinget && !string.IsNullOrEmpty(app.WingetId) ? " — thử tự động cài qua Winget…" : ""));
-            if (_hasWinget && !string.IsNullOrEmpty(app.WingetId) && !_cancelFlag)
+            // 4. Standalone Portable EXE (e.g. Rufus — NOT an installer, never run with /S!)
+            if (app.IsPortableExe || yaml.InstallerType == "portable" || fnLower.Contains("_portable_"))
             {
-                string wArgs = "install --id \"" + app.WingetId + "\" --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity";
-                string wOut;
-                int wec = RunTrackedProcess("winget.exe", wArgs, out wOut);
-                if (wec == 0 || wec == -1978335189 || wec == -1978335188) return true;
-                AddLog("✖ Winget fallback trả lỗi: " + ExtractLastLine(wOut, wec));
-            }
-            return false;
-        }
-
-        private static string ResolveSilentSwitchForExe(AppCatalogItem app, string filePath)
-        {
-            // 1. Check side-by-side Winget manifest .yaml for official Silent switch!
-            try
-            {
-                string yamlPath = Path.ChangeExtension(filePath, ".yaml");
-                if (File.Exists(yamlPath))
+                string baseInstall = _hw.IsAdmin
+                    ? Path.Combine(@"C:\Program Files\LapDoctorApps", app.Id)
+                    : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LapDoctorApps", app.Id);
+                try
                 {
-                    string[] lines = File.ReadAllLines(yamlPath, Encoding.UTF8);
-                    string yamlType = "";
-                    bool inSwitches = false;
-                    foreach (var rawLine in lines)
-                    {
-                        string t = rawLine.Trim();
-                        if (t.StartsWith("InstallerType:", StringComparison.OrdinalIgnoreCase))
-                        {
-                            string v = t.Substring(14).Trim().Trim('\'', '"').ToLowerInvariant();
-                            if (!string.IsNullOrEmpty(v) && string.IsNullOrEmpty(yamlType)) yamlType = v;
-                        }
-                        if (t.StartsWith("InstallerSwitches:", StringComparison.OrdinalIgnoreCase))
-                        {
-                            inSwitches = true;
-                            continue;
-                        }
-                        if (inSwitches)
-                        {
-                            if (t.StartsWith("Silent:", StringComparison.OrdinalIgnoreCase))
-                            {
-                                string sw = t.Substring(7).Trim().Trim('\'', '"');
-                                if (!string.IsNullOrEmpty(sw)) return sw;
-                            }
-                            if (!rawLine.StartsWith(" ") && !rawLine.StartsWith("\t"))
-                                inSwitches = false;
-                        }
-                    }
-                    if (yamlType == "inno") return "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART";
-                    if (yamlType == "nullsoft") return "/S";
-                    if (yamlType == "burn") return "/install /quiet /norestart";
+                    Directory.CreateDirectory(baseInstall);
+                    string targetName = !string.IsNullOrEmpty(app.FileName) ? app.FileName : Path.GetFileName(filePath);
+                    string dstExe = Path.Combine(baseInstall, targetName);
+                    File.Copy(filePath, dstExe, true);
+                    CreateDesktopShortcut(app.Name, dstExe);
+                    AddLog("✔ Đã cài bản Portable vào " + dstExe + " & tạo lối tắt ngoài Desktop.");
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    AddLog("✖ Lỗi cài bản Portable " + app.Name + ": " + ex.Message);
+                    return false;
                 }
             }
-            catch { }
 
-            // 2. Check Winget download filename markers (_inno_, _nullsoft_, _burn_)
+            // 5. Standard .exe installer: resolve exact silent switch from Winget .yaml -> filename marker -> catalog -> fallback
+            string silent = ResolveSilentSwitchForExe(app, filePath, yaml);
+            AddLog("▶ Chạy bộ cài: " + Path.GetFileName(filePath) + " " + silent);
+            int code = RunTrackedProcess(filePath, silent, out outTxt, 300000);
+            if (code == 0 || code == 3010 || code == 1638) return true;
+
+            AddLog("⚠ Bộ cài trả mã " + code + " với tham số [" + silent + "]" + (_hasWinget && !string.IsNullOrEmpty(app.WingetId) ? " — thử tự động cài qua Winget…" : ""));
+            return TryWingetInstallFallback(app);
+        }
+
+        private static string ResolveSilentSwitchForExe(AppCatalogItem app, string filePath, YamlManifestInfo yaml)
+        {
+            if (yaml != null)
+            {
+                if (!string.IsNullOrEmpty(yaml.SilentSwitch)) return yaml.SilentSwitch;
+                string effType = !string.IsNullOrEmpty(yaml.NestedInstallerType) ? yaml.NestedInstallerType : yaml.InstallerType;
+                if (effType == "inno") return "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART";
+                if (effType == "nullsoft") return "/S";
+                if (effType == "burn") return "/install /quiet /norestart";
+            }
+
             string fnLower = Path.GetFileName(filePath).ToLowerInvariant();
-            if (fnLower.Contains("_inno_")) return "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART";
+            if (fnLower.Contains("_inno_")) return "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART";
             if (fnLower.Contains("_nullsoft_")) return "/S";
             if (fnLower.Contains("_burn_")) return "/install /quiet /norestart";
 
-            // 3. Explicit catalog switch
             if (!string.IsNullOrEmpty(app.SilentArgs)) return app.SilentArgs;
             return "/S";
         }
@@ -1444,7 +1620,7 @@ namespace LapDoctor
             catch { }
         }
 
-        private int RunTrackedProcess(string exe, string args, out string capturedOutput)
+        private int RunTrackedProcess(string exe, string args, out string capturedOutput, int timeoutMs = 420000)
         {
             var sb = new StringBuilder();
             var psi = new ProcessStartInfo
@@ -1468,6 +1644,7 @@ namespace LapDoctor
                 {
                     p.BeginOutputReadLine();
                     p.BeginErrorReadLine();
+                    var sw = Stopwatch.StartNew();
                     while (!p.WaitForExit(250))
                     {
                         if (_cancelFlag)
@@ -1475,6 +1652,12 @@ namespace LapDoctor
                             try { p.Kill(); } catch { }
                             capturedOutput = sb.ToString();
                             return -2;
+                        }
+                        if (timeoutMs > 0 && sw.ElapsedMilliseconds > timeoutMs)
+                        {
+                            try { p.Kill(); } catch { }
+                            capturedOutput = sb.ToString() + "\nQuá thời gian chờ (" + (timeoutMs / 1000) + "s) — đã tự ngắt tiến trình bị treo.";
+                            return -3;
                         }
                     }
                     p.WaitForExit(1000);
