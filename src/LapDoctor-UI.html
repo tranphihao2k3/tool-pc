@@ -343,6 +343,18 @@ pre.cmd{margin:0;background:var(--bg);border:1px solid var(--line);border-radius
 .k.last{outline:2px solid var(--accent)}
 canvas.tc{width:100%;height:340px;display:block;border:1px dashed var(--line);border-radius:10px;touch-action:none;background:var(--bg)}
 .pad{height:230px;border:1px dashed var(--line);border-radius:12px;display:grid;place-items:center;text-align:center;color:var(--muted);touch-action:none;user-select:none;background:var(--bg)}
+.tp-shell{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg);user-select:none}
+.tp-shell .pad{height:175px;border:0;border-radius:0;border-bottom:1px solid var(--line)}
+.tp-btns{display:grid;grid-template-columns:1fr .52fr 1fr;gap:1px;background:var(--line)}
+.tp-pbtn{background:var(--surface2);padding:14px 10px;text-align:center;cursor:pointer;transition:background .1s,box-shadow .1s,transform .08s;display:flex;flex-direction:column;align-items:center;gap:3px}
+.tp-pbtn b{font-size:13px;color:var(--fg)}
+.tp-pbtn small{font-size:11px;color:var(--muted);font-family:var(--font-mono)}
+.tp-pbtn.down{background:color-mix(in srgb,var(--accent) 26%,var(--surface2));box-shadow:inset 0 2px 10px rgba(0,0,0,.35);transform:translateY(1px)}
+.tp-pbtn.passed{background:color-mix(in srgb,var(--good) 14%,var(--surface2))}
+.tp-pbtn.passed b{color:var(--good)}
+.tp-pbtn.chatter{background:color-mix(in srgb,var(--bad) 18%,var(--surface2))}
+.tp-pbtn.chatter b{color:var(--bad)}
+.tp-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:8px 11px;border-radius:9px;background:var(--surface2);border:1px solid var(--line);font-size:12px;color:var(--muted)}
 .chk{display:flex;gap:8px;flex-wrap:wrap}
 .chk .chip.ok{color:var(--good);border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--surface2))}
 .lcd{position:fixed;inset:0;z-index:80;display:grid;place-items:end center;cursor:pointer;padding:24px;user-select:none}
@@ -1618,8 +1630,8 @@ const TESTS = [
   {id:'mic',  c:'#a78bfa', ico:'<rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/>', n:'Microphone (Đo sóng & Thu phát lại)', d:'Hiển thị sóng âm realtime và cho phép thu âm thử 4 giây rồi phát lại ngay để kiểm tra độ trong.'},
   {id:'cam',  c:'#f472b6', ico:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>', n:'Camera / Webcam HD', d:'Chọn camera, xem hình trực tiếp, kiểm tra độ phân giải thực, FPS và chụp thử khung hình.'},
   {id:'touch',c:'#2dd4bf', ico:'<path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8l-1.5-1.5a2 2 0 0 0-2.8 2.8l4.8 5.2A6 6 0 0 0 11 22h2a6 6 0 0 0 6-6v-5a2 2 0 0 0-1-1.7"/>', n:'Màn hình cảm ứng (Đa điểm & Kín viền)', d:'Đếm số ngón chạm tối đa, vẽ nét đa điểm và quét kín 48 ô lưới toàn màn hình để tìm liệt cảm ứng.'},
-  {id:'tp',   c:'#60a5fa', ico:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18M12 15v5"/>', n:'Touchpad & Cử chỉ đa điểm', d:'Kiểm tra click trái, click phải, nhấp đúp, cuộn 2 ngón, thu phóng và nhấn kéo.'},
-  {id:'wifi', c:'#34d399', ico:'<path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/>', n:'Wi-Fi, Bluetooth & Độ trễ Ping', d:'Đọc cường độ sóng Wi-Fi, quét trạm phát xung quanh, kiểm tra chip Bluetooth và đo Ping mạng thực tế.'},
+  {id:'tp',   c:'#60a5fa', ico:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18M12 15v5"/>', n:'Touchpad & Phím Click vật lý', d:'Kiểm tra phím click vật lý Trái/Giữa/Phải (đo thời gian giữ & bắt lỗi đúp nút), cuộn 2 ngón, thu phóng và kéo thả.'},
+  {id:'wifi', c:'#34d399', ico:'<path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/>', n:'Wi-Fi, Bluetooth & Speed Test', d:'Hiện danh sách Wi-Fi xung quanh kèm thanh % sóng, Bluetooth, Ping và nút đo tốc độ Download / Upload.'},
   {id:'fp',   c:'#fbbf24', ico:'<path d="M12 11a2 2 0 0 0-2 2v3M14 13a2 2 0 0 0-2-2M7.5 11.5a5 5 0 0 1 9 0v3.5a6 6 0 0 1-.8 3M4.5 11a8 8 0 0 1 15 0v2.5M12 20v-4"/>', n:'Vân tay / Windows Hello IR', d:'Kiểm tra cảm biến sinh trắc học (Fingerprint / Camera hồng ngoại) trong máy và mở xác thực thử.'},
   {id:'chg',  c:'#fb923c', ico:'<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>', n:'Sạc, Cổng nguồn & Công suất nạp', d:'Theo dõi trực tiếp trạng thái cắm/rút sạc AC, điện áp (V) và công suất dòng sạc (W) vào pin mỗi giây.'}
 ];
@@ -2079,18 +2091,117 @@ const STAGE = {
   }),
 
   tp: () => ({
-    html: `<p style="margin-top:0">Thực hiện lần lượt 6 thao tác trên khung bên dưới bằng bàn di chuột (Touchpad). Mục nào nhận tốt sẽ bật sáng xanh.</p>
-           <div class="pad" id="pad">Di chuyển, Click & Vuốt 2 ngón tại đây</div>
-           <div class="chk" style="margin-top:12px">
-             ${[['l','Click trái'],['r','Click phải (2 ngón)'],['d','Nhấp đúp'],['s','Cuộn hai ngón'],['z','Zoom hai ngón (Pinch)'],['g','Nhấn giữ & Kéo']].map(([k,n])=>`<span class="chip" data-k="${k}">${n}</span>`).join('')}
+    html: `<p style="margin-top:0">Di chuyển, cuộn 2 ngón trên vùng cảm ứng và <b>nhấn giữ → nhả các phím Click vật lý (Trái / Giữa / Phải)</b> trên Touchpad để kiểm tra độ nảy công tắc &amp; bắt lỗi đúp nút.</p>
+           <div class="tp-shell" id="tpShell">
+             <div class="pad" id="pad">
+               <div>
+                 <div style="font-weight:600;color:var(--fg)">Vùng cảm ứng Touchpad</div>
+                 <div class="mono" id="tpCoord" style="font-size:11.5px;margin-top:4px">Di chuyển · Chạm · Cuộn 2 ngón · Pinch Zoom</div>
+               </div>
+             </div>
+             <div class="tp-btns">
+               <div class="tp-pbtn" id="tpBtn0" data-b="0">
+                 <b>Phím Click Trái (Vật lý)</b>
+                 <small id="tpStat0">0 lần · Chưa nhấn</small>
+               </div>
+               <div class="tp-pbtn" id="tpBtn1" data-b="1">
+                 <b>Phím Giữa</b>
+                 <small id="tpStat1">0 lần · Tùy chọn</small>
+               </div>
+               <div class="tp-pbtn" id="tpBtn2" data-b="2">
+                 <b>Phím Click Phải (Vật lý)</b>
+                 <small id="tpStat2">0 lần · Chưa nhấn</small>
+               </div>
+             </div>
+           </div>
+           <div class="tp-meta">
+             <span id="tpLog" class="mono">Sẵn sàng: hãy nhấn xuống &amp; nhả phím cứng Trái / Phải để đo độ phản hồi (ms).</span>
+             <button class="btn sm" id="tpReset" type="button">🔄 Đặt lại</button>
+           </div>
+           <div class="chk" style="margin-top:10px">
+             ${[
+               ['pl','Click vật lý Trái'],
+               ['pr','Click vật lý Phải'],
+               ['pm','Click Giữa (nếu có)'],
+               ['l','Chạm / Click trái'],
+               ['r','Click phải (2 ngón)'],
+               ['d','Nhấp đúp'],
+               ['s','Cuộn hai ngón'],
+               ['z','Zoom hai ngón (Pinch)'],
+               ['g','Nhấn giữ & Kéo']
+             ].map(([k,n])=>`<span class="chip" data-k="${k}">${n}</span>`).join('')}
            </div>`,
     mount: o => {
-      const p = $('#pad',o), ok = k => o.querySelector(`[data-k="${k}"]`).classList.add('ok');
+      const shell = $('#tpShell', o), p = $('#pad', o), coord = $('#tpCoord', o), logEl = $('#tpLog', o);
+      const ok = k => { const el = o.querySelector(`[data-k="${k}"]`); if(el) el.classList.add('ok'); };
+      const btnName = {0:'Trái', 1:'Giữa', 2:'Phải'};
+      const btnKey  = {0:'pl',   1:'pm',   2:'pr'};
+      let st = {
+        0:{cnt:0, downAt:0, lastUp:0, chatter:0},
+        1:{cnt:0, downAt:0, lastUp:0, chatter:0},
+        2:{cnt:0, downAt:0, lastUp:0, chatter:0}
+      };
+
+      const onDown = e => {
+        if(!(e.button in st)) return;
+        e.preventDefault();
+        const b = e.button, s = st[b], now = performance.now();
+        s.downAt = now;
+        const box = $('#tpBtn'+b, o);
+        if(box) box.classList.add('down');
+        if(s.lastUp && (now - s.lastUp) < 65){
+          s.chatter++;
+          if(box) box.classList.add('chatter');
+          logEl.innerHTML = `<span style="color:var(--bad)">⚠ Cảnh báo đúp nút (Chatter) phím ${btnName[b]} (${Math.round(now - s.lastUp)}ms)!</span>`;
+        } else {
+          logEl.textContent = `↓ Đang nhấn giữ phím ${btnName[b]} vật lý…`;
+        }
+        const stat = $('#tpStat'+b, o);
+        if(stat) stat.textContent = `${s.cnt} lần · Đang nhấn ↓`;
+      };
+
+      const onUp = e => {
+        if(!(e.button in st)) return;
+        const b = e.button, s = st[b];
+        if(!s.downAt) return;
+        const now = performance.now(), hold = Math.max(1, Math.round(now - s.downAt));
+        s.downAt = 0;
+        s.lastUp = now;
+        s.cnt++;
+        const box = $('#tpBtn'+b, o), stat = $('#tpStat'+b, o);
+        if(box){ box.classList.remove('down'); box.classList.add('passed'); }
+        ok(btnKey[b]);
+        if(b === 0) ok('l');
+        if(b === 2) ok('r');
+        if(stat) stat.textContent = `${s.cnt} lần · Giữ ${hold}ms${s.chatter?` · ⚠${s.chatter} đúp`:' · ✔'}`;
+        if(!s.chatter) logEl.innerHTML = `<span style="color:var(--good)">✔ Phím ${btnName[b]} vật lý: nhấn &amp; nhả tốt (giữ ${hold}ms · tổng ${s.cnt} lần).</span>`;
+      };
+
+      shell.addEventListener('mousedown', onDown);
+      window.addEventListener('mouseup', onUp);
+      shell.addEventListener('contextmenu', e => { e.preventDefault(); ok('r'); });
+      shell.addEventListener('auxclick', e => { if(e.button === 1) e.preventDefault(); });
       p.onclick = () => ok('l');
-      p.oncontextmenu = e => { e.preventDefault(); ok('r'); };
       p.ondblclick = () => ok('d');
       p.addEventListener('wheel', e => { e.preventDefault(); ok(e.ctrlKey ? 'z' : 's'); }, {passive:false});
-      p.addEventListener('pointermove', e => { if(e.buttons === 1) ok('g'); });
+      p.addEventListener('pointermove', e => {
+        const rc = p.getBoundingClientRect();
+        coord.textContent = `Tọa độ: X ${Math.round(e.clientX - rc.left)} · Y ${Math.round(e.clientY - rc.top)}${e.buttons ? ' · Đang nhấn giữ' : ''}`;
+        if(e.buttons === 1) ok('g');
+      });
+
+      $('#tpReset', o).onclick = () => {
+        st = {0:{cnt:0,downAt:0,lastUp:0,chatter:0}, 1:{cnt:0,downAt:0,lastUp:0,chatter:0}, 2:{cnt:0,downAt:0,lastUp:0,chatter:0}};
+        o.querySelectorAll('.chk .chip').forEach(c => c.classList.remove('ok'));
+        [0,1,2].forEach(b => {
+          const box = $('#tpBtn'+b, o), stat = $('#tpStat'+b, o);
+          if(box) box.classList.remove('down','passed','chatter');
+          if(stat) stat.textContent = b===1 ? '0 lần · Tùy chọn' : '0 lần · Chưa nhấn';
+        });
+        logEl.textContent = 'Đã đặt lại — hãy nhấn xuống & nhả phím cứng Trái / Phải để kiểm tra.';
+      };
+
+      return () => window.removeEventListener('mouseup', onUp);
     }
   }),
 
@@ -2120,31 +2231,131 @@ const STAGE = {
   }),
 
   wifi: () => ({
-    html: `<div class="row" style="justify-content:space-between;margin-bottom:10px">
-             <span>Kiểm tra trực tiếp Card Wi-Fi, danh sách trạm phát lân cận, Bluetooth và Ping Internet:</span>
-             <button class="btn sm pri" id="reWifi">Quét lại ngay</button>
+    html: `<div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+             <span>Quét danh sách Wi-Fi xung quanh, kiểm tra Bluetooth, Ping và đo tốc độ mạng thực tế:</span>
+             <div class="row" style="gap:6px">
+               <button class="btn sm good" id="spdWifi">⚡ Đo Speed Wi-Fi</button>
+               <button class="btn sm pri" id="reWifi">🔄 Quét lại</button>
+             </div>
            </div>
-           <div id="wifiBox">Đang đo sóng Wi-Fi, Bluetooth & Ping…</div>`,
+           <div id="wifiSpeedBox" style="margin-bottom:10px"></div>
+           <div id="wifiBox">Đang quét danh sách Wi-Fi, Bluetooth &amp; Ping…</div>`,
     mount: o => {
+      const spdBtn = $('#spdWifi', o), spdBox = $('#wifiSpeedBox', o), box = $('#wifiBox', o);
+
+      const sigColor = s => s >= 75 ? 'var(--good)' : s >= 45 ? 'var(--warn)' : 'var(--bad)';
+      const rateBadge = mbps => mbps >= 100 ? ['good','Siêu nhanh'] : mbps >= 40 ? ['good','Rất tốt'] : mbps >= 15 ? ['warn','Trung bình'] : ['bad','Chậm'];
+
+      const runSpeed = async () => {
+        if(!API.isReal){
+          spdBox.innerHTML = `<div class="banner"><b>Chế độ xem trước.</b><span>Mở LapTool.exe để đo tốc độ Download / Upload thực tế.</span></div>`;
+          return;
+        }
+        spdBtn.disabled = true;
+        spdBtn.textContent = '⏳ Đang đo tốc độ…';
+        spdBox.innerHTML = `<div class="card" style="background:var(--surface2);padding:12px 14px">
+          <div class="row" style="justify-content:space-between;margin-bottom:6px">
+            <b>⚡ Đang đo Ping, Download (10MB) &amp; Upload (2MB)…</b>
+            <span class="chip acc">Cloudflare Edge</span>
+          </div>
+          <div class="lvl"><i style="display:block;height:100%;width:60%;background:linear-gradient(90deg,var(--accent),var(--good));border-radius:99px"></i></div>
+        </div>`;
+        try{
+          const r = await API.get('/api/hwtest/wifi_speed');
+          if(!r || !r.ok){
+            spdBox.innerHTML = `<div class="banner"><b>⚠ Không đo được tốc độ:</b><span>${esc((r && r.message) || 'Kiểm tra lại kết nối Internet.')}</span></div>`;
+          } else {
+            const [cls, lbl] = rateBadge(r.downloadMbps || 0);
+            spdBox.innerHTML = `
+            <div class="card" style="background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 10%,var(--surface2)),var(--surface2));border-color:color-mix(in srgb,var(--accent) 35%,var(--line));padding:13px 15px">
+              <div class="row" style="justify-content:space-between;margin-bottom:10px">
+                <b>⚡ Kết quả Speed Test Wi-Fi</b>
+                <div class="row" style="gap:6px">
+                  <span class="chip ${cls}">${lbl}</span>
+                  <span class="chip">${esc(r.server || 'Cloudflare')}</span>
+                </div>
+              </div>
+              <div class="grid g3" style="gap:10px">
+                <div style="padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)">
+                  <div class="lbl">⬇ DOWNLOAD</div>
+                  <div class="mono" style="font-size:22px;font-weight:700;color:var(--good)">${r.downloadMbps || 0} <small style="font-size:12px;color:var(--muted)">Mbps</small></div>
+                </div>
+                <div style="padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)">
+                  <div class="lbl">⬆ UPLOAD</div>
+                  <div class="mono" style="font-size:22px;font-weight:700;color:var(--accent)">${r.uploadMbps || 0} <small style="font-size:12px;color:var(--muted)">Mbps</small></div>
+                </div>
+                <div style="padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)">
+                  <div class="lbl">📶 PING / JITTER</div>
+                  <div class="mono" style="font-size:20px;font-weight:700;color:var(--fg)">${r.pingMs>=0?r.pingMs:'--'} <small style="font-size:12px;color:var(--muted)">ms · ±${r.jitterMs||0}ms</small></div>
+                </div>
+              </div>
+            </div>`;
+          }
+        }catch(e){
+          spdBox.innerHTML = `<div class="banner"><b>Lỗi đo tốc độ:</b><span>${esc(e.message)}</span></div>`;
+        }
+        spdBtn.disabled = false;
+        spdBtn.textContent = '⚡ Đo lại Speed Wi-Fi';
+      };
+
       const load = async () => {
-        if(!API.isReal){ $('#wifiBox',o).innerHTML = '<div class="banner"><b>Chế độ xem trước.</b><span>Mở LapDoctor.exe để đo sóng Wi-Fi & Ping thật.</span></div>'; return; }
-        $('#wifiBox',o).textContent = 'Đang kiểm tra…';
+        if(!API.isReal){
+          box.innerHTML = `<div class="banner"><b>Chế độ xem trước.</b><span>Mở LapTool.exe để quét danh sách Wi-Fi &amp; đo Speed thật.</span></div>`;
+          return;
+        }
+        box.textContent = 'Đang quét danh sách mạng Wi-Fi xung quanh…';
         try{
           const r = await API.get('/api/hwtest/wifi');
-          $('#wifiBox',o).innerHTML = `
-            <div class="row" style="margin-bottom:10px">
-              <span class="chip ${r.pingMs>=0?'good':'bad'}">Ping 1.1.1.1: ${r.pingMs>=0 ? (r.pingMs+' ms (Mạng thông suốt)') : 'Không có kết nối Internet'}</span>
-              <span class="chip ${r.btCount>0?'good':'warn'}">Bluetooth: ${r.btCount>0 ? ('Đã nhận '+r.btCount+' mục phần cứng') : 'Không thấy Bluetooth'}</span>
+          const cur = r.current || {};
+          const nets = r.networks || [];
+          const hasCur = cur.ssid && cur.ssid.length > 0;
+          const netsHtml = nets.length ? nets.map(n => {
+            const sig = Number(n.signal) || 0;
+            const col = sigColor(sig);
+            const meta = [n.auth, n.radio, n.channel ? ('Ch ' + n.channel) : ''].filter(Boolean).join(' · ');
+            return `<div class="li" style="padding:8px 4px">
+              <div class="t" style="min-width:0;flex:1">
+                <div class="row" style="gap:6px">
+                  <b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n.ssid)}</b>
+                  ${n.isConnected ? '<span class="chip good">★ Đang kết nối</span>' : ''}
+                </div>
+                <small class="mono">${esc(meta || n.bssid || 'Wi-Fi')}</small>
+              </div>
+              <div style="width:115px;flex:none;text-align:right">
+                <div class="mono" style="font-size:12px;font-weight:700;color:${col}">${sig}%</div>
+                <div style="height:5px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:3px">
+                  <i style="display:block;height:100%;width:${Math.min(100,sig)}%;background:${col};border-radius:99px"></i>
+                </div>
+              </div>
+            </div>`;
+          }).join('') : `<div class="note">Không tìm thấy mạng Wi-Fi nào xung quanh (kiểm tra công tắc Wi-Fi hoặc bật Dịch vụ Vị trí Windows để quét SSID).</div>`;
+
+          box.innerHTML = `
+            <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">
+              <span class="chip ${hasCur?'good':'warn'}">${hasCur ? ('📶 ' + esc(cur.ssid) + ' (' + (cur.signal||0) + '%)') : '⚠ Chưa kết nối Wi-Fi'}</span>
+              ${cur.rxMbps ? `<span class="chip acc">Link: ↓${esc(cur.rxMbps)} / ↑${esc(cur.txMbps||cur.rxMbps)} Mbps</span>` : ''}
+              ${cur.radio ? `<span class="chip">${esc(cur.radio)}${cur.channel?' · Ch '+esc(cur.channel):''}</span>` : ''}
+              <span class="chip ${r.pingMs>=0?'good':'bad'}">Ping 1.1.1.1: ${r.pingMs>=0 ? (r.pingMs+' ms') : 'Offline'}</span>
+              <span class="chip ${r.btCount>0?'good':'warn'}">Bluetooth: ${r.btCount>0 ? (r.btCount+' thiết bị') : 'Không thấy'}</span>
             </div>
-            ${r.btList && r.btList.length ? `<div class="note" style="margin-bottom:8px"><b>Thiết bị Bluetooth:</b> ${r.btList.map(esc).join(' · ')}</div>` : ''}
-            <div class="lbl" style="margin-bottom:4px">Trạng thái Card mạng Wi-Fi (WLAN Interface)</div>
-            <pre class="cmd" style="margin-bottom:10px">${esc(r.wlanInfo || 'Máy không lắp card Wi-Fi hoặc dịch vụ WLAN đang tắt.')}</pre>
-            <div class="lbl" style="margin-bottom:4px">Các mạng Wi-Fi bắt sóng được xung quanh</div>
-            <pre class="cmd">${esc(r.wlanNets || 'Không tìm thấy trạm phát.')}</pre>`;
-        }catch(e){ $('#wifiBox',o).textContent = 'Lỗi: '+e.message; }
+            ${cur.adapter ? `<div class="note" style="margin-bottom:8px"><b>Card Wi-Fi:</b> ${esc(cur.adapter)}${r.btList && r.btList.length ? ' · <b>Bluetooth:</b> ' + esc(r.btList.slice(0,3).join(', ')) : ''}</div>` : ''}
+            <div class="card" style="background:var(--bg);padding:10px 12px;margin-bottom:10px">
+              <div class="row" style="justify-content:space-between;margin-bottom:6px">
+                <div class="lbl" style="margin:0">📡 Danh sách Wi-Fi bắt được xung quanh (${nets.length} mạng)</div>
+                <span class="mono" style="font-size:11px;color:var(--muted)">Sắp xếp theo sóng mạnh nhất</span>
+              </div>
+              <div style="max-height:240px;overflow:auto;padding-right:4px">${netsHtml}</div>
+            </div>
+            <details style="font-size:12px;color:var(--muted)">
+              <summary style="cursor:pointer;margin-bottom:6px">Xem log kỹ thuật gốc (netsh wlan)</summary>
+              <pre class="cmd" style="margin-bottom:8px">${esc(r.wlanInfo || 'Không có thông tin card WLAN.')}</pre>
+              <pre class="cmd">${esc(r.wlanNets || 'Không có dữ liệu mạng.')}</pre>
+            </details>`;
+        }catch(e){ box.textContent = 'Lỗi: '+e.message; }
       };
       load();
-      $('#reWifi',o).onclick = load;
+      $('#reWifi', o).onclick = load;
+      spdBtn.onclick = runSpeed;
     }
   }),
 
@@ -4507,7 +4718,7 @@ function renderSettings(){
       </section>
 
       <section class="card">
-        <header><h2>📂 Thư mục dữ liệu &amp; Thông tin</h2><span class="chip good">Portable v1.2.12</span></header>
+        <header><h2>📂 Thư mục dữ liệu &amp; Thông tin</h2><span class="chip good">Portable v1.2.13</span></header>
         <div class="set-dirs">
           <button class="set-dir" data-act="openAppDir" data-arg="app">📂 Thư mục App</button>
           <button class="set-dir" data-act="openAppDir" data-arg="reports">📄 Thư mục Báo cáo</button>

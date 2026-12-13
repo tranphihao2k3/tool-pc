@@ -86,8 +86,8 @@ Hỗ trợ chế độ **Chạy test lần lượt từ đầu** hoặc test l�
 4. **Microphone (`mic`):** Vẽ biểu đồ sóng âm thanh theo thời gian thực, cho phép thu âm thử 4 giây và phát lại ngay để kiểm tra độ trong/rè mic.
 5. **Camera / Webcam HD (`cam`):** Liệt kê và chuyển đổi giữa các camera trên máy, xem hình trực tiếp, kiểm tra độ phân giải thực tế, FPS và chụp ảnh thử.
 6. **Màn hình cảm ứng đa điểm (`touch`):** Đếm số điểm chạm tối đa cùng lúc, vẽ nét đa điểm và quét kín 48 ô lưới sát mép màn hình để phát hiện vùng liệt cảm ứng.
-7. **Touchpad & Cử chỉ đa điểm (`tp`):** Kiểm tra click trái/phải, nhấp đúp, cuộn 2 ngón, thu phóng (pinch-to-zoom) và nhấn kéo.
-8. **Wi-Fi, Bluetooth & Độ trễ Ping (`wifi`):** Đọc cường độ sóng Wi-Fi hiện tại, quét danh sách trạm phát xung quanh, kiểm tra trạng thái chip Bluetooth và đo độ trễ Ping Internet thực tế.
+7. **Touchpad & Phím Click vật lý (`tp`):** Kiểm tra trực quan phím click vật lý Trái / Giữa (TrackPoint) / Phải — đếm số lần nhấn, đo thời gian nhấn giữ (`ms`), bắt lỗi đúp nút/chatter (`< 65ms`), cùng các cử chỉ nhấp đúp, cuộn 2 ngón, thu phóng (pinch-to-zoom) và nhấn kéo.
+8. **Wi-Fi, Bluetooth & Speed Test (`wifi`):** Hiển thị danh sách mạng Wi-Fi xung quanh có thanh cường độ sóng `%` sắp xếp từ mạnh đến yếu (kèm chuẩn Wi-Fi, băng tần/kênh, Link Speed), kiểm tra chip Bluetooth và nút **⚡ Đo Speed Wi-Fi** (Download / Upload Mbps + Ping / Jitter).
 9. **Vân tay / Windows Hello IR (`fp`):** Kiểm tra phần cứng sinh trắc học (Fingerprint / IR Camera) và **cho phép chạm thử vân tay xác thực trực tiếp qua Windows Biometric Framework (`WinBioIdentify`)**.
 10. **Sạc, Cổng nguồn & Công suất nạp (`chg`):** Theo dõi trực tiếp mỗi giây sự kiện cắm/rút sạc AC, điện áp (`V`) và dòng điện nạp vào pin (`W`).
 

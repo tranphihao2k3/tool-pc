@@ -11,6 +11,7 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.ServiceProcess;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 
@@ -3694,15 +3695,24 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
                     }
                     catch { }
 
+                    var curWifi = ParseCurrentWifiInterface(wlanIf);
+                    string curSsid = curWifi.ContainsKey("ssid") ? Convert.ToString(curWifi["ssid"]) : "";
+                    var netList = ParseWifiNetworksList(wlanNets, curSsid);
+
                     return new Dictionary<string, object>
                     {
                         { "ok", true },
                         { "pingMs", pingMs },
                         { "btCount", btDevs.Count },
                         { "btList", btDevs.Take(8).ToList() },
+                        { "current", curWifi },
+                        { "networks", netList },
                         { "wlanInfo", wlanIf },
-                        { "wlanNets", wlanNets.Length > 1800 ? wlanNets.Substring(0, 1800) : wlanNets }
+                        { "wlanNets", wlanNets.Length > 2400 ? wlanNets.Substring(0, 2400) : wlanNets }
                     };
+
+                case "wifi_speed":
+                    return RunWifiSpeedTest();
 
                 case "fp":
                     var bioDevs = new List<string>();
@@ -4354,6 +4364,215 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
             {
                 if (identityBuf != IntPtr.Zero) Marshal.FreeHGlobal(identityBuf);
             }
+        }
+
+        private static Dictionary<string, object> ParseCurrentWifiInterface(string raw)
+        {
+            var d = new Dictionary<string, object>
+            {
+                { "ssid", "" }, { "state", "" }, { "signal", 0 }, { "radio", "" },
+                { "channel", "" }, { "rxMbps", "" }, { "txMbps", "" }, { "adapter", "" }
+            };
+            if (string.IsNullOrWhiteSpace(raw)) return d;
+            foreach (var rawLine in raw.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                int idx = rawLine.IndexOf(':');
+                if (idx <= 0) continue;
+                string k = rawLine.Substring(0, idx).Trim().ToLowerInvariant();
+                string v = rawLine.Substring(idx + 1).Trim();
+                if (k == "ssid" && string.IsNullOrEmpty((string)d["ssid"])) d["ssid"] = v;
+                else if (k == "state" || k.Contains("trạng thái")) d["state"] = v;
+                else if (k == "description" || k.Contains("mô tả")) d["adapter"] = v;
+                else if (k.Contains("radio type") || k.Contains("loại radio")) d["radio"] = v;
+                else if (k == "channel" || k.Contains("kênh")) d["channel"] = v;
+                else if (k.Contains("receive rate") || k.Contains("tốc độ nhận")) d["rxMbps"] = v;
+                else if (k.Contains("transmit rate") || k.Contains("tốc độ truyền")) d["txMbps"] = v;
+                else if (k == "signal" || k.Contains("tín hiệu"))
+                {
+                    var m = Regex.Match(v, @"(\d+)");
+                    if (m.Success) d["signal"] = int.Parse(m.Groups[1].Value);
+                }
+            }
+            return d;
+        }
+
+        private static List<Dictionary<string, object>> ParseWifiNetworksList(string raw, string currentSsid)
+        {
+            var bySsid = new Dictionary<string, Dictionary<string, object>>(StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrWhiteSpace(raw)) return new List<Dictionary<string, object>>();
+
+            string ssid = null, auth = "", radio = "", channel = "", bssid = "";
+            int signal = 0;
+
+            Action flush = () =>
+            {
+                if (ssid == null) return;
+                string displaySsid = string.IsNullOrWhiteSpace(ssid) ? "(Wi-Fi ẩn)" : ssid;
+                if (!bySsid.ContainsKey(displaySsid) || Convert.ToInt32(bySsid[displaySsid]["signal"]) < signal)
+                {
+                    bySsid[displaySsid] = new Dictionary<string, object>
+                    {
+                        { "ssid", displaySsid },
+                        { "signal", signal },
+                        { "auth", auth },
+                        { "radio", radio },
+                        { "channel", channel },
+                        { "bssid", bssid },
+                        { "isConnected", !string.IsNullOrEmpty(currentSsid) && string.Equals(displaySsid, currentSsid, StringComparison.OrdinalIgnoreCase) }
+                    };
+                }
+            };
+
+            foreach (var rawLine in raw.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string line = rawLine.Trim();
+                var mSsid = Regex.Match(line, @"^SSID\s+\d+\s*:\s*(.*)$", RegexOptions.IgnoreCase);
+                if (mSsid.Success)
+                {
+                    flush();
+                    ssid = mSsid.Groups[1].Value.Trim();
+                    auth = ""; radio = ""; channel = ""; bssid = ""; signal = 0;
+                    continue;
+                }
+                if (ssid == null) continue;
+                int idx = line.IndexOf(':');
+                if (idx <= 0) continue;
+                string k = line.Substring(0, idx).Trim().ToLowerInvariant();
+                string v = line.Substring(idx + 1).Trim();
+                if (k.StartsWith("authentication") || k.Contains("xác thực")) auth = v;
+                else if (k.StartsWith("bssid") && string.IsNullOrEmpty(bssid)) bssid = v;
+                else if (k == "signal" || k.Contains("tín hiệu"))
+                {
+                    var ms = Regex.Match(v, @"(\d+)");
+                    if (ms.Success)
+                    {
+                        int sig = int.Parse(ms.Groups[1].Value);
+                        if (sig > signal) signal = sig;
+                    }
+                }
+                else if (k.Contains("radio type") || k.Contains("loại radio")) { if (string.IsNullOrEmpty(radio)) radio = v; }
+                else if (k == "channel" || k.Contains("kênh")) { if (string.IsNullOrEmpty(channel)) channel = v; }
+            }
+            flush();
+
+            return bySsid.Values
+                .OrderByDescending(x => (bool)x["isConnected"])
+                .ThenByDescending(x => Convert.ToInt32(x["signal"]))
+                .Take(30)
+                .ToList();
+        }
+
+        private static Dictionary<string, object> RunWifiSpeedTest()
+        {
+            ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12;
+            var pings = new List<long>();
+            try
+            {
+                using (var ping = new Ping())
+                {
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var pr = ping.Send("1.1.1.1", 1500);
+                        if (pr != null && pr.Status == IPStatus.Success) pings.Add(pr.RoundtripTime);
+                    }
+                }
+            }
+            catch { }
+
+            double pingAvg = pings.Count > 0 ? Math.Round(pings.Average(), 1) : -1;
+            double jitter = 0;
+            if (pings.Count > 1)
+            {
+                double sumDiff = 0;
+                for (int i = 1; i < pings.Count; i++) sumDiff += Math.Abs(pings[i] - pings[i - 1]);
+                jitter = Math.Round(sumDiff / (pings.Count - 1), 1);
+            }
+
+            double downMbps = 0;
+            long bytesDown = 0;
+            string serverUsed = "Cloudflare Edge";
+            string[] downUrls = new[]
+            {
+                "https://speed.cloudflare.com/__down?bytes=10000000",
+                "https://proof.ovh.net/files/10Mb.dat"
+            };
+
+            foreach (var url in downUrls)
+            {
+                try
+                {
+                    var req = (HttpWebRequest)WebRequest.Create(url);
+                    req.UserAgent = "LapTool-SpeedTest/1.2";
+                    req.Timeout = 10000;
+                    req.ReadWriteTimeout = 10000;
+                    var sw = Stopwatch.StartNew();
+                    byte[] buf = new byte[65536];
+                    long total = 0;
+                    using (var resp = (HttpWebResponse)req.GetResponse())
+                    using (var st = resp.GetResponseStream())
+                    {
+                        int n;
+                        while ((n = st.Read(buf, 0, buf.Length)) > 0)
+                        {
+                            total += n;
+                            if (sw.ElapsedMilliseconds >= 8000) break;
+                        }
+                    }
+                    sw.Stop();
+                    if (total > 65536 && sw.Elapsed.TotalSeconds > 0.05)
+                    {
+                        bytesDown = total;
+                        downMbps = Math.Round((total * 8.0) / (sw.Elapsed.TotalSeconds * 1000000.0), 2);
+                        serverUsed = url.Contains("cloudflare") ? "Cloudflare Edge" : "OVH Speed Server";
+                        break;
+                    }
+                }
+                catch { }
+            }
+
+            double upMbps = 0;
+            long bytesUp = 0;
+            try
+            {
+                byte[] payload = new byte[2 * 1024 * 1024]; // 2 MB upload probe
+                new Random(42).NextBytes(payload);
+                var req = (HttpWebRequest)WebRequest.Create("https://speed.cloudflare.com/__up");
+                req.Method = "POST";
+                req.UserAgent = "LapTool-SpeedTest/1.2";
+                req.ContentType = "application/octet-stream";
+                req.ContentLength = payload.Length;
+                req.Timeout = 10000;
+                req.ReadWriteTimeout = 10000;
+                var sw = Stopwatch.StartNew();
+                using (var rs = req.GetRequestStream())
+                {
+                    rs.Write(payload, 0, payload.Length);
+                    rs.Flush();
+                }
+                using (var resp = (HttpWebResponse)req.GetResponse()) { }
+                sw.Stop();
+                if (sw.Elapsed.TotalSeconds > 0.05)
+                {
+                    bytesUp = payload.Length;
+                    upMbps = Math.Round((payload.Length * 8.0) / (sw.Elapsed.TotalSeconds * 1000000.0), 2);
+                }
+            }
+            catch { }
+
+            if (downMbps <= 0 && pingAvg < 0)
+                return Fail("Không thể kết nối Internet để đo tốc độ Wi-Fi. Hãy kiểm tra lại kết nối mạng!");
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "pingMs", pingAvg },
+                { "jitterMs", jitter },
+                { "downloadMbps", downMbps },
+                { "uploadMbps", upMbps },
+                { "bytesDown", bytesDown },
+                { "bytesUp", bytesUp },
+                { "server", serverUsed }
+            };
         }
 
         private static Dictionary<string, object> Ok(string msg)
