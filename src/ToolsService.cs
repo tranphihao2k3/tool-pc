@@ -538,6 +538,73 @@ namespace LapDoctor
                     if (okHz) _hw.BuildStaticSpecs(false);
                     return new Dictionary<string, object> { { "ok", okHz }, { "message", msg } };
 
+                case "set_display_mode":
+                {
+                    string dev = args.ContainsKey("dev") ? args["dev"] : "";
+                    int w = 0, h = 0, hz = 0;
+                    if (args.ContainsKey("w")) int.TryParse(args["w"], out w);
+                    if (args.ContainsKey("h")) int.TryParse(args["h"], out h);
+                    if (args.ContainsKey("hz")) int.TryParse(args["hz"], out hz);
+                    bool persist = args.ContainsKey("persist") && (args["persist"] == "1" || args["persist"].Equals("true", StringComparison.OrdinalIgnoreCase));
+                    int pw, ph, phz;
+                    string dmMsg;
+                    bool okDm = LowLevelHardware.ApplyDisplayMode(dev, w, h, hz, persist, out pw, out ph, out phz, out dmMsg);
+                    if (okDm && persist) _hw.BuildStaticSpecs(false);
+                    return new Dictionary<string, object>
+                    {
+                        { "ok", okDm },
+                        { "message", dmMsg },
+                        { "prevW", pw },
+                        { "prevH", ph },
+                        { "prevHz", phz }
+                    };
+                }
+
+                case "custom_display_edid":
+                {
+                    string regPath = args.ContainsKey("regKey") ? args["regKey"] : "";
+                    int w = 0, h = 0, hz = 0;
+                    if (args.ContainsKey("w")) int.TryParse(args["w"], out w);
+                    if (args.ContainsKey("h")) int.TryParse(args["h"], out h);
+                    if (args.ContainsKey("hz")) int.TryParse(args["hz"], out hz);
+                    bool autoRestart = args.ContainsKey("restart") && args["restart"] == "1";
+                    string edMsg;
+                    bool okEd = LowLevelHardware.AddCustomEdidMode(regPath, w, h, hz, out edMsg);
+                    if (okEd && autoRestart)
+                    {
+                        string rMsg;
+                        bool okR = LowLevelHardware.RestartGraphicsDriver(out rMsg);
+                        edMsg += "\n" + rMsg;
+                        if (okR)
+                        {
+                            System.Threading.Thread.Sleep(900);
+                            _hw.BuildStaticSpecs(false);
+                        }
+                    }
+                    else if (okEd)
+                    {
+                        _hw.BuildStaticSpecs(false);
+                    }
+                    return new Dictionary<string, object> { { "ok", okEd }, { "message", edMsg } };
+                }
+
+                case "reset_display_edid":
+                {
+                    string regPath = args.ContainsKey("regKey") ? args["regKey"] : "";
+                    bool autoRestart = !args.ContainsKey("restart") || args["restart"] == "1";
+                    string rsMsg;
+                    bool okRs = LowLevelHardware.ResetCustomEdidOverride(regPath, out rsMsg);
+                    if (okRs && autoRestart)
+                    {
+                        string rMsg;
+                        LowLevelHardware.RestartGraphicsDriver(out rMsg);
+                        rsMsg += "\n" + rMsg;
+                        System.Threading.Thread.Sleep(900);
+                    }
+                    if (okRs) _hw.BuildStaticSpecs(false);
+                    return new Dictionary<string, object> { { "ok", okRs }, { "message", rsMsg } };
+                }
+
                 case "battery_report":
                     return GenerateBatteryReport();
 

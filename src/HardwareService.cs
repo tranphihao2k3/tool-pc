@@ -675,7 +675,10 @@ namespace LapDoctor
                             { "whiteK", d.WhitePointK },
                             { "colorGrade", d.ColorGrade },
                             { "chromaText", d.ChromaticityText },
-                            { "modes", d.SupportedModes }
+                            { "regKeyPath", d.RegKeyPath ?? "" },
+                            { "hasEdidOverride", d.HasEdidOverride },
+                            { "modes", d.SupportedModes },
+                            { "allModes", d.AllModes }
                         });
                     }
                     PublishSection(seq, "displays", () => { _lastDisplays = disps; _staticSpecs["displays"] = dispList; }, true);
@@ -2085,10 +2088,11 @@ namespace LapDoctor
             }
         }
 
-        private static Dictionary<string, object> BuildBatteryDict(BatteryDetail b)
+        private static Dictionary<string, object> BuildBatteryUnitDict(BatteryDetail b)
         {
             return new Dictionary<string, object>
             {
+                { "index", b.Index > 0 ? b.Index : 1 },
                 { "hasBattery", b.HasBattery },
                 { "isCharging", b.IsCharging },
                 { "isDischarging", b.IsDischarging },
@@ -2107,6 +2111,24 @@ namespace LapDoctor
                 { "serial", b.SerialNumber ?? "—" },
                 { "status", b.StatusText ?? "—" }
             };
+        }
+
+        private static Dictionary<string, object> BuildBatteryDict(BatteryDetail b)
+        {
+            var dict = BuildBatteryUnitDict(b);
+            var unitList = new List<Dictionary<string, object>>();
+            if (b.Units != null && b.Units.Count > 0)
+            {
+                foreach (var u in b.Units)
+                    unitList.Add(BuildBatteryUnitDict(u));
+            }
+            else if (b.HasBattery)
+            {
+                unitList.Add(BuildBatteryUnitDict(b));
+            }
+            dict["count"] = unitList.Count;
+            dict["units"] = unitList;
+            return dict;
         }
 
         private List<Dictionary<string, object>> BuildAttentionAlerts(
@@ -2156,18 +2178,40 @@ namespace LapDoctor
                 }
             }
 
-            // Battery wear alert
-            if (bat.HasBattery && bat.HealthPct > 0 && bat.HealthPct < 80)
+            // Battery wear alert (supports dual/multi-battery laptops like ThinkPad Power Bridge)
+            if (bat.HasBattery)
             {
-                alerts.Add(new Dictionary<string, object>
+                if (bat.Units != null && bat.Units.Count > 1)
                 {
-                    { "level", bat.HealthPct < 60 ? "bad" : "warn" },
-                    { "title", "Pin còn " + bat.HealthPct.ToString("0.0") + "% dung lượng thiết kế (chai " + (100 - bat.HealthPct).ToString("0.0") + "%)" },
-                    { "desc", bat.FullChargeCapacityMwh.ToString("N0") + " / " + bat.DesignCapacityMwh.ToString("N0") + " mWh · " + bat.CycleCount + " chu kỳ sạc." },
-                    { "act", "specgo" },
-                    { "arg", "battery" },
-                    { "btn", "Xem Pin" }
-                });
+                    foreach (var u in bat.Units)
+                    {
+                        if (u.HealthPct > 0 && u.HealthPct < 80)
+                        {
+                            string uLabel = "Pin #" + u.Index + (!string.IsNullOrWhiteSpace(u.DeviceName) && u.DeviceName != "—" ? (" (" + u.DeviceName + ")") : "");
+                            alerts.Add(new Dictionary<string, object>
+                            {
+                                { "level", u.HealthPct < 60 ? "bad" : "warn" },
+                                { "title", uLabel + " còn " + u.HealthPct.ToString("0.0") + "% dung lượng thiết kế (chai " + (100 - u.HealthPct).ToString("0.0") + "%)" },
+                                { "desc", u.FullChargeCapacityMwh.ToString("N0") + " / " + u.DesignCapacityMwh.ToString("N0") + " mWh · " + (u.CycleCount > 0 ? (u.CycleCount + " chu kỳ sạc.") : "Không báo số chu kỳ.") },
+                                { "act", "specgo" },
+                                { "arg", "battery" },
+                                { "btn", "Xem Pin" }
+                            });
+                        }
+                    }
+                }
+                else if (bat.HealthPct > 0 && bat.HealthPct < 80)
+                {
+                    alerts.Add(new Dictionary<string, object>
+                    {
+                        { "level", bat.HealthPct < 60 ? "bad" : "warn" },
+                        { "title", "Pin còn " + bat.HealthPct.ToString("0.0") + "% dung lượng thiết kế (chai " + (100 - bat.HealthPct).ToString("0.0") + "%)" },
+                        { "desc", bat.FullChargeCapacityMwh.ToString("N0") + " / " + bat.DesignCapacityMwh.ToString("N0") + " mWh · " + bat.CycleCount + " chu kỳ sạc." },
+                        { "act", "specgo" },
+                        { "arg", "battery" },
+                        { "btn", "Xem Pin" }
+                    });
+                }
             }
 
             // Display running below Max Hz

@@ -42,28 +42,43 @@
 :root[data-density="spacious"] .card{padding:20px}
 :root[data-density="spacious"] .grid{gap:18px}
 :root[data-density="spacious"] .li{padding:12px 0}
-.set-hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;border-radius:14px;margin-bottom:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 13%,var(--surface)),color-mix(in srgb,var(--good) 7%,var(--surface)));border:1px solid color-mix(in srgb,var(--accent) 34%,var(--line));box-shadow:var(--shadow-sm)}
-.set-hero-title{font-family:var(--font-display);font-size:17.5px;font-weight:700;margin:0 0 6px}
-.set-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.95fr);gap:15px;align-items:start}
-.set-col{display:grid;gap:15px;min-width:0}
-.set-font-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%;margin-top:6px}
-.set-font-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface2);color:var(--fg);cursor:pointer;text-align:left;transition:border-color .15s,background .15s,transform .1s}
-.set-font-btn:hover{border-color:color-mix(in srgb,var(--accent) 60%,var(--line));transform:translateY(-1px)}
-.set-font-btn[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--surface2));box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
-.set-font-btn b{font-size:12.5px;line-height:1.25}
-.set-font-btn small{font-size:10.5px;color:var(--muted)}
-.set-preview{margin-top:12px;padding:12px 14px;border-radius:11px;background:linear-gradient(135deg,var(--surface2),color-mix(in srgb,var(--accent) 7%,var(--surface2)));border:1px solid var(--line)}
-.set-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.set-tile{display:flex;flex-direction:column;gap:7px;padding:12px;border-radius:11px;background:var(--surface2);border:1px solid var(--line);transition:border-color .15s}
-.set-tile:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
-.set-tile .ico{font-size:20px;line-height:1}
-.set-tile b{font-size:13px;line-height:1.25}
-.set-tile small{font-size:11.5px;color:var(--muted);line-height:1.4;flex:1}
-.set-dirs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
-.set-dir{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:var(--surface2);color:var(--fg);cursor:pointer;font-size:12.5px;font-weight:600;transition:border-color .15s,background .15s}
-.set-dir:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface2))}
-@media (max-width:960px){.set-grid{grid-template-columns:1fr}.set-font-grid,.set-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:540px){.set-font-grid,.set-tiles,.set-dirs{grid-template-columns:1fr}}
+.set-wrap{max-width:920px;display:flex;flex-direction:column;gap:20px}
+.set-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.set-sec{display:flex;flex-direction:column;gap:6px}
+.set-sec-h{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:0 2px}
+.set-list{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--surface) 65%,transparent);border-radius:10px;overflow:hidden;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 14px;border-bottom:1px solid color-mix(in srgb,var(--line) 75%,transparent);flex-wrap:wrap;transition:background .12s}
+.set-row:last-child{border-bottom:0}
+.set-row:hover{background:color-mix(in srgb,var(--surface2) 40%,transparent)}
+.set-row .st-l{min-width:200px;flex:1}
+.set-row .st-l b{display:block;font-size:13.5px;font-weight:600;color:var(--fg)}
+.set-row .st-l small{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.set-row .st-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.set-sel{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;min-width:190px;cursor:pointer}
+.set-sel:focus{border-color:var(--accent);outline:none}
+.set-range{display:flex;align-items:center;gap:10px;min-width:210px}
+.set-range input{width:140px;accent-color:var(--accent);cursor:pointer}
+@media (max-width:640px){.set-row{align-items:flex-start}.set-row .st-r{width:100%;justify-content:flex-start}}
+.tl-wrap{max-width:980px;display:flex;flex-direction:column;gap:16px}
+.tl-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 16px;border-radius:10px;border:1px solid color-mix(in srgb,var(--accent) 36%,var(--line));background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.tl-hero h2{font-size:16px;margin:0 0 3px}
+.tl-hero p{margin:0;font-size:12.5px;color:var(--muted)}
+.tl-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.tl-search{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:13px;width:260px;max-width:100%}
+.tl-search:focus{border-color:var(--accent);outline:none}
+.tl-sec{display:flex;flex-direction:column;gap:6px}
+.tl-sec-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px}
+.tl-sec-h span{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.tl-sec-h small{font-size:11.5px;color:var(--muted)}
+.tl-list{border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--surface) 65%,transparent);overflow:hidden}
+.tl-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 14px;border-bottom:1px solid color-mix(in srgb,var(--line) 75%,transparent);transition:background .12s}
+.tl-row:last-child{border-bottom:0}
+.tl-row:hover{background:color-mix(in srgb,var(--surface2) 40%,transparent)}
+.tl-l{min-width:0;flex:1}
+.tl-l .tl-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;font-weight:600;color:var(--fg)}
+.tl-l small{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.4}
+.tl-r{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+@media (max-width:680px){.tl-row{flex-direction:column;align-items:flex-start}.tl-r{width:100%;justify-content:flex-start}.tl-search{width:100%}}
 *{box-sizing:border-box}
 ::-webkit-scrollbar{width:7px;height:7px}
 ::-webkit-scrollbar-track{background:transparent}
@@ -297,6 +312,46 @@ tr:last-child td{border-bottom:0}
 .wp-scroll{max-height:58vh;overflow-y:auto;padding-right:4px;scroll-behavior:smooth}
 .wp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:10px}
 .wp-more{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 8px;color:var(--muted);font-size:12.5px}
+.app-top{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+.app-dirbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.app-dirbar .app-dir-path{flex:1;min-width:180px;font-family:var(--font-mono);font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-toolbar{display:flex;flex-direction:column;gap:10px;margin-bottom:12px;padding:12px 14px;border-radius:13px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.app-tb-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.app-search{position:relative;flex:1;min-width:220px;max-width:420px;display:flex;align-items:center}
+.app-search svg{position:absolute;left:11px;width:15px;height:15px;color:var(--muted);pointer-events:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.app-search input{width:100%;padding:7px 30px 7px 33px;border-radius:9px;background:var(--bg);border:1px solid var(--line);color:var(--fg);font-size:13px;min-height:34px;transition:border-color .15s,box-shadow .15s}
+.app-search input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 18%,transparent)}
+.app-search .app-clr{position:absolute;right:6px;border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:3px 6px;border-radius:6px}
+.app-search .app-clr:hover{color:var(--fg);background:var(--surface2)}
+.app-pills{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.app-pill{border:1px solid var(--line);background:var(--bg);color:var(--muted);padding:5px 10px;border-radius:8px;font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap;transition:all .15s}
+.app-pill:hover{color:var(--fg);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.app-pill[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 16%,var(--surface2));color:var(--accent);border-color:color-mix(in srgb,var(--accent) 50%,var(--line));font-weight:600}
+.app-tbl-card{padding:0;overflow:hidden}
+.app-tbl-wrap{overflow:auto;max-height:calc(100vh - 335px);min-height:340px}
+table.app-tbl{width:100%;border-collapse:separate;border-spacing:0;min-width:680px}
+table.app-tbl th{position:sticky;top:0;z-index:3;background:var(--surface2);padding:10px 12px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
+table.app-tbl td{padding:9px 12px;border-bottom:1px solid color-mix(in srgb,var(--line) 75%,transparent);vertical-align:middle}
+table.app-tbl tbody tr{cursor:pointer;transition:background .12s}
+table.app-tbl tbody tr:hover td{background:color-mix(in srgb,var(--surface2) 48%,transparent)}
+table.app-tbl tbody tr.sel td{background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+table.app-tbl tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+table.app-tbl tbody tr.rec td:first-child{box-shadow:inset 3px 0 0 var(--good)}
+table.app-tbl tbody tr.sel.rec td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.app-cell-name{display:flex;align-items:center;gap:10px;min-width:0}
+.app-ico{width:34px;height:34px;border-radius:9px;flex:none;display:grid;place-items:center;font-size:15px;font-weight:700;border:1px solid var(--line);background:var(--surface2)}
+.app-ico.office{background:color-mix(in srgb,var(--accent) 14%,var(--surface2));border-color:color-mix(in srgb,var(--accent) 32%,var(--line));color:var(--accent)}
+.app-ico.runtime{background:color-mix(in srgb,#a78bfa 15%,var(--surface2));border-color:color-mix(in srgb,#a78bfa 34%,var(--line));color:#a78bfa}
+.app-ico.oem{background:color-mix(in srgb,var(--good) 14%,var(--surface2));border-color:color-mix(in srgb,var(--good) 32%,var(--line));color:var(--good)}
+.app-ico.util{background:color-mix(in srgb,var(--warn) 14%,var(--surface2));border-color:color-mix(in srgb,var(--warn) 32%,var(--line));color:var(--warn)}
+.app-nm-wrap{min-width:0;display:flex;flex-direction:column;gap:2px}
+.app-nm-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.app-nm-top b{font-size:13.5px;font-weight:600;color:var(--fg)}
+.app-desc{font-size:12px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.app-cat-tag{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:2px 8px;border-radius:6px;background:var(--surface2);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+.app-st-col{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.app-act-col{display:flex;align-items:center;justify-content:flex-end;gap:6px;white-space:nowrap}
+.app-tbl-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 14px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--surface2) 40%,var(--surface));font-size:12px;color:var(--muted)}
 .wp-card{display:flex;flex-direction:column;border-radius:11px;overflow:hidden;background:var(--bg);border:1px solid var(--line);transition:border-color .15s,transform .15s}
 .wp-card:hover{border-color:var(--accent);transform:translateY(-2px)}
 .wp-thumb{position:relative;aspect-ratio:16/9;background:var(--surface2);overflow:hidden}
@@ -454,10 +509,12 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 @keyframes ldFlow{0%{background-position:0% 50%}100%{background-position:200% 50%}}
 @media (max-width:920px){
   .app{grid-template-columns:minmax(0,1fr)}
-  nav.side{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));justify-content:space-around;gap:2px}
+  nav.side{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));justify-content:flex-start;gap:4px;overflow-x:auto;scrollbar-width:none}
+  nav.side::-webkit-scrollbar{display:none}
   .brand,.side .foot{display:none}
-  .nb{flex-direction:column;gap:2px;font-size:10.5px;padding:6px 4px;flex:1;min-width:0;text-align:center;justify-content:center}
-  .main{padding-bottom:96px}
+  .nb{flex-direction:column;gap:2px;font-size:10.5px;padding:6px 8px;flex:1 0 auto;min-width:60px;white-space:nowrap;text-align:center;justify-content:center}
+  .nb[aria-current="page"]::before{left:8px;right:8px;top:0;bottom:auto;width:auto;height:2.5px;border-radius:0 0 3px 3px}
+  .main{padding-block:14px 96px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
   .big{font-size:25px}
   .toast{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
 }
@@ -721,7 +778,12 @@ function buildQuickReportData(wifis){
     const fullWh = (Number(bat.full || 0) / 1000).toFixed(1);
     const desWh = (Number(bat.design || 0) / 1000).toFixed(1);
     const pct = Number(bat.healthPct || 0).toFixed(1);
-    pinTxt = `${fullWh}/${desWh} Wh (${pct}%)`;
+    if(Array.isArray(bat.units) && bat.units.length > 1){
+      const detail = bat.units.map((u, idx) => `Pin ${u.index||idx+1}: ${Number(u.healthPct||0).toFixed(1)}%`).join(' · ');
+      pinTxt = `${fullWh}/${desWh} Wh (${pct}% · ${bat.units.length} pin — ${detail})`;
+    } else {
+      pinTxt = `${fullWh}/${desWh} Wh (${pct}%)`;
+    }
   }
 
   // 7. Serial máy
@@ -861,7 +923,7 @@ function runBackendActionModal(title, desc, cmdPreview, actionId, args={}, needA
         });
       }
       if(location.hash === '#tools') await loadToolsAndRender();
-      if(actionId === 'set_max_hz' || actionId === 'partition_shrink'){ S = await API.get('/api/specs?refresh=1'); route(false); startProgressiveSync(); }
+      if(actionId === 'set_max_hz' || actionId === 'partition_shrink' || actionId === 'custom_display_edid' || actionId === 'reset_display_edid'){ S = await API.get('/api/specs?refresh=1'); route(false); startProgressiveSync(); }
       if(actionId === 'install_pawnio'){ await pollBackendTick(); route(false); }
     }catch(err){
       toast('Lỗi: ' + err.message, 4500);
@@ -958,7 +1020,7 @@ function renderOverview(){
   const pwrTxt  = !secReady('battery')
     ? 'Đang kiểm tra…'
     : (bat.hasBattery
-      ? `Pin ${(bat.chargePct||0).toFixed(0)}% · Sức khỏe ${(bat.healthPct||0) > 100 ? bat.healthPct.toFixed(1) : (bat.healthPct||0).toFixed(0)}%`
+      ? `Pin ${(bat.chargePct||0).toFixed(0)}%${bat.count > 1 ? ` (${bat.count} pin)` : ''} · Sức khỏe ${(bat.healthPct||0) > 100 ? bat.healthPct.toFixed(1) : (bat.healthPct||0).toFixed(0)}%`
       : `AC · +12V ${L.v12 > 0 ? L.v12.toFixed(2) + ' V' : 'Ổn định'}`);
 
   const OV_ICO = {
@@ -1532,12 +1594,59 @@ const SPEC = {
     const extra = Math.max(0, b.full - b.design);
     const wear = Math.max(0, 100 - h);
     const chargerWeak = b.acOnline && b.isDischarging;
+    const units = Array.isArray(b.units) ? b.units : [];
+    const isMulti = units.length > 1;
+    const cycleSummary = isMulti
+      ? units.map((u, idx) => `Pin ${u.index||idx+1}: ${u.cycles > 0 ? u.cycles.toLocaleString('vi-VN') : '—'}`).join(' · ')
+      : (b.cycles > 0 ? b.cycles.toLocaleString('vi-VN') : 'Pin không báo số chu kỳ');
+    const unitCardsHtml = isMulti ? `
+      <div style="margin-top:14px">
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+          <h3 style="font-size:15px">Chi tiết từng viên Pin (${units.length} pin vật lý — Power Bridge / Dual Battery)</h3>
+          <span class="chip acc">Đọc trực tiếp qua IOCTL từng viên</span>
+        </div>
+        <div class="grid g2">
+          ${units.map((u, idx) => {
+            const uh = Number(u.healthPct || 0);
+            const uWear = Math.max(0, 100 - uh);
+            const uCharge = Number(u.chargePct || 0);
+            const uTone = tone(uh, 80, 60);
+            const uState = u.isCharging
+              ? `<span class="chip good">⚡ Đang sạc +${Number(u.watts||0).toFixed(1)} W</span>`
+              : (u.isDischarging
+                ? `<span class="chip warn">Đang xả -${Number(u.watts||0).toFixed(1)} W</span>`
+                : (u.acOnline ? '<span class="chip acc">Cắm sạc · Chờ / Đầy</span>' : '<span class="chip">Đang chờ</span>'));
+            return `
+            <section class="card">
+              <header>
+                <h2>Pin #${u.index || (idx + 1)}${u.name && u.name !== '—' ? ' · ' + esc(u.name) : ''}</h2>
+                ${uState}
+              </header>
+              <div class="grid g3" style="margin-bottom:10px">
+                <div><span class="lbl">Mức sạc hiện tại</span><div class="big num" style="font-size:22px">${uCharge.toFixed(0)}%</div></div>
+                <div><span class="lbl">Sức khỏe pin</span><div class="big num" style="font-size:22px;color:var(--${uTone})">${uh.toFixed(1)}%</div></div>
+                <div><span class="lbl">Độ chai</span><div class="big num" style="font-size:22px;color:var(--${uTone})">${uWear.toFixed(1)}%</div></div>
+              </div>
+              <div style="display:grid;gap:8px;margin-bottom:10px">
+                <div><div class="row" style="justify-content:space-between;font-size:12.5px"><span class="lbl">Sạc đầy / Thiết kế</span><b class="num">${Number(u.full||0).toLocaleString('vi-VN')} / ${Number(u.design||0).toLocaleString('vi-VN')} mWh</b></div><div class="bar ${uTone}"><i style="width:${Math.min(100,uh)}%"></i></div></div>
+                <div><div class="row" style="justify-content:space-between;font-size:12.5px"><span class="lbl">Đang tích trữ</span><b class="num">${Number(u.now||0).toLocaleString('vi-VN')} mWh (${uCharge.toFixed(1)}%)</b></div><div class="bar good"><i style="width:${Math.min(100,uCharge)}%"></i></div></div>
+              </div>
+              ${kv([
+                ['Chu kỳ sạc (Cycle Count)', u.cycles > 0 ? u.cycles.toLocaleString('vi-VN') : 'Không báo'],
+                ['Điện áp thực tế', Number(u.volt||0) > 0 ? Number(u.volt).toFixed(2) + ' V' : '—'],
+                ['Hãng sản xuất', esc(u.maker || '—')],
+                ['Lõi pin / Serial', esc((u.chem || '—') + (u.serial && u.serial !== '—' ? ' · S/N: ' + u.serial : ''))]
+              ])}
+            </section>`;
+          }).join('')}
+        </div>
+      </div>` : '';
     return `
     ${chargerWeak ? `<div class="banner" style="border-color:var(--bad)"><div><b style="color:var(--bad)">Cảnh báo sạc yếu / thiếu công suất!</b> <span>Máy đang cắm sạc AC nhưng pin vẫn bị tụt dòng (${b.watts.toFixed(1)} W). Có thể cục sạc đang bị yếu, công suất Watt thấp hơn thiết kế hoặc lỗi mạch sạc.</span></div></div>` : ''}
     <div class="grid g2">
       <section class="card">
         <header>
-          <h2>Sức khỏe Pin thực tế</h2>
+          <h2>${isMulti ? `Sức khỏe Pin tổng hợp (${units.length} viên pin)` : 'Sức khỏe Pin thực tế'}</h2>
           <span class="chip ${tone(h,80,60)}">${h>100?'Pin mới · Vượt thiết kế':h>=80?'Pin tốt':h>=60?'Chai trung bình':'Chai nhiều · Nên thay'}</span>
         </header>
         <div class="split" style="margin-bottom:14px">
@@ -1559,8 +1668,8 @@ const SPEC = {
           ['Trạng thái nguồn AC', b.acOnline ? '<span class="chip good">⚡ Đang cắm sạc AC</span>' : '<span class="chip warn">Đang rút sạc (Chạy pin)</span>'],
           ['Điện nạp / xả vào Pin', `<b class="num" data-spec-bat-signed>${b.isCharging ? ('+' + b.watts.toFixed(1) + ' W (Đang nạp vào pin)') : (b.isDischarging ? ('-' + b.watts.toFixed(1) + ' W (Đang xả từ pin)') : '0.0 W (Đã đầy / Giữ mức)')}</b>`],
           ['Công suất cục sạc cấp (ước tính)', `<b class="num" data-spec-charger-w>${b.acOnline ? ('~' + (L.chargerEstW||b.watts||0).toFixed(1) + ' W (Pin + CPU + GPU + Main)') : 'Đang rút sạc'}</b>`],
-          ['Phần trăm pin hiện tại', `<b data-spec-bat-pct>${b.chargePct.toFixed(1)}%</b>`],
-          ['Số chu kỳ sạc (Cycle Count)', b.cycles > 0 ? b.cycles.toLocaleString('vi-VN') : 'Pin không báo số chu kỳ'],
+          ['Phần trăm pin hiện tại', `<b data-spec-bat-pct>${b.chargePct.toFixed(1)}%${isMulti ? ` (${units.length} pin)` : ''}</b>`],
+          ['Số chu kỳ sạc (Cycle Count)', cycleSummary],
           ['Điện áp thực tế (Voltage)', b.volt.toFixed(2) + ' V'],
           ['Công nghệ lõi pin', esc(b.chem)],
           ['Hãng / Tên module pin', esc(b.maker + (b.name && b.name!=='—' ? ' · '+b.name : ''))],
@@ -1568,7 +1677,7 @@ const SPEC = {
         ])}
         <div style="margin-top:12px">${spark('batW',0,100,'tall')}</div>
       </section>
-    </div>`;
+    </div>${unitCardsHtml}`;
   },
 
   display: () => {
@@ -1625,22 +1734,72 @@ const SPEC = {
         moreRows.push(['Tọa độ CIE 1931', `<span class="mono" style="font-size:11.5px">${esc(d.chromaText || '—')}</span>`]);
       }
 
+      const allModes = Array.isArray(d.allModes) && d.allModes.length
+        ? d.allModes
+        : [{ w: d.curW, h: d.curH, hz: [d.curHz] }];
+      const curResKey = `${d.curW}x${d.curH}`;
+      const matchedMode = allModes.find(m => `${m.w}x${m.h}` === curResKey) || allModes[0];
+      const curHzList = (matchedMode && Array.isArray(matchedMode.hz) && matchedMode.hz.length) ? matchedMode.hz : [d.curHz];
+
       return `
       <section class="card">
         <header>
           <div><h2>#${i+1} · ${esc(d.name)}</h2><div class="hint">${esc(subParts)}</div></div>
-          <span class="chip ${belowMax?'warn':'good'}">${d.curHz} / ${d.maxHz} Hz</span>
+          <div class="row" style="gap:6px">
+            ${d.hasEdidOverride ? '<span class="chip acc">EDID Custom</span>' : ''}
+            <span class="chip ${belowMax?'warn':'good'}">${d.curHz} / ${d.maxHz} Hz</span>
+          </div>
         </header>
         ${kv([
           ['Chế độ đang chạy', `<b>${d.curW} × ${d.curH}</b> @ <b>${d.curHz} Hz</b>${belowMax ? ` <span class="hint">(Hỗ trợ tới ${d.maxHzNative} Hz)</span>` : ''}`],
           ['Hãng & Mã tấm nền', `${esc(d.maker)} · <span class="mono">${esc(d.edid)}</span>`]
         ])}
         ${gamutCompact}
+        <div style="margin:10px 0 12px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)">
+          <div class="row" style="justify-content:space-between;margin-bottom:8px;gap:6px">
+            <span class="lbl" style="margin:0">Chỉnh Độ phân giải &amp; Tần số quét</span>
+            <span class="hint">Tự hoàn tác sau 15s nếu đen màn</span>
+          </div>
+          <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+            <select id="dispRes_${i}" data-chg="dispResChg" data-i="${i}" style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;min-width:148px;flex:1">
+              ${allModes.map(m => {
+                const k = `${m.w}x${m.h}`;
+                const isNat = (m.w === d.maxW && m.h === d.maxH);
+                return `<option value="${k}" ${k===curResKey?'selected':''}>${m.w} × ${m.h}${isNat?' (Gốc)':''}</option>`;
+              }).join('')}
+            </select>
+            <select id="dispHz_${i}" style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;min-width:96px">
+              ${curHzList.map(hz => `<option value="${hz}" ${hz===d.curHz?'selected':''}>${hz} Hz</option>`).join('')}
+            </select>
+            <button class="btn pri sm" data-act="applyDispMode" data-arg="${i}">Áp dụng</button>
+          </div>
+        </div>
         <div class="row" style="gap:8px;flex-wrap:wrap">
-          ${belowMax ? `<button class="btn pri sm" data-act="maxHz" data-arg="${esc(d.deviceName)}">Bật ngay ${d.maxHzNative} Hz</button>` : ''}
+          ${belowMax ? `<button class="btn pri sm" data-act="maxHz" data-arg="${esc(d.deviceName)}">Bật nhanh ${d.maxHzNative} Hz</button>` : ''}
+          <button class="btn sm" data-act="toggleDispCustom" data-arg="dispCustom_${i}">Custom Độ phân giải / Hz ▾</button>
           <button class="btn sm" data-act="test" data-arg="lcd">Test điểm chết</button>
-          <button class="btn sm" data-act="shell" data-arg="displays">Cài đặt hiển thị</button>
-          <button class="btn sm" data-act="toggleDispMore" data-arg="dispMore_${i}" style="margin-left:auto">Xem thêm ▾</button>
+          <button class="btn sm" data-act="shell" data-arg="displays">Cài đặt Win</button>
+          <button class="btn sm" data-act="toggleDispMore" data-arg="dispMore_${i}" style="margin-left:auto">Chi tiết ▾</button>
+        </div>
+        <div id="dispCustom_${i}" style="display:none;margin-top:12px;padding:12px;border-radius:10px;background:var(--bg);border:1px solid color-mix(in srgb,var(--accent) 32%,var(--line))">
+          <div class="row" style="justify-content:space-between;margin-bottom:6px;gap:6px;flex-wrap:wrap">
+            <b style="font-size:13px">Custom Độ phân giải &amp; Hz (EDID Override · CVT-RB)</b>
+            <span class="chip warn">Cần quyền Admin</span>
+          </div>
+          <p class="hint" style="margin:0 0 10px">Thêm chế độ ngoài danh sách mặc định (giống CRU) bằng cách ghi <code class="mono">EDID_OVERRIDE</code> mà không sửa EDID gốc. Nếu màn hình không nhận hoặc báo <i>Out of Range</i>, bấm <b>Khôi phục EDID gốc</b>.</p>
+          ${d.regKeyPath ? `
+          <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">
+            <div class="fld" style="min-width:95px;flex:1"><label style="font-size:11.5px">Rộng (px)</label><input id="dispCW_${i}" type="number" min="640" max="7680" step="8" value="${d.curW}" style="width:100%;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px"></div>
+            <div class="fld" style="min-width:95px;flex:1"><label style="font-size:11.5px">Cao (px)</label><input id="dispCH_${i}" type="number" min="480" max="4320" step="2" value="${d.curH}" style="width:100%;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px"></div>
+            <div class="fld" style="min-width:85px;flex:1"><label style="font-size:11.5px">Tần số (Hz)</label><input id="dispCHz_${i}" type="number" min="24" max="360" step="1" value="${Math.min(360, d.curHz + 15)}" style="width:100%;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px"></div>
+          </div>
+          <label class="row" style="gap:8px;font-size:12.5px;color:var(--muted);margin-bottom:10px;cursor:pointer">
+            <input id="dispCRst_${i}" type="checkbox" checked> Tự khởi động lại Driver màn hình để nhận ngay (màn sẽ chớp 1–2 giây)
+          </label>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <button class="btn pri sm" data-act="customEdidAdd" data-arg="${i}">Tạo Custom Mode</button>
+            <button class="btn sm ${d.hasEdidOverride?'bad':''}" data-act="customEdidReset" data-arg="${i}">Khôi phục EDID gốc</button>
+          </div>` : '<p class="hint" style="margin:0">Windows không cung cấp khóa Registry EDID cho màn hình ảo/màn hình này.</p>'}
         </div>
         <div id="dispMore_${i}" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
           ${kv(moreRows)}
@@ -3481,13 +3640,13 @@ let toolQuickCat = 'all';
 let toolQuickQuery = '';
 const normVn = s => String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
 const TOOLTABS = [
-  ['setup',  '🆕 Thiết lập máy mới'],
-  ['quick',  '⚡ Tiện ích nhanh'],
-  ['evlog',  '🩺 Nhật ký lỗi'],
-  ['office', '📄 Office & Font'],
-  ['backup', '💾 Sao lưu'],
-  ['opt',    '🚀 Dọn rác & Tối ưu'],
-  ['disk',   '💽 Ổ cứng & BitLocker']
+  ['setup',  'Thiết lập máy mới'],
+  ['quick',  'Tiện ích nhanh'],
+  ['opt',    'Dọn rác & Tối ưu'],
+  ['office', 'Office & Font'],
+  ['backup', 'Sao lưu'],
+  ['disk',   'Ổ cứng & BitLocker'],
+  ['evlog',  'Nhật ký lỗi']
 ];
 
 const EV = {
@@ -3562,139 +3721,103 @@ function renderTools(){
 
   let body = '';
 
+  const tlRow = (title, desc, actionsHtml, badgeHtml = '') => `
+    <div class="tl-row">
+      <div class="tl-l">
+        <div class="tl-t"><span>${title}</span>${badgeHtml}</div>
+        <small>${desc}</small>
+      </div>
+      <div class="tl-r">${actionsHtml}</div>
+    </div>`;
+
   if(toolTab === 'setup'){
     body = `
-    <section class="card" style="margin-bottom:16px;border-color:color-mix(in srgb,var(--accent) 42%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 10%,var(--surface)),var(--surface))">
-      <div class="row" style="justify-content:space-between;gap:14px;flex-wrap:wrap">
-        <div style="flex:1;min-width:260px">
-          <div class="lbl" style="color:var(--accent)">SETUP PC / LAPTOP MỚI · 1-CLICK</div>
-          <h2 style="font-size:19px;margin:4px 0 6px">🚀 Thiết lập trọn bộ chuẩn Việt Nam cho máy mới</h2>
-          <p class="note" style="margin:0">1 chạm tự động làm tất cả: <b>Giờ Hà Nội (UTC+7) + 24h (dd/MM/yyyy)</b> · <b>Kéo This PC, Control Panel, Thùng rác ra Desktop</b> · <b>Menu chuột phải cổ điển Win 11 + Hiện đuôi file + Win+V + Tắt quảng cáo Start</b> · <b>DNS 1.1.1.1</b> · <b>Fix Share LAN &amp; Máy in</b>.</p>
+    <div class="tl-wrap">
+      <div class="tl-hero">
+        <div style="flex:1;min-width:240px">
+          <h2>Thiết lập trọn bộ chuẩn Việt Nam cho máy mới</h2>
+          <p>1 chạm tự làm hết: Giờ Hà Nội 24h · Icon Desktop · Chuột phải cổ điển Win 11 · DNS 1.1.1.1 · Fix Share LAN &amp; Máy in.</p>
         </div>
-        <button class="btn pri" style="padding:10px 18px;font-size:14px" data-act="setupNewPcAll">⚡ Thiết lập tất cả (1-Click)</button>
+        <button class="btn pri" data-act="setupNewPcAll">Thiết lập tất cả (1-Click)</button>
       </div>
-    </section>
 
-    <div class="ov-sec-head">
-      <h3>🖥 Giao diện, Ngày giờ &amp; Hình nền Desktop</h3>
-      <span>Nhấn là áp dụng ngay</span>
-    </div>
-    <div class="grid g4" style="margin-bottom:16px">
-      <div class="act">
-        <h3>🕒 Giờ Hà Nội (UTC+7) &amp; 24h</h3>
-        <p>Đặt múi giờ Hà Nội, định dạng 24h (HH:mm), ngày dd/MM/yyyy và đồng bộ giờ chuẩn Internet.</p>
-        <button class="btn sm pri" data-act="setupTimeVn">Cập nhật ngay</button>
+      <div class="tl-sec">
+        <div class="tl-sec-h"><span>Giao diện, Ngày giờ &amp; Desktop</span><small>Áp dụng ngay</small></div>
+        <div class="tl-list">
+          ${tlRow('Giờ Hà Nội (UTC+7) & định dạng 24h', 'Đặt múi giờ Việt Nam, ngày dd/MM/yyyy và đồng bộ giờ chuẩn Internet.', '<button class="btn sm pri" data-act="setupTimeVn">Cập nhật</button>')}
+          ${tlRow('Hiện Icon ngoài Desktop', 'Kéo This PC, Control Panel, Thùng rác và Thư mục User ra màn hình chính.', '<button class="btn sm pri" data-act="setupDesktopIcons">Kéo ra Desktop</button>')}
+          ${tlRow('Tinh chỉnh Windows 11/10 dễ dùng', 'Bật menu chuột phải cổ điển Win 11, hiện đuôi file, mở thẳng This PC, bật Win+V & tắt quảng cáo Start.', '<button class="btn sm pri" data-act="setupExplorer">Áp dụng chuẩn</button>')}
+          ${tlRow('Kho Hình Nền PC 4K', 'Chọn ảnh nền 4K (Anime, Marvel) siêu nhẹ, bấm cài tự tải ảnh gốc và đặt làm hình nền.', '<button class="btn sm good" data-act="wallpaperPicker">Mở Kho Ảnh 4K</button>')}
+        </div>
       </div>
-      <div class="act">
-        <h3>🖥 Kéo Icon ra Desktop</h3>
-        <p>Hiện ngay <b>This PC</b>, <b>Control Panel</b>, <b>Thùng rác</b> và <b>Thư mục User</b> ngoài màn hình chính.</p>
-        <button class="btn sm pri" data-act="setupDesktopIcons">Kéo ra Desktop</button>
-      </div>
-      <div class="act">
-        <h3>⚙ Tinh chỉnh Windows 11/10</h3>
-        <p>Hiện đuôi file, mở thẳng This PC, bật Menu chuột phải cổ điển Win 11, bật Win+V &amp; tắt quảng cáo Start.</p>
-        <button class="btn sm pri" data-act="setupExplorer">Áp dụng chuẩn</button>
-      </div>
-      <div class="act">
-        <h3>🖼 Cài Hình Nền 4K (Anime · Marvel)</h3>
-        <p>Chọn hình nền PC 4K bằng thumbnail siêu nhẹ, bấm cài tự tải ảnh gốc 4K &amp; đặt làm hình nền.</p>
-        <button class="btn sm good" data-act="wallpaperPicker">Mở Kho Hình Nền 4K</button>
-      </div>
-    </div>
 
-    <div class="ov-sec-head">
-      <h3>🧰 Tiện ích thiết yếu khi cài máy mới</h3>
-      <span>Gỡ bloatware · Driver · Máy in · Mạng · Nguồn</span>
-    </div>
-    <div class="grid g3">
-      <div class="act">
-        <h3>🧹 Gỡ App Cứng Đầu &amp; Bloatware</h3>
-        <p>1 chạm quét, gỡ sạch phần mềm rác (360, WPS, McAfee, Avast, OEM Store AppX…) và dọn tàn dư.</p>
-        <button class="btn sm bad" data-act="scanBloat">⚡ 1-Click Gỡ &amp; Dọn sạch</button>
-      </div>
-      <div class="act">
-        <h3>🧩 Quét &amp; Cài Driver WHQL</h3>
-        <p>Dò thiết bị thiếu driver (chấm than vàng) và cài driver chuẩn Microsoft WHQL.</p>
-        <button class="btn sm pri" data-act="scanDrivers">Quét thiếu Driver</button>
-      </div>
-      <div class="act">
-        <h3>🖨 Tự dò &amp; Cài Máy in USB/LAN</h3>
-        <p>Dò máy in cắm USB/LAN và tự nạp driver Offline + WHQL (hỗ trợ Canon 2900).</p>
-        <button class="btn sm" data-act="detectPrinters">Dò &amp; Cài Máy in</button>
-      </div>
-      <div class="act">
-        <h3>🔗 Fix Share LAN &amp; Đổi DNS</h3>
-        <p>Sửa sẵn lỗi Share LAN/Máy in (0x11b/0x709) và đặt DNS tốc độ cao 1.1.1.1 / 8.8.8.8.</p>
-        <div class="row" style="gap:6px">
-          <button class="btn sm pri" data-act="fixLanShare">Fix LAN</button>
-          <button class="btn sm" data-act="setDns" data-arg="cf">DNS 1.1.1.1</button>
-          <button class="btn sm" data-act="setDns" data-arg="gg">8.8.8.8</button>
-        </div>
-      </div>
-      <div class="act">
-        <h3>⚡ Nguồn &amp; Tiết kiệm ổ C:</h3>
-        <p>Tắt Fast Startup (tránh hao pin Laptop qua đêm) &amp; tắt Ngủ đông giải phóng 6–16 GB ổ C:.</p>
-        <div class="row" style="gap:6px">
-          <button class="btn sm" data-act="toggleFastBoot" data-arg="${ts.fastBootOn?'0':'1'}">${ts.fastBootOn?'Tắt Fast Startup':'Bật Fast Startup'}</button>
-          <button class="btn sm" data-act="toggleHiber" data-arg="${ts.hiberOn?'0':'1'}">${ts.hiberOn?'Tắt Ngủ đông':'Bật Ngủ đông'}</button>
-        </div>
-      </div>
-      <div class="act">
-        <h3>📦 Cài App cơ bản · Office · Restore</h3>
-        <p>Mở nhanh kho cài phần mềm 1-Click (Chrome, Zalo, EVKey, WinRAR, Office) hoặc tạo mốc khôi phục.</p>
-        <div class="row" style="gap:6px">
-          <button class="btn sm pri" data-act="go" data-arg="apps">Kho App</button>
-          <button class="btn sm" data-act="toolTab" data-arg="office">Office</button>
-          <button class="btn sm" data-act="createRestore">Restore Point</button>
+      <div class="tl-sec">
+        <div class="tl-sec-h"><span>Tiện ích thiết yếu khi cài máy mới</span><small>Gỡ rác · Driver · Máy in · Mạng · Nguồn</small></div>
+        <div class="tl-list">
+          ${tlRow('Gỡ phần mềm rác & Bloatware cứng đầu', 'Quét và gỡ sạch 360, WPS, McAfee, Avast, AppX rác cài sẵn cùng tác vụ ngầm.', '<button class="btn sm bad" data-act="scanBloat">Gỡ & Dọn sạch</button>')}
+          ${tlRow('Quét & cài Driver thiếu (WHQL)', 'Tìm thiết bị chấm than vàng trong Device Manager và cài driver chuẩn Microsoft.', '<button class="btn sm pri" data-act="scanDrivers">Quét Driver</button>')}
+          ${tlRow('Tự dò & cài Máy in USB / LAN', 'Nhận diện máy in đang cắm và tự nạp driver (hỗ trợ Canon 2900 & WHQL).', '<button class="btn sm" data-act="detectPrinters">Dò máy in</button>')}
+          ${tlRow('Fix Share LAN & đổi DNS nhanh', 'Sửa lỗi chia sẻ máy in/thư mục LAN (0x11b/0x709) và đổi DNS 1.1.1.1 / 8.8.8.8.', '<button class="btn sm pri" data-act="fixLanShare">Fix LAN</button><button class="btn sm" data-act="setDns" data-arg="cf">1.1.1.1</button><button class="btn sm" data-act="setDns" data-arg="gg">8.8.8.8</button>')}
+          ${tlRow('Nguồn & tiết kiệm dung lượng ổ C:', 'Tắt Fast Startup tránh hao pin Laptop qua đêm; tắt Ngủ đông giải phóng 6–16 GB ổ C:.', `<button class="btn sm" data-act="toggleFastBoot" data-arg="${ts.fastBootOn?'0':'1'}">${ts.fastBootOn?'Tắt Fast Startup':'Bật Fast Startup'}</button><button class="btn sm" data-act="toggleHiber" data-arg="${ts.hiberOn?'0':'1'}">${ts.hiberOn?'Tắt Ngủ đông':'Bật Ngủ đông'}</button>`)}
+          ${tlRow('Cài phần mềm cơ bản, Office & Điểm khôi phục', 'Mở nhanh kho cài Chrome, Zalo, EVKey, WinRAR, Office hoặc tạo mốc Restore Point.', '<button class="btn sm pri" data-act="go" data-arg="apps">Kho App</button><button class="btn sm" data-act="toolTab" data-arg="office">Office</button><button class="btn sm" data-act="createRestore">Restore Point</button>')}
         </div>
       </div>
     </div>`;
   } else if(toolTab === 'quick'){
+    const maintRows = [
+      ['bsod_check','Phân tích Màn hình xanh (BSOD)','Kiểm tra Minidump và nhật ký tắt nguồn đột ngột (Event Log Level 1).','wevtutil qe System /q:"*[System[(Level=1)]]" & dir C:\\Windows\\Minidump',false,'bsod man hinh xanh minidump dump loi'],
+      ['network_reset','Sửa lỗi mất mạng / Reset TCP-IP','Xóa cache DNS, đặt lại Winsock & TCP/IP khi Wi-Fi chập chờn.','ipconfig /flushdns & netsh winsock reset & netsh int ip reset',true,'reset mang tcp ip winsock mat mang wifi'],
+      ['sfc_scan','Kiểm tra tệp hệ thống Windows (SFC)','Quét phát hiện file hệ thống Windows bị hỏng hoặc lỗi sau cập nhật.','sfc /verifyonly',true,'sfc kiem tra file he thong windows loi']
+    ];
     const QGROUPS = [
       {
-        id: 'net', title: '🌐 Mạng LAN, Wi-Fi & Máy in', sub: 'Xử lý mạng nội bộ, mật khẩu Wi-Fi, DNS và sửa lỗi chia sẻ máy in',
+        id: 'net', title: 'Mạng LAN, Wi-Fi & Máy in',
         items: [
-          { kw:'wifi mat khau password mang', html:`<h3>🔑 Xem mật khẩu Wi-Fi đã lưu</h3><p>Hiện toàn bộ tên Wi-Fi &amp; mật khẩu từng kết nối kèm nút Copy 1 chạm.</p><button class="btn sm pri" data-act="wifiPass">Xem danh sách Wi-Fi</button>` },
-          { kw:'dns 1.1.1.1 8.8.8.8 ping mang', html:`<h3>🌐 Đổi nhanh DNS tốc độ cao</h3><p>Tăng tốc vào web, giảm ping game hoặc về mặc định của Router.</p><div class="row" style="gap:6px"><button class="btn sm" data-act="setDns" data-arg="cf">1.1.1.1</button><button class="btn sm" data-act="setDns" data-arg="gg">8.8.8.8</button><button class="btn sm" data-act="setDns" data-arg="dhcp">Mặc định</button></div>` },
-          { kw:'share lan may in 0x11b 0x709 0x7c smb', html:`<h3>🔗 Fix Share LAN (0x11b / 0x709 / 0x7c)</h3><p>Sửa dứt điểm lỗi kết nối máy in &amp; thư mục chia sẻ LAN trên Win 10/11 22H2–24H2.</p><button class="btn sm pri" data-act="fixLanShare">Fix LAN 1-Click</button>` },
-          { kw:'quet 254 ip lan may in share smb', html:`<h3>📡 Quét 254 IP LAN (Máy in &amp; Share)</h3><p>Quét song song toàn bộ mạng nội bộ tìm máy tính chia sẻ thư mục và máy in mạng.</p><button class="btn sm pri" data-act="lanScan">Quét 254 IP LAN</button>` },
-          { kw:'may in usb lan canon 2900 whql driver printer', html:`<h3>🖨 Nhận diện &amp; Cài Máy in USB/LAN</h3><p>Dò máy in cắm USB (kể cả thiếu driver), hỗ trợ cài Canon 2900 &amp; driver WHQL.</p><button class="btn sm" data-act="detectPrinters">Quét &amp; Cài máy in</button>` },
-          { kw:'ket may in spooler hang doi', html:`<h3>🖨 Sửa lỗi kẹt Máy in (Spooler)</h3><p>Xóa sạch hàng đợi lệnh in bị treo và khởi động lại dịch vụ Print Spooler.</p><button class="btn sm" data-act="fixSpooler">Xóa lệnh kẹt &amp; Sửa</button>` }
+          { kw:'wifi mat khau password mang', title:'Xem mật khẩu Wi-Fi đã lưu', desc:'Hiện danh sách Wi-Fi và mật khẩu từng kết nối kèm nút Copy 1 chạm.', act:'<button class="btn sm pri" data-act="wifiPass">Xem Wi-Fi</button>' },
+          { kw:'dns 1.1.1.1 8.8.8.8 ping mang', title:'Đổi DNS tốc độ cao', desc:'Tăng tốc vào web, giảm ping game hoặc trả về mặc định của Router.', act:'<button class="btn sm" data-act="setDns" data-arg="cf">1.1.1.1</button><button class="btn sm" data-act="setDns" data-arg="gg">8.8.8.8</button><button class="btn sm" data-act="setDns" data-arg="dhcp">Mặc định</button>' },
+          { kw:'share lan may in 0x11b 0x709 0x7c smb', title:'Fix Share LAN & Máy in (0x11b / 0x709)', desc:'Sửa lỗi kết nối máy in và thư mục chia sẻ mạng nội bộ trên Win 10/11.', act:'<button class="btn sm pri" data-act="fixLanShare">Fix LAN</button>' },
+          { kw:'quet 254 ip lan may in share smb', title:'Quét 254 IP mạng LAN', desc:'Tìm nhanh các máy tính chia sẻ thư mục và máy in trong cùng mạng nội bộ.', act:'<button class="btn sm" data-act="lanScan">Quét LAN</button>' },
+          { kw:'may in usb lan canon 2900 whql driver printer', title:'Dò & cài Máy in USB / LAN', desc:'Nhận diện máy in đang cắm và tự cài driver (hỗ trợ Canon 2900 & WHQL).', act:'<button class="btn sm" data-act="detectPrinters">Dò máy in</button>' },
+          { kw:'ket may in spooler hang doi', title:'Sửa lỗi kẹt lệnh in (Print Spooler)', desc:'Xóa sạch hàng đợi lệnh in bị treo và khởi động lại dịch vụ in.', act:'<button class="btn sm" data-act="fixSpooler">Xóa lệnh kẹt</button>' }
         ]
       },
       {
-        id: 'mobile', title: '📱 Điện thoại, Desktop & Tiện ích File', sub: 'Kết nối iPhone/Android, lịch âm desktop, phân tích dung lượng & chuyển đổi ảnh',
+        id: 'mobile', title: 'Điện thoại, Desktop & File',
         items: [
-          { kw:'dien thoai iphone android qr file clipboard scrcpy airplay chieu man hinh', html:`<h3>📱 Liên kết Điện thoại (QR · Scrcpy · AirPlay)</h3><p>Quét QR gửi/nhận file &amp; Clipboard 2 chiều + chiếu Android 60 FPS &amp; AirPlay iPhone/iPad.</p><button class="btn sm pri" data-act="phoneLink">Mở Liên kết ĐT</button>` },
-          { kw:'hinh nen wallpaper 4k anime marvel sieu anh hung desktop', html:`<h3>🖼 Kho Hình Nền 4K (Anime · Marvel)</h3><p>Duyệt ảnh nền PC 4K bằng thumbnail siêu nhẹ chống lag, bấm cài tự tải ảnh gốc 4K &amp; đặt làm hình nền.</p><button class="btn sm pri" data-act="wallpaperPicker">Mở Kho Hình Nền 4K</button>` },
-          { kw:'lich am 5d desktop tet widget am lich', html:`<h3>🌙 Lịch Âm 5D Ngoài Desktop</h3><p>Widget kính trong suốt xem Âm/Dương lịch, Can Chi, ghi chú ngày &amp; đếm ngược Tết.</p><button class="btn sm good" data-act="lunarToggle">Bật / Tắt Lịch Âm 5D</button>` },
-          { kw:'treesize dung luong o dia thu muc file nang', html:`<h3>📊 TreeSize Mini (Phân tích dung lượng)</h3><p>Quét nhanh xem thư mục/file nào đang chiếm nhiều GB nhất trên ổ đĩa để dọn gọn.</p><button class="btn sm pri" data-act="treeSize">Phân tích ổ đĩa</button>` },
-          { kw:'doi dinh dang anh png jpg ico bmp gif tiff convert image', html:`<h3>🖼 Đổi định dạng ảnh Offline</h3><p>Chuyển nhanh ảnh PNG ↔ JPG ↔ BMP ↔ GIF ↔ TIFF ↔ ICO (256px) ngay trên máy.</p><button class="btn sm" data-act="imgConvert">Đổi định dạng ảnh</button>` }
+          { kw:'dien thoai iphone android qr file clipboard scrcpy airplay chieu man hinh', title:'Liên kết Điện thoại (QR · Scrcpy · AirPlay)', desc:'Quét QR gửi/nhận file & Clipboard 2 chiều, chiếu màn hình Android 60 FPS và iPhone.', act:'<button class="btn sm pri" data-act="phoneLink">Mở kết nối</button>' },
+          { kw:'hinh nen wallpaper 4k anime marvel sieu anh hung desktop', title:'Kho Hình Nền PC 4K', desc:'Duyệt ảnh nền 4K siêu nhẹ, bấm cài tự tải ảnh gốc và đặt làm hình nền.', act:'<button class="btn sm" data-act="wallpaperPicker">Mở Kho Ảnh</button>' },
+          { kw:'lich am 5d desktop tet widget am lich', title:'Lịch Âm 5D ngoài Desktop', desc:'Widget kính trong suốt xem Âm/Dương lịch, Can Chi, ghi chú ngày & đếm ngược Tết.', act:'<button class="btn sm good" data-act="lunarToggle">Bật / Tắt</button>' },
+          { kw:'treesize dung luong o dia thu muc file nang', title:'Phân tích dung lượng ổ đĩa (TreeSize Mini)', desc:'Xem thư mục hoặc file nào đang chiếm nhiều GB nhất để dọn gọn.', act:'<button class="btn sm pri" data-act="treeSize">Phân tích</button>' },
+          { kw:'doi dinh dang anh png jpg ico bmp gif tiff convert image', title:'Đổi định dạng ảnh Offline', desc:'Chuyển nhanh PNG, JPG, BMP, GIF, TIFF, ICO (256px) ngay trên máy không cần mạng.', act:'<button class="btn sm" data-act="imgConvert">Đổi ảnh</button>' }
         ]
       },
       {
-        id: 'repair', title: '🛡 Diệt Virus, Gỡ Bloatware & Sửa lỗi nhanh', sub: 'Xử lý virus shortcut USB, phần mềm cứng đầu, thiếu driver và treo giao diện',
+        id: 'repair', title: 'Bảo mật, Diệt Virus & Sửa lỗi nhanh',
         items: [
-          { kw:'diet virus shortcut usb an thu muc lnk autorun', html:`<h3>🦠 Diệt Virus Shortcut USB / Ổ đĩa</h3><p>Xóa shortcut/script độc hại, autorun.inf và hiện lại toàn bộ thư mục bị virus ẩn.</p><button class="btn sm pri" data-act="shortcutVirus">Quét &amp; Diệt Shortcut</button>` },
-          { kw:'go app cung dau 360 wps mcafee avast bloatware', html:`<h3>🧹 Gỡ App Cứng Đầu (360 / WPS / Bloat)</h3><p>1 chạm tự động quét, gỡ sạch (360, WPS, McAfee, Avast, IObit, Store AppX…) và dọn toàn bộ tàn dư, tác vụ ngầm.</p><button class="btn sm bad" data-act="scanBloat">⚡ 1-Click Gỡ &amp; Dọn sạch</button>` },
-          { kw:'windows defender diet virus antivirus bao ve thoi gian thuc tamper protection tat bat', html:`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%"><h3 style="margin:0">🛡 Windows Defender (Real-Time)</h3><span class="chip ${ts.defenderRtOn!==false?'good':'warn'}">${ts.defenderRtOn!==false?'Đang bật':'Đã tắt'}</span></div><p>Tạm tắt/bật lại bảo vệ thời gian thực qua PowerShell &amp; Group Policy chuẩn${ts.tamperOn?' · <b style="color:var(--warn)">Tamper Protection đang bật</b>':''}.</p><div class="row" style="gap:6px"><button class="btn sm ${ts.defenderRtOn!==false?'warn':'good'}" data-act="toggleDefender" data-arg="${ts.defenderRtOn!==false?'0':'1'}">${ts.defenderRtOn!==false?'Tắt Defender':'Bật lại Defender'}</button><button class="btn sm" data-act="openDefenderUi">Mở Win Security</button></div>` },
-          { kw:'tuong lua firewall windows tat bat domain private public', html:`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%"><h3 style="margin:0">🔥 Tường lửa Windows Firewall</h3><span class="chip ${ts.firewallOn!==false?'good':'warn'}">${ts.firewallOn!==false?'Đang bật':'Đã tắt'}</span></div><p>Tắt/bật nhanh Windows Firewall trên toàn bộ 3 profile (Domain, Private, Public) qua <code class="mono">netsh advfirewall</code>.</p><button class="btn sm ${ts.firewallOn!==false?'warn':'good'}" data-act="toggleFirewall" data-arg="${ts.firewallOn!==false?'0':'1'}">${ts.firewallOn!==false?'Tắt toàn bộ Tường lửa':'Bật lại Tường lửa'}</button>` },
-          { kw:'driver whql thieu cham than vang device manager', html:`<h3>🧩 Quét &amp; Cài Driver WHQL</h3><p>Dò thiết bị thiếu driver (chấm than vàng) và mở Windows Update Driver WHQL chính chủ.</p><button class="btn sm" data-act="scanDrivers">Quét thiếu Driver</button>` },
-          { kw:'restart taskbar explorer treo do man hinh', html:`<h3>🖥 Restart Taskbar / Explorer</h3><p>Sửa nhanh lỗi đơ Taskbar, mất icon hoặc treo Explorer không cần khởi động lại máy.</p><button class="btn sm" data-act="restartExp">Restart Explorer</button>` }
+          { kw:'diet virus shortcut usb an thu muc lnk autorun', title:'Diệt Virus Shortcut USB / Ổ đĩa', desc:'Xóa shortcut/script độc hại, autorun.inf và hiện lại thư mục bị ẩn.', act:'<button class="btn sm pri" data-act="shortcutVirus">Quét & Diệt</button>' },
+          { kw:'go app cung dau 360 wps mcafee avast bloatware', title:'Gỡ App cứng đầu & Bloatware', desc:'Quét và gỡ sạch 360, WPS, McAfee, Avast, IObit, Store AppX rác cùng tàn dư.', act:'<button class="btn sm bad" data-act="scanBloat">Gỡ & Dọn sạch</button>' },
+          { kw:'windows defender diet virus antivirus bao ve thoi gian thuc tamper protection tat bat', title:'Windows Defender (Bảo vệ thời gian thực)', badge:`<span class="chip ${ts.defenderRtOn!==false?'good':'warn'}">${ts.defenderRtOn!==false?'Đang bật':'Đã tắt'}</span>`, desc:`Tạm tắt hoặc bật lại Windows Defender${ts.tamperOn?' · <b style="color:var(--warn)">Tamper Protection đang bật</b>':''}.`, act:`<button class="btn sm ${ts.defenderRtOn!==false?'warn':'good'}" data-act="toggleDefender" data-arg="${ts.defenderRtOn!==false?'0':'1'}">${ts.defenderRtOn!==false?'Tắt Defender':'Bật lại'}</button><button class="btn sm" data-act="openDefenderUi">Win Security</button>` },
+          { kw:'tuong lua firewall windows tat bat domain private public', title:'Tường lửa Windows Firewall', badge:`<span class="chip ${ts.firewallOn!==false?'good':'warn'}">${ts.firewallOn!==false?'Đang bật':'Đã tắt'}</span>`, desc:'Tắt hoặc bật lại Windows Firewall trên cả 3 profile (Domain, Private, Public).', act:`<button class="btn sm ${ts.firewallOn!==false?'warn':'good'}" data-act="toggleFirewall" data-arg="${ts.firewallOn!==false?'0':'1'}">${ts.firewallOn!==false?'Tắt Tường lửa':'Bật lại'}</button>` },
+          { kw:'driver whql thieu cham than vang device manager', title:'Quét & cài Driver thiếu (WHQL)', desc:'Dò thiết bị chấm than vàng và cài driver chính chủ từ Windows Update.', act:'<button class="btn sm" data-act="scanDrivers">Quét Driver</button>' },
+          { kw:'restart taskbar explorer treo do man hinh', title:'Khởi động lại Taskbar / Explorer', desc:'Sửa nhanh lỗi đơ thanh Taskbar hoặc mất icon mà không cần khởi động lại máy.', act:'<button class="btn sm" data-act="restartExp">Restart Explorer</button>' },
+          ...maintRows.map(([id,n,d,c,adm,kw]) => ({
+            kw, title: n, desc: d,
+            act: `<button class="btn sm" data-act="maint" data-arg="${encodeURIComponent(JSON.stringify([id,n,d,c,adm]))}">Chạy kiểm tra</button>`
+          }))
         ]
       },
       {
-        id: 'sys', title: '⚙ Hệ thống, Sao lưu, Phân vùng & Nguồn', sub: 'Backup dữ liệu, kiểm tra bản quyền, Windows Update, format ổ dữ liệu, BIOS và tiết kiệm ổ C:',
+        id: 'sys', title: 'Hệ thống, Sao lưu & Nguồn',
         items: [
-          { kw:'windows update cap nhat tat update chuyen sau wuauserv usosvc gpo bat lai', html:`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%"><h3 style="margin:0">🔄 Windows Update (Chuyên sâu)</h3><span class="chip ${ts.winUpdateOn!==false?'acc':'warn'}">${ts.winUpdateOn!==false?'Đang bật':'Đã tắt'}</span></div><p>Tắt/bật lại đồng bộ Services (<code class="mono">wuauserv</code>, <code class="mono">UsoSvc</code>), Group Policy chặn cập nhật &amp; Scheduled Task.</p><button class="btn sm ${ts.winUpdateOn!==false?'warn':'good'}" data-act="toggleWinUpdate" data-arg="${ts.winUpdateOn!==false?'0':'1'}">${ts.winUpdateOn!==false?'Tắt Update chuyên sâu':'Bật lại Windows Update'}</button>` },
-          { kw:'backup restore phuc hoi sao luu zalo wifi desktop documents data', html:`<h3>💾 Backup &amp; Phục hồi Zalo + Wi-Fi + Data</h3><p>Sao lưu 1 chạm toàn bộ Wi-Fi, Desktop, Documents &amp; File Zalo sang USB, hoặc <b>phục hồi ngược lại 1-Click</b> sau khi cài Win.</p><div class="row" style="gap:6px"><button class="btn sm pri" data-act="quickBackupAll">Backup 1-Click</button><button class="btn sm good" data-act="quickRestoreAll">♻️ Phục hồi 1-Click</button></div>` },
-          { kw:'ban quyen windows office slmgr ospp tib acronis', html:`<h3>🛡 Bản quyền Win/Office &amp; Bung .TIB</h3><p>Kiểm tra chi tiết trạng thái bản quyền Windows/Office hoặc mở Acronis bung ảnh .TIB.</p><div class="row" style="gap:6px"><button class="btn sm" data-act="licenseCheck">Xem bản quyền</button><button class="btn sm" data-act="openTib">Bung .TIB</button></div>` },
-          { kw:'format o du lieu phan vung mbr gpt uefi', html:`<h3>💽 Format Ổ Dữ Liệu &amp; MBR → GPT</h3><p>Format nhanh phân vùng dữ liệu (chặn ổ C:) hoặc kiểm tra chuyển MBR → GPT không mất dữ liệu.</p><div class="row" style="gap:6px"><button class="btn sm warn" data-act="formatDataVol">Format ổ dữ liệu</button><button class="btn sm" data-act="mbr2gptCheck">Kiểm tra MBR→GPT</button></div>` },
-          { kw:'bios uefi khoi dong f2 f10 del', html:`<h3>🔧 Khởi động thẳng vào BIOS / UEFI</h3><p>Tự khởi động lại vào thẳng BIOS, không cần dò phím F2 / F10 / F12 / Del.</p><button class="btn sm bad" data-act="rebootUefi">Vào BIOS / UEFI ngay</button>` },
-          { kw:'restore point diem khoi phuc windows', html:`<h3>🛡 Tạo Điểm khôi phục Windows</h3><p>Tạo mốc System Restore Point an toàn trước khi sửa máy / cài driver.</p><button class="btn sm" data-act="createRestore">Tạo Restore Point</button>` },
-          { kw:'ngu dong hibernate hiberfil giai phong o c', html:`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%"><h3 style="margin:0">💾 Chế độ Ngủ đông</h3><span class="chip ${ts.hiberOn?'warn':'good'}">${ts.hiberOn?'Đang bật':'Đã tắt'}</span></div><p>Tắt để xóa <code class="mono">hiberfil.sys</code>, giải phóng 6–16 GB ổ C:.</p><button class="btn sm" data-act="toggleHiber" data-arg="${ts.hiberOn?'0':'1'}">${ts.hiberOn?'Tắt (Giải phóng C:)':'Bật lại Ngủ đông'}</button>` },
-          { kw:'khoi dong nhanh fast startup hao pin', html:`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%"><h3 style="margin:0">⚡ Khởi động nhanh</h3><span class="chip ${ts.fastBootOn?'acc':''}">${ts.fastBootOn?'Đang bật':'Đã tắt'}</span></div><p>Tắt Fast Startup giúp Laptop không hao pin qua đêm &amp; dễ vào BIOS.</p><button class="btn sm" data-act="toggleFastBoot" data-arg="${ts.fastBootOn?'0':'1'}">${ts.fastBootOn?'Tắt Fast Startup':'Bật Fast Startup'}</button>` },
-          { kw:'bao cao pin lich su battery report html', html:`<h3>📊 Báo cáo Pin lịch sử HTML</h3><p>Tạo &amp; mở biểu đồ lịch sử chai pin theo tháng của Windows.</p><button class="btn sm" data-act="batReport">Xem báo cáo Pin</button>` }
+          { kw:'windows update cap nhat tat update chuyen sau wuauserv usosvc gpo bat lai', title:'Windows Update (Chuyên sâu)', badge:`<span class="chip ${ts.winUpdateOn!==false?'acc':'warn'}">${ts.winUpdateOn!==false?'Đang bật':'Đã tắt'}</span>`, desc:'Tắt hoặc bật lại đồng bộ dịch vụ wuauserv, UsoSvc, Policy & Scheduled Task.', act:`<button class="btn sm ${ts.winUpdateOn!==false?'warn':'good'}" data-act="toggleWinUpdate" data-arg="${ts.winUpdateOn!==false?'0':'1'}">${ts.winUpdateOn!==false?'Tắt Update':'Bật lại'}</button>` },
+          { kw:'backup restore phuc hoi sao luu zalo wifi desktop documents data', title:'Backup & Phục hồi Zalo + Wi-Fi + Data', desc:'Sao lưu 1 chạm Wi-Fi, Desktop, Documents & Zalo sang USB hoặc phục hồi lại sau khi cài Win.', act:'<button class="btn sm pri" data-act="quickBackupAll">Backup 1-Click</button><button class="btn sm good" data-act="quickRestoreAll">Phục hồi</button>' },
+          { kw:'ban quyen windows office slmgr ospp tib acronis', title:'Bản quyền Windows / Office & Bung .TIB', desc:'Kiểm tra trạng thái kích hoạt Windows/Office hoặc mở Acronis bung ảnh .TIB.', act:'<button class="btn sm" data-act="licenseCheck">Xem bản quyền</button><button class="btn sm" data-act="openTib">Bung .TIB</button>' },
+          { kw:'format o du lieu phan vung mbr gpt uefi', title:'Format ổ dữ liệu & kiểm tra MBR → GPT', desc:'Format nhanh ổ dữ liệu (tự chặn ổ C:) hoặc kiểm tra chuyển MBR sang GPT không mất dữ liệu.', act:'<button class="btn sm warn" data-act="formatDataVol">Format ổ dữ liệu</button><button class="btn sm" data-act="mbr2gptCheck">MBR → GPT</button>' },
+          { kw:'bios uefi khoi dong f2 f10 del', title:'Khởi động thẳng vào BIOS / UEFI', desc:'Tự khởi động lại vào thẳng BIOS, không cần bấm phím F2 / F10 / F12 / Del.', act:'<button class="btn sm bad" data-act="rebootUefi">Vào BIOS ngay</button>' },
+          { kw:'restore point diem khoi phuc windows', title:'Tạo Điểm khôi phục (Restore Point)', desc:'Lưu mốc an toàn cho Windows trước khi sửa máy hoặc cài driver.', act:'<button class="btn sm" data-act="createRestore">Tạo mốc</button>' },
+          { kw:'ngu dong hibernate hiberfil giai phong o c', title:'Chế độ Ngủ đông (Hibernate)', badge:`<span class="chip ${ts.hiberOn?'warn':'good'}">${ts.hiberOn?'Đang bật':'Đã tắt'}</span>`, desc:'Tắt để xóa file hiberfil.sys, giải phóng 6–16 GB dung lượng ổ C:.', act:`<button class="btn sm" data-act="toggleHiber" data-arg="${ts.hiberOn?'0':'1'}">${ts.hiberOn?'Tắt Ngủ đông':'Bật lại'}</button>` },
+          { kw:'khoi dong nhanh fast startup hao pin', title:'Khởi động nhanh (Fast Startup)', badge:`<span class="chip ${ts.fastBootOn?'acc':''}">${ts.fastBootOn?'Đang bật':'Đã tắt'}</span>`, desc:'Tắt giúp Laptop không hao pin qua đêm và dễ vào BIOS hơn.', act:`<button class="btn sm" data-act="toggleFastBoot" data-arg="${ts.fastBootOn?'0':'1'}">${ts.fastBootOn?'Tắt Fast Startup':'Bật lại'}</button>` },
+          { kw:'bao cao pin lich su battery report html', title:'Báo cáo lịch sử Pin Windows (HTML)', desc:'Tạo và mở biểu đồ lịch sử chai pin theo tháng gốc của Windows.', act:'<button class="btn sm" data-act="batReport">Xem báo cáo</button>' }
         ]
       }
     ];
@@ -3703,50 +3826,35 @@ function renderTools(){
     const totalQuickCount = QGROUPS.reduce((s, g) => s + g.items.length, 0);
     const catPills = [
       ['all', `Tất cả (${totalQuickCount})`],
-      ['net', '🌐 Mạng & Máy in'],
-      ['mobile', '📱 Điện thoại & File'],
-      ['repair', '🛡 Virus & Sửa lỗi'],
-      ['sys', '⚙ Hệ thống & Backup']
+      ['net', 'Mạng & Máy in'],
+      ['mobile', 'Điện thoại & File'],
+      ['repair', 'Bảo mật & Sửa lỗi'],
+      ['sys', 'Hệ thống']
     ];
 
     const groupsHtml = QGROUPS.map(g => {
       if(toolQuickCat !== 'all' && toolQuickCat !== g.id) return '';
-      const matched = g.items.filter(it => !qNorm || normVn(it.kw + ' ' + it.html.replace(/<[^>]+>/g,' ')).includes(qNorm));
+      const matched = g.items.filter(it => !qNorm || normVn(it.kw + ' ' + it.title + ' ' + it.desc).includes(qNorm));
       if(!matched.length) return '';
       return `
-      <div class="qgrp" style="margin-bottom:18px">
-        <div class="row" style="justify-content:space-between;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid color-mix(in srgb,var(--line) 75%,transparent)">
-          <div><h3 style="font-size:15px;margin:0">${g.title}</h3><div class="hint">${g.sub}</div></div>
-          <span class="chip">${matched.length} công cụ</span>
-        </div>
-        <div class="grid g3">
-          ${matched.map(it => `<div class="act">${it.html}</div>`).join('')}
+      <div class="tl-sec">
+        <div class="tl-sec-h"><span>${g.title}</span><small>${matched.length} tiện ích</small></div>
+        <div class="tl-list">
+          ${matched.map(it => tlRow(it.title, it.desc, it.act, it.badge || '')).join('')}
         </div>
       </div>`;
     }).join('');
 
     body = `
-    <div class="card" style="padding:12px 14px;margin-bottom:16px">
-      <div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <div class="tl-wrap">
+      <div class="tl-bar">
         <div class="row" style="gap:6px;flex-wrap:wrap">
           ${catPills.map(([cid, lbl]) => `<button class="btn sm ${toolQuickCat===cid?'pri':''}" data-act="toolQCat" data-arg="${cid}">${lbl}</button>`).join('')}
         </div>
-        <div style="position:relative;flex:1;min-width:210px;max-width:320px">
-          <input id="toolSearch" value="${esc(toolQuickQuery)}" data-chg="toolSearch" placeholder="🔍 Tìm nhanh (wifi, máy in, virus, qr…)" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 12px;font-size:13px">
-        </div>
+        <input id="toolSearch" class="tl-search" value="${esc(toolQuickQuery)}" data-chg="toolSearch" placeholder="Tìm nhanh (wifi, máy in, virus, qr…)">
       </div>
-    </div>
-    ${groupsHtml || '<div class="card"><p class="note" style="margin:0">Không tìm thấy tiện ích nào khớp với từ khóa <b>' + esc(toolQuickQuery) + '</b>.</p></div>'}
-    <section class="card">
-      <header><h2>Chẩn đoán & Sửa lỗi hệ thống Windows</h2><span class="chip">Công cụ kỹ thuật</span></header>
-      <div class="grid g3">
-        ${[
-          ['bsod_check','Phân tích Màn hình xanh (BSOD)','Kiểm tra Minidump và nhật ký tắt nguồn đột ngột (Event Log Level 1).','wevtutil qe System /q:"*[System[(Level=1)]]" & dir C:\\Windows\\Minidump',false],
-          ['network_reset','Sửa lỗi mất mạng / Reset TCP-IP','Xóa cache DNS, đặt lại Winsock & TCP/IP khi chập chờn Wi-Fi.','ipconfig /flushdns & netsh winsock reset & netsh int ip reset',true],
-          ['sfc_scan','Kiểm tra tệp hệ thống (SFC)','Quét phát hiện file hệ thống Windows bị hỏng hoặc lỗi cập nhật.','sfc /verifyonly',true]
-        ].map(([id,n,d,c,adm])=>`<div class="act" style="background:var(--surface2)"><h3>${n}</h3><p>${d}</p><button class="btn sm pri" data-act="maint" data-arg="${encodeURIComponent(JSON.stringify([id,n,d,c,adm]))}">⚡ Chạy ngay</button></div>`).join('')}
-      </div>
-    </section>`;
+      ${groupsHtml || '<div class="tl-list"><div class="tl-row"><div class="tl-l"><div class="tl-t">Không tìm thấy tiện ích phù hợp</div><small>Thử từ khóa khác như wifi, máy in, virus, backup, bios…</small></div></div></div>'}
+    </div>`;
   } else if(toolTab === 'office'){
     body = `
     <div class="grid g2" style="align-items:start">
@@ -4117,9 +4225,108 @@ function renderTools(){
 /* ============ 6. TAB TẢI & TỰ ĐỘNG CÀI ĐẶT ỨNG DỤNG MÁY MỚI (APPS) ============ */
 let APPS_DATA = null;
 let appCat = 'all';
-let appFilterMissingOnly = false;
+let appStatusFilter = 'all'; // 'all' | 'missing' | 'installed' | 'cached'
+let appSearchQ = '';
 const APP_SEL = new Set();
 let appProgTimer = null;
+
+function appNormSearch(s){
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+}
+
+function getFilteredApps(){
+  const items = (APPS_DATA && APPS_DATA.items) || [];
+  const q = appNormSearch(appSearchQ.trim());
+  const shown = items.filter(a => {
+    if(appCat !== 'all' && a.cat !== appCat) return false;
+    if(appStatusFilter === 'missing' && a.installed) return false;
+    if(appStatusFilter === 'installed' && !a.installed) return false;
+    if(appStatusFilter === 'cached' && !a.cached) return false;
+    if(q){
+      const hay = appNormSearch(`${a.name} ${a.id} ${a.desc} ${a.brandMatch||''} ${a.cat}`);
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  shown.sort((a,b) => (b.recommended?1:0) - (a.recommended?1:0));
+  return shown;
+}
+
+const APP_CAT_META = {
+  office:  { lbl:'Văn phòng',   ico:'💼' },
+  runtime: { lbl:'Thư viện nền', ico:'🧩' },
+  oem:     { lbl:'App hãng',    ico:'💻' },
+  util:    { lbl:'Tiện ích',    ico:'🛠' }
+};
+
+function renderAppsTableRows(shown, p, running){
+  if(!shown.length){
+    return `<tr><td colspan="5" style="text-align:center;padding:28px 16px">
+      <div style="color:var(--muted);margin-bottom:8px">Không tìm thấy ứng dụng phù hợp với bộ lọc hiện tại.</div>
+      <button class="btn sm" data-act="appResetFilters">✕ Xóa bộ lọc &amp; tìm kiếm</button>
+    </td></tr>`;
+  }
+  return shown.map(a => {
+    const checked = APP_SEL.has(a.id);
+    const qst = (p.itemStates && p.itemStates[a.id]) || a.qState || '';
+    const cm = APP_CAT_META[a.cat] || { lbl: a.cat, ico: '📦' };
+    return `
+      <tr class="${checked?'sel':''} ${a.recommended?'rec':''}" data-act="appToggleCard" data-arg="${a.id}">
+        <td style="width:40px;text-align:center">
+          <input type="checkbox" ${checked?'checked':''} ${running?'disabled':''} tabindex="-1" aria-label="Chọn ${esc(a.name)}">
+        </td>
+        <td>
+          <div class="app-cell-name">
+            <span class="app-ico ${a.cat}">${cm.ico}</span>
+            <div class="app-nm-wrap">
+              <div class="app-nm-top">
+                <b>${esc(a.name)}</b>
+                ${a.recommended ? '<span class="chip acc" style="font-size:10.5px;padding:1px 6px">★ Đúng hãng</span>' : ''}
+                ${a.officePack ? '<span class="chip" style="font-size:10.5px;padding:1px 6px">Cơ bản</span>' : ''}
+              </div>
+              <span class="app-desc" title="${esc(a.desc)}">${esc(a.desc)}</span>
+            </div>
+          </div>
+        </td>
+        <td style="width:120px">
+          <span class="app-cat-tag">${cm.lbl}</span>
+        </td>
+        <td style="width:215px">
+          <div class="app-st-col">
+            ${a.installed ? '<span class="chip good">✔ Đã cài</span>' : '<span class="chip warn">Chưa cài</span>'}
+            ${a.cached ? `<span class="chip acc" title="${esc(a.cachedName)}">💾 ${a.cachedMb} MB</span>` : ''}
+            <span data-appstate="${a.id}">${appStateChip(qst)}</span>
+          </div>
+        </td>
+        <td style="width:162px">
+          <div class="app-act-col">
+            ${a.installed ? `<button class="btn sm bad" data-act="appUninstallOne" data-arg="${a.id}" ${running?'disabled':''}>Gỡ</button>` : ''}
+            ${a.portalUrl && !a.cached
+              ? `<button class="btn sm" data-act="appOne" data-arg="${a.id}" ${running?'disabled':''}>↗ Trang hãng</button>`
+              : `<button class="btn sm ${a.installed?'':'pri'}" data-act="appOne" data-arg="${a.id}" ${running?'disabled':''}>${a.installed?'Cài lại':'Cài ngay'}</button>`}
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function updateAppsTableOnly(){
+  const d = APPS_DATA || { items:[], progress:{running:false,itemStates:{}} };
+  const p = d.progress || {running:false,itemStates:{}};
+  const running = !!p.running;
+  const shown = getFilteredApps();
+  const tbody = $('#appTbody');
+  if(tbody) tbody.innerHTML = renderAppsTableRows(shown, p, running);
+  const foot = $('#appFootInfo');
+  if(foot) foot.textContent = `Đang hiển thị ${shown.length} / ${(d.items||[]).length} ứng dụng · Đã tích chọn ${APP_SEL.size} mục`;
+  const chkAll = $('#appChkAll');
+  if(chkAll){
+    chkAll.checked = shown.length > 0 && shown.every(a => APP_SEL.has(a.id));
+    chkAll.indeterminate = shown.some(a => APP_SEL.has(a.id)) && !chkAll.checked;
+  }
+  const clrBtn = $('#appSearchClr');
+  if(clrBtn) clrBtn.style.display = appSearchQ ? 'inline-block' : 'none';
+}
 
 async function loadAppsAndRender(){
   if(APPS_DATA) renderApps();
@@ -4158,12 +4365,12 @@ function startAppsProgressPoll(){
 
 function appStateChip(st){
   switch(st){
-    case 'queued':      return '<span class="chip">Đang chờ</span>';
+    case 'queued':      return '<span class="chip">Chờ…</span>';
     case 'downloading': return '<span class="chip acc">⬇ Đang tải…</span>';
-    case 'installing':  return '<span class="chip warn">⚙ Đang cài đặt…</span>';
-    case 'done':        return '<span class="chip good">✔ Cài xong</span>';
-    case 'downloaded':  return '<span class="chip good">💾 Đã tải xong</span>';
-    case 'portal':      return '<span class="chip acc">↗ Đã mở trang hãng</span>';
+    case 'installing':  return '<span class="chip warn">⚙ Đang cài…</span>';
+    case 'done':        return '<span class="chip good">✔ Xong</span>';
+    case 'downloaded':  return '<span class="chip good">💾 Đã tải</span>';
+    case 'portal':      return '<span class="chip acc">↗ Đã mở</span>';
     case 'stopped':     return '<span class="chip warn">■ Đã dừng</span>';
     case 'error':       return '<span class="chip bad">✖ Lỗi</span>';
     default:            return '';
@@ -4203,64 +4410,41 @@ function renderApps(){
   const items = d.items || [];
   const p = d.progress || {running:false,total:0,done:0,phase:'Sẵn sàng',pct:0,logs:[],itemStates:{}};
   const running = !!p.running;
+  const cachedCount = items.filter(x => x.cached).length;
+  const selCount = APP_SEL.size;
+  const selInstalledCount = items.filter(x => x.installed && APP_SEL.has(x.id)).length;
 
   const CATS = [
     ['all',     `Tất cả (${items.length})`],
-    ['office',  `Văn phòng & Cơ bản (${items.filter(x=>x.cat==='office').length})`],
-    ['runtime', `Thư viện nền VC++/DX (${items.filter(x=>x.cat==='runtime').length})`],
-    ['oem',     `App hãng Laptop (${items.filter(x=>x.cat==='oem').length})`],
-    ['util',    `Tiện ích kỹ thuật (${items.filter(x=>x.cat==='util').length})`]
+    ['office',  `Văn phòng (${items.filter(x=>x.cat==='office').length})`],
+    ['runtime', `Thư viện nền (${items.filter(x=>x.cat==='runtime').length})`],
+    ['oem',     `App hãng (${items.filter(x=>x.cat==='oem').length})`],
+    ['util',    `Tiện ích (${items.filter(x=>x.cat==='util').length})`]
   ];
 
-  const shown = items.filter(a => {
-    if(appCat !== 'all' && a.cat !== appCat) return false;
-    if(appFilterMissingOnly && a.installed) return false;
-    return true;
-  });
-
-  // Sort recommended-for-this-PC first within OEM/All
-  shown.sort((a,b) => (b.recommended?1:0) - (a.recommended?1:0));
-
-  const selCount = APP_SEL.size;
+  const shown = getFilteredApps();
+  const allVisibleSelected = shown.length > 0 && shown.every(a => APP_SEL.has(a.id));
 
   $('#view').innerHTML = `
-  <section class="card" style="margin-bottom:14px">
-    <header>
+  <section class="card app-top">
+    <header style="margin-bottom:0">
       <div>
-        <h2>Nơi lưu bộ cài ứng dụng (Tái sử dụng Offline cho USB)</h2>
-        <div class="note">Các file tải từ mạng sẽ được lưu tại đây — lần sau cắm USB sang máy khác sẽ tự cài trực tiếp không cần tải lại.</div>
+        <h2>Kho Cài Ứng Dụng 1-Click &amp; Lưu Offline USB</h2>
+        <div class="note">Bộ cài tải về tự lưu lại để dùng Offline cho máy sau · Tự nhận diện dạng MSI / MSIX / ZIP / Portable &amp; Winget.</div>
       </div>
-      <div class="row">
-        <span class="chip good">✔ Đã cài trên máy: ${d.installedCount} / ${items.length}</span>
-        <span class="chip ${d.missingOfficeCount>0?'warn':'good'}">${d.missingOfficeCount>0 ? ('⚠ Thiếu '+d.missingOfficeCount+' app văn phòng cơ bản') : '✔ Đủ gói văn phòng cơ bản'}</span>
+      <div class="row" style="gap:6px">
+        <span class="chip good">✔ Đã cài: ${d.installedCount}/${items.length}</span>
+        <span class="chip ${d.missingOfficeCount>0?'warn':'good'}">${d.missingOfficeCount>0 ? ('⚠ Thiếu '+d.missingOfficeCount+' app cơ bản') : '✔ Đủ gói cơ bản'}</span>
+        ${cachedCount>0 ? `<span class="chip acc">💾 Lưu sẵn: ${cachedCount}</span>` : ''}
       </div>
     </header>
 
-    <div class="ctl" style="margin-bottom:12px">
-      <div class="fld" style="flex:1;min-width:260px">
-        <label>Thư mục lưu bộ cài (.exe / .msi / .zip)</label>
-        <input class="mono" value="${esc(d.saveDir)}" readonly>
-      </div>
-      <button class="btn" data-act="appPickDir" ${running?'disabled':''}>Đổi thư mục lưu…</button>
-      <button class="btn" data-act="appOpenDir">Mở thư mục lưu</button>
-      <button class="btn" data-act="appRescan" ${running?'disabled':''}>Quét lại thiếu / đủ</button>
-    </div>
-
-    <div class="row" style="justify-content:space-between;padding-top:10px;border-top:1px solid var(--line)">
-      <div class="row">
-        <button class="btn sm" data-act="appPresetOffice" ${running?'disabled':''}>Chọn gói Văn phòng chuẩn</button>
-        <button class="btn sm" data-act="appPresetMissing" ${running?'disabled':''}>Chọn app cơ bản còn thiếu</button>
-        <button class="btn sm" data-act="appClearSel" ${running?'disabled':''}>Bỏ chọn tất cả</button>
-        <label class="row" style="cursor:pointer;font-size:12.5px;color:var(--muted);margin-left:4px"><input type="checkbox" data-chg="appMissOnly" ${appFilterMissingOnly?'checked':''}> Chỉ hiện app chưa cài</label>
-      </div>
-      <div class="row">
-        ${running
-          ? `<button class="btn bad" data-act="appStop">■ Dừng ngay</button>`
-          : `<button class="btn good" data-act="appUpgradeAll" title="Nâng cấp hàng loạt các phần mềm đã cài trên máy qua Winget">⬆ Nâng cấp tất cả</button>
-             <button class="btn bad" data-act="appUninstallSel" ${items.filter(x=>x.installed && APP_SEL.has(x.id)).length===0?'disabled':''} title="Gỡ các ứng dụng đã cài đang được tích chọn">🗑 Gỡ đã chọn (${items.filter(x=>x.installed && APP_SEL.has(x.id)).length})</button>
-             <button class="btn" data-act="appStartDl" ${selCount===0?'disabled':''}>💾 Chỉ tải về (${selCount})</button>
-             <button class="btn pri" data-act="appStartInst" ${selCount===0?'disabled':''}>⬇ Tải &amp; Cài đặt (${selCount})</button>`}
-      </div>
+    <div class="app-dirbar">
+      <span class="lbl" style="white-space:nowrap">📂 Thư mục lưu:</span>
+      <span class="app-dir-path" title="${esc(d.saveDir)}">${esc(d.saveDir)}</span>
+      <button class="btn sm" data-act="appPickDir" ${running?'disabled':''}>Đổi thư mục…</button>
+      <button class="btn sm" data-act="appOpenDir">Mở thư mục</button>
+      <button class="btn sm" data-act="appRescan" ${running?'disabled':''}>↻ Quét lại</button>
     </div>
   </section>
 
@@ -4276,46 +4460,80 @@ function renderApps(){
     <div class="bar good" style="margin-bottom:10px"><i id="apBarAll" style="width:${p.total>0?Math.round(p.done/p.total*100):0}%"></i></div>
     <div class="lbl" style="margin-bottom:4px">Tiến độ tải / cài ứng dụng hiện tại</div>
     <div class="bar" style="margin-bottom:10px"><i id="apBarCur" style="width:${p.pct||0}%"></i></div>
-    <pre class="cmd" id="apLog" style="max-height:150px">${esc((p.logs||[]).join('\n'))}</pre>
+    <pre class="cmd" id="apLog" style="max-height:140px">${esc((p.logs||[]).join('\n'))}</pre>
   </section>
 
-  <div class="tabs" role="tablist">
-    ${CATS.map(([id,n])=>`<button class="tab" role="tab" aria-selected="${id===appCat}" data-act="appCat" data-arg="${id}">${n}</button>`).join('')}
+  <div class="app-toolbar">
+    <div class="app-tb-row">
+      <div class="app-pills" role="tablist">
+        ${CATS.map(([id,n])=>`<button class="app-pill" role="tab" aria-selected="${id===appCat}" data-act="appCat" data-arg="${id}">${n}</button>`).join('')}
+      </div>
+      <div class="row" style="gap:8px;flex:1;justify-content:flex-end;min-width:260px">
+        <div class="app-search">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="appSearchInp" placeholder="Tìm ứng dụng (chrome, zalo, pdf, asus, disk…)" value="${esc(appSearchQ)}" autocomplete="off">
+          <button class="app-clr" id="appSearchClr" data-act="appClearSearch" style="display:${appSearchQ?'inline-block':'none'}" title="Xóa tìm kiếm">✕</button>
+        </div>
+        <div class="seg" role="group" aria-label="Lọc trạng thái">
+          <button data-act="appStFilter" data-arg="all" aria-pressed="${appStatusFilter==='all'}">Tất cả</button>
+          <button data-act="appStFilter" data-arg="missing" aria-pressed="${appStatusFilter==='missing'}">Chưa cài</button>
+          <button data-act="appStFilter" data-arg="installed" aria-pressed="${appStatusFilter==='installed'}">Đã cài</button>
+          <button data-act="appStFilter" data-arg="cached" aria-pressed="${appStatusFilter==='cached'}">Lưu sẵn</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="app-tb-row" style="padding-top:8px;border-top:1px solid var(--line)">
+      <div class="row" style="gap:6px">
+        <button class="btn sm" data-act="appPresetOffice" ${running?'disabled':''}>⚡ Gói Văn phòng chuẩn</button>
+        <button class="btn sm" data-act="appPresetMissing" ${running?'disabled':''}>✨ Chọn app cơ bản thiếu</button>
+        <button class="btn sm" data-act="appClearSel" ${running || selCount===0?'disabled':''}>Bỏ chọn (${selCount})</button>
+      </div>
+      <div class="row" style="gap:6px">
+        ${running
+          ? `<button class="btn bad" data-act="appStop">■ Dừng tiến trình</button>`
+          : `<button class="btn sm good" data-act="appUpgradeAll" title="Nâng cấp hàng loạt các phần mềm đã cài trên máy qua Winget">⬆ Nâng cấp tất cả</button>
+             <button class="btn sm bad" data-act="appUninstallSel" ${selInstalledCount===0?'disabled':''} title="Gỡ các ứng dụng đã cài đang được tích chọn">🗑 Gỡ (${selInstalledCount})</button>
+             <button class="btn sm" data-act="appStartDl" ${selCount===0?'disabled':''}>💾 Chỉ tải (${selCount})</button>
+             <button class="btn sm pri" data-act="appStartInst" ${selCount===0?'disabled':''}>⬇ Tải &amp; Cài đặt (${selCount})</button>`}
+      </div>
+    </div>
   </div>
 
-  <div class="grid g3">
-    ${shown.map(a => {
-      const checked = APP_SEL.has(a.id);
-      const qst = (p.itemStates && p.itemStates[a.id]) || a.qState || '';
-      return `
-      <div class="acard ${checked?'sel':''} ${a.recommended?'rec':''}" data-act="appToggleCard" data-arg="${a.id}">
-        <div class="topr">
-          <div class="row" style="gap:8px;align-items:flex-start;flex-wrap:nowrap">
-            <input type="checkbox" ${checked?'checked':''} ${running?'disabled':''} tabindex="-1">
-            <div>
-              <h3 style="font-size:15px">${esc(a.name)}</h3>
-              <div class="row" style="gap:5px;margin-top:4px">
-                ${a.installed ? '<span class="chip good">✔ Đã cài</span>' : '<span class="chip warn">Thiếu</span>'}
-                ${a.recommended ? '<span class="chip acc">★ Đúng hãng máy</span>' : ''}
-                ${a.cached ? `<span class="chip good" title="${esc(a.cachedName)}">💾 Lưu sẵn ${a.cachedMb} MB</span>` : ''}
-                <span data-appstate="${a.id}">${appStateChip(qst)}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <p>${esc(a.desc)}</p>
-        <div class="row" style="justify-content:space-between;margin-top:2px;gap:6px">
-          <span class="hint">${a.canAutoDownload ? 'Tải & tự cài ngầm' : (a.cached ? 'Cài từ file lưu sẵn' : 'Mở trang tải hãng')}</span>
-          <div class="row" style="gap:6px;flex:none">
-            ${a.installed ? `<button class="btn sm bad" data-act="appUninstallOne" data-arg="${a.id}" ${running?'disabled':''}>Gỡ</button>` : ''}
-            ${a.portalUrl && !a.cached
-              ? `<button class="btn sm" data-act="appOne" data-arg="${a.id}" ${running?'disabled':''}>Mở trang tải</button>`
-              : `<button class="btn sm ${a.installed?'':'pri'}" data-act="appOne" data-arg="${a.id}" ${running?'disabled':''}>${a.installed?'Cài lại':'Cài ngay'}</button>`}
-          </div>
-        </div>
-      </div>`;
-    }).join('')}
-  </div>`;
+  <section class="card app-tbl-card">
+    <div class="app-tbl-wrap">
+      <table class="app-tbl">
+        <thead>
+          <tr>
+            <th style="width:40px;text-align:center">
+              <input type="checkbox" id="appChkAll" data-act="appToggleAllVisible" ${allVisibleSelected?'checked':''} ${running?'disabled':''} title="Chọn / bỏ chọn tất cả đang hiển thị">
+            </th>
+            <th>Ứng dụng &amp; Mô tả</th>
+            <th style="width:120px">Phân loại</th>
+            <th style="width:215px">Trạng thái &amp; Bộ cài</th>
+            <th style="width:162px;text-align:right">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody id="appTbody">
+          ${renderAppsTableRows(shown, p, running)}
+        </tbody>
+      </table>
+    </div>
+    <div class="app-tbl-foot">
+      <span id="appFootInfo">Đang hiển thị ${shown.length} / ${items.length} ứng dụng · Đã tích chọn ${selCount} mục</span>
+      <span>Mẹo: Bấm trực tiếp vào bất kỳ dòng nào để tích chọn nhanh · Gõ tiếng Việt không dấu vẫn tìm được</span>
+    </div>
+  </section>`;
+
+  const sInp = $('#appSearchInp');
+  if(sInp){
+    sInp.addEventListener('input', () => {
+      appSearchQ = sInp.value;
+      updateAppsTableOnly();
+    });
+  }
+  const chkAll = $('#appChkAll');
+  if(chkAll && !allVisibleSelected && shown.some(a => APP_SEL.has(a.id))) chkAll.indeterminate = true;
   if(running) updateAppsProgressDom(p);
 }
 
@@ -4596,181 +4814,157 @@ function renderSettings(){
   const curScale = Math.max(85, Math.min(125, Number(getSavedPref('uiScale', '100')) || 100));
   const curWt    = getSavedPref('uiWeight', 'normal');
   const curDens  = getSavedPref('uiDensity', 'normal');
-  const themeLbl = curTheme==='dark'?'Chế độ Tối':curTheme==='light'?'Chế độ Sáng':'Theme Tự động';
-  const fontMeta = UI_FONTS[curFont] || UI_FONTS.default;
-  const fontCards = [
-    ['default', 'Mặc định',     'Chakra + IBM Plex'],
-    ['segoe',   'Windows 11',   'Segoe UI chuẩn'],
-    ['bevn',    'Be Vietnam',   'Tối ưu dấu VN'],
-    ['inter',   'Inter',        'Tối giản hiện đại'],
-    ['tahoma',  'Tahoma',       'Rõ nét truyền thống'],
-    ['mono',    'Kỹ thuật',     'IBM Plex Mono']
+  const fontOpts = [
+    ['default', 'Mặc định (Chakra + IBM Plex)'],
+    ['segoe',   'Windows 11 (Segoe UI)'],
+    ['bevn',    'Be Vietnam Pro (Tối ưu dấu VN)'],
+    ['inter',   'Inter (Tối giản hiện đại)'],
+    ['tahoma',  'Tahoma (Rõ nét truyền thống)'],
+    ['mono',    'Kỹ thuật (IBM Plex Mono)']
   ];
 
   $('#view').innerHTML = `
-  <section class="set-hero">
-    <div style="min-width:240px;flex:1">
-      <div class="set-hero-title">⚙ Trung tâm Cài đặt &amp; Cá nhân hóa LapTool</div>
-      <div class="row" style="gap:6px">
+  <div class="set-wrap">
+    <div class="set-top">
+      <div class="row" style="gap:8px">
         <span class="chip ${APP_SET.isAdmin?'good':'warn'}">${APP_SET.isAdmin?'✔ Quyền Administrator':'⚠ Chế độ thường'}</span>
-        <span class="chip acc">🎨 ${themeLbl}</span>
-        <span class="chip">🔤 ${fontMeta.name.split(' (')[0]} · ${curScale}%</span>
-        <span class="chip">⏱ Cảm biến ${curPoll/1000}s</span>
+        <span class="chip acc">Portable v1.2.15</span>
+        <span class="hint">${esc(APP_SET.exePath || 'LapTool.exe')}</span>
+      </div>
+      <div class="row" style="gap:6px">
+        ${!APP_SET.isAdmin ? `<button class="btn sm pri" data-act="elevate">⚡ Chạy quyền Admin</button>` : ''}
+        <button class="btn sm" data-act="trayMin">📥 Thu nhỏ Tray</button>
+        <button class="btn sm" data-act="resetAppPrefs">🔄 Đặt lại mặc định</button>
       </div>
     </div>
-    <div class="row" style="gap:8px">
-      ${!APP_SET.isAdmin ? `<button class="btn sm pri" data-act="elevate">⚡ Chạy quyền Admin</button>` : ''}
-      <button class="btn sm" data-act="trayMin">📥 Thu nhỏ Tray</button>
-      <button class="btn sm" data-act="resetAppPrefs">🔄 Mặc định</button>
-    </div>
-  </section>
 
-  <div class="set-grid">
-    <!-- CỘT TRÁI: GIAO DIỆN & DESKTOP -->
-    <div class="set-col">
-      <section class="card">
-        <header>
-          <h2>🎨 Giao diện, Phông chữ &amp; Cỡ chữ</h2>
-          <span class="chip acc">${curScale}% · ${curDens==='compact'?'Gọn':curDens==='spacious'?'Thoáng':'Chuẩn'}</span>
-        </header>
-
-        <div class="li">
-          <div class="t"><b>Chế độ màu (Theme)</b><small>Tự động lưu cho mọi lần mở LapTool sau.</small></div>
-          <div class="seg">
-            <button data-act="setThemeMode" data-arg="dark" aria-pressed="${curTheme==='dark'}">🌙 Tối</button>
-            <button data-act="setThemeMode" data-arg="light" aria-pressed="${curTheme==='light'}">☀️ Sáng</button>
-            <button data-act="setThemeMode" data-arg="auto" aria-pressed="${curTheme==='auto'}">Tự động</button>
-          </div>
-        </div>
-
-        <div class="li" style="flex-direction:column;align-items:stretch;gap:4px">
-          <div class="t"><b>Phông chữ giao diện</b><small>Chọn trực tiếp bộ font ưa thích — áp dụng ngay toàn bộ app.</small></div>
-          <div class="set-font-grid">
-            ${fontCards.map(([k, lbl, sub]) => `
-              <button type="button" class="set-font-btn" data-act="setUiFont" data-arg="${k}" aria-pressed="${curFont===k}" style="font-family:${UI_FONTS[k].body}">
-                <b style="font-family:${UI_FONTS[k].display}">${lbl}</b>
-                <small>${sub}</small>
-              </button>`).join('')}
-          </div>
-        </div>
-
-        <div class="li" style="flex-direction:column;align-items:stretch;gap:8px">
-          <div class="row" style="justify-content:space-between">
-            <div class="t"><b>Cỡ chữ &amp; Tỷ lệ hiển thị</b><small>Kéo thanh trượt (85%–125%) hoặc chọn nhanh.</small></div>
+    <div class="set-sec">
+      <div class="set-sec-h">Giao diện &amp; Hiển thị</div>
+      <div class="set-list">
+        <div class="set-row">
+          <div class="st-l"><b>Chế độ màu (Theme)</b><small>Tự động lưu cho các lần mở LapTool tiếp theo.</small></div>
+          <div class="st-r">
             <div class="seg">
-              <button data-act="setUiScale" data-arg="90" aria-pressed="${curScale===90}">90%</button>
-              <button data-act="setUiScale" data-arg="100" aria-pressed="${curScale===100}">100%</button>
-              <button data-act="setUiScale" data-arg="110" aria-pressed="${curScale===110}">110%</button>
-              <button data-act="setUiScale" data-arg="120" aria-pressed="${curScale===120}">120%</button>
+              <button data-act="setThemeMode" data-arg="dark" aria-pressed="${curTheme==='dark'}">🌙 Tối</button>
+              <button data-act="setThemeMode" data-arg="light" aria-pressed="${curTheme==='light'}">☀️ Sáng</button>
+              <button data-act="setThemeMode" data-arg="auto" aria-pressed="${curTheme==='auto'}">Tự động</button>
             </div>
           </div>
-          <div class="row" style="gap:10px">
-            <span class="mono" style="font-size:11.5px;color:var(--muted)">85%</span>
-            <input type="range" min="85" max="125" step="5" value="${curScale}" data-chg="uiScale" style="flex:1;accent-color:var(--accent);cursor:pointer">
-            <span class="mono" style="font-size:11.5px;color:var(--muted)">125%</span>
+        </div>
+        <div class="set-row">
+          <div class="st-l"><b>Phông chữ giao diện</b><small>Áp dụng trực tiếp toàn bộ ứng dụng.</small></div>
+          <div class="st-r">
+            <select class="set-sel" data-chg="uiFont">
+              ${fontOpts.map(([k, lbl]) => `<option value="${k}" ${curFont===k?'selected':''}>${lbl}</option>`).join('')}
+            </select>
           </div>
         </div>
-
-        <div class="li">
-          <div class="t"><b>Độ đậm chữ</b><small>Tăng độ rõ nét cho chữ phụ &amp; màn độ tương phản thấp.</small></div>
-          <div class="seg">
-            <button data-act="setUiWeight" data-arg="normal" aria-pressed="${curWt==='normal'}">Thường</button>
-            <button data-act="setUiWeight" data-arg="bold" aria-pressed="${curWt==='bold'}">Đậm dễ đọc</button>
+        <div class="set-row">
+          <div class="st-l"><b>Cỡ chữ &amp; Tỷ lệ hiển thị</b><small>Điều chỉnh độ lớn giao diện từ 85% đến 125%.</small></div>
+          <div class="st-r">
+            <div class="set-range">
+              <input type="range" min="85" max="125" step="5" value="${curScale}" data-chg="uiScale">
+              <span class="chip acc mono" style="min-width:48px;justify-content:center">${curScale}%</span>
+            </div>
           </div>
         </div>
-
-        <div class="li">
-          <div class="t"><b>Mật độ bố cục</b><small>Chọn <b>Gọn</b> cho màn 13–14" hoặc <b>Thoáng</b> cho màn lớn.</small></div>
-          <div class="seg">
-            <button data-act="setUiDensity" data-arg="compact" aria-pressed="${curDens==='compact'}">Gọn</button>
-            <button data-act="setUiDensity" data-arg="normal" aria-pressed="${curDens==='normal'}">Chuẩn</button>
-            <button data-act="setUiDensity" data-arg="spacious" aria-pressed="${curDens==='spacious'}">Thoáng</button>
+        <div class="set-row">
+          <div class="st-l"><b>Độ đậm chữ</b><small>Tăng độ rõ nét cho chữ phụ trên màn hình tương phản thấp.</small></div>
+          <div class="st-r">
+            <div class="seg">
+              <button data-act="setUiWeight" data-arg="normal" aria-pressed="${curWt==='normal'}">Thường</button>
+              <button data-act="setUiWeight" data-arg="bold" aria-pressed="${curWt==='bold'}">Đậm</button>
+            </div>
           </div>
         </div>
-
-        <div class="set-preview">
-          <div class="row" style="justify-content:space-between;margin-bottom:4px">
-            <span style="font-family:var(--font-display);font-weight:700;font-size:14.5px">Xem trước: LapTool · LapLapCanTho.store</span>
-            <span class="chip good">96/100</span>
-          </div>
-          <div style="font-size:12.5px;color:var(--muted)">Kiểm định Laptop chuẩn tiếng Việt có dấu — <span class="mono" style="color:var(--accent)">CPU 48°C · SSD 98% · 100% sRGB</span></div>
-        </div>
-      </section>
-
-      <section class="card">
-        <header><h2>📊 Overlay, Widget &amp; Desktop</h2><span class="chip acc">Tiện ích nổi</span></header>
-        <div class="set-tiles">
-          <div class="set-tile">
-            <div class="ico">📈</div>
-            <b>Overlay Taskbar</b>
-            <small>Hiển thị CPU, GPU, Nhiệt độ &amp; FPS nổi ngay trên Taskbar.</small>
-            <button class="btn sm pri" data-act="toggleOverlay">Bật / Tắt</button>
-          </div>
-          <div class="set-tile">
-            <div class="ico">🌙</div>
-            <b>Lịch Âm 5D</b>
-            <small>Widget kính mờ ngoài Desktop xem Âm lịch, Can Chi &amp; đếm Tết.</small>
-            <button class="btn sm good" data-act="lunarToggle">Bật / Tắt</button>
-          </div>
-          <div class="set-tile">
-            <div class="ico">🖼</div>
-            <b>Hình nền 4K</b>
-            <small>Kho hình nền PC 4K (Anime · Marvel) tải &amp; đặt nền 1 chạm.</small>
-            <button class="btn sm" data-act="wallpaperPicker">Mở kho 4K</button>
+        <div class="set-row">
+          <div class="st-l"><b>Mật độ bố cục</b><small>Chọn Gọn cho màn 13–14" hoặc Thoáng cho màn lớn.</small></div>
+          <div class="st-r">
+            <div class="seg">
+              <button data-act="setUiDensity" data-arg="compact" aria-pressed="${curDens==='compact'}">Gọn</button>
+              <button data-act="setUiDensity" data-arg="normal" aria-pressed="${curDens==='normal'}">Chuẩn</button>
+              <button data-act="setUiDensity" data-arg="spacious" aria-pressed="${curDens==='spacious'}">Thoáng</button>
+            </div>
           </div>
         </div>
-      </section>
+      </div>
     </div>
 
-    <!-- CỘT PHẢI: HỆ THỐNG, THƯ MỤC & THÔNG TIN -->
-    <div class="set-col">
-      <section class="card">
-        <header><h2>🚀 Khởi động &amp; Hiệu năng</h2><span class="chip">Tối ưu pin</span></header>
-        <div class="li">
-          <div class="t"><b>Ghim biểu tượng LapTool ra Desktop</b><small>Tạo shortcut mở nhanh ngoài màn hình chính với logo ứng dụng mới.</small></div>
-          <button class="btn sm pri" data-act="pinDesktop">📌 Tạo ra Desktop</button>
+    <div class="set-sec">
+      <div class="set-sec-h">Khởi động &amp; Hệ thống</div>
+      <div class="set-list">
+        <div class="set-row">
+          <div class="st-l"><b>Ghim biểu tượng LapTool ra Desktop</b><small>Tạo shortcut mở nhanh ngoài màn hình chính kèm logo mới.</small></div>
+          <div class="st-r"><button class="btn sm pri" data-act="pinDesktop">📌 Tạo ra Desktop</button></div>
         </div>
-        <div class="li">
-          <div class="t"><b>Tự khởi động LapTool cùng Windows</b><small>Mở gọn không hỏi UAC mỗi khi bật máy.</small></div>
-          <label class="tg"><input type="checkbox" data-act="setAutoStart" data-arg="app" ${APP_SET.autoStart?'checked':''}><span></span></label>
+        <div class="set-row">
+          <div class="st-l"><b>Tự khởi động LapTool cùng Windows</b><small>Mở gọn không hỏi UAC mỗi khi khởi động máy.</small></div>
+          <div class="st-r"><label class="tg"><input type="checkbox" data-act="setAutoStart" data-arg="app" ${APP_SET.autoStart?'checked':''}><span></span></label></div>
         </div>
-        <div class="li">
-          <div class="t"><b>Tự mở Lịch Âm 5D ngoài Desktop</b><small>Chạy độc lập chế độ siêu nhẹ (<code class="mono">--lunar</code>).</small></div>
-          <label class="tg"><input type="checkbox" data-act="setAutoStart" data-arg="lunar" ${APP_SET.autoLunar?'checked':''}><span></span></label>
+        <div class="set-row">
+          <div class="st-l"><b>Tự mở Lịch Âm 5D ngoài Desktop</b><small>Chạy độc lập chế độ siêu nhẹ (<code class="mono">--lunar</code>).</small></div>
+          <div class="st-r"><label class="tg"><input type="checkbox" data-act="setAutoStart" data-arg="lunar" ${APP_SET.autoLunar?'checked':''}><span></span></label></div>
         </div>
-        <div class="li">
-          <div class="t"><b>Tần suất cập nhật cảm biến</b><small>Chọn 2–4 giây để tiết kiệm pin Laptop.</small></div>
-          <div class="seg">
-            <button data-act="setPollRate" data-arg="1000" aria-pressed="${curPoll===1000}">1s</button>
-            <button data-act="setPollRate" data-arg="2000" aria-pressed="${curPoll===2000}">2s</button>
-            <button data-act="setPollRate" data-arg="4000" aria-pressed="${curPoll===4000}">4s</button>
+        <div class="set-row">
+          <div class="st-l"><b>Tần suất cập nhật cảm biến</b><small>Chọn 2–4 giây để tiết kiệm pin Laptop.</small></div>
+          <div class="st-r">
+            <div class="seg">
+              <button data-act="setPollRate" data-arg="1000" aria-pressed="${curPoll===1000}">1s</button>
+              <button data-act="setPollRate" data-arg="2000" aria-pressed="${curPoll===2000}">2s</button>
+              <button data-act="setPollRate" data-arg="4000" aria-pressed="${curPoll===4000}">4s</button>
+            </div>
           </div>
         </div>
-        <div class="li">
-          <div class="t"><b>Trang mở mặc định khi vào app</b><small>Tự chuyển tới tab ưa thích ngay khi mở LapTool.</small></div>
-          <select data-chg="homeTab" style="background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:6px 10px">
-            ${VIEWS.filter(([id])=>id!=='settings').map(([id,n])=>`<option value="${id}" ${curHome===id?'selected':''}>${n}</option>`).join('')}
-          </select>
+        <div class="set-row">
+          <div class="st-l"><b>Trang mở mặc định khi vào app</b><small>Tự chuyển tới tab ưa thích ngay khi mở LapTool.</small></div>
+          <div class="st-r">
+            <select class="set-sel" data-chg="homeTab">
+              ${VIEWS.filter(([id])=>id!=='settings').map(([id,n])=>`<option value="${id}" ${curHome===id?'selected':''}>${n}</option>`).join('')}
+            </select>
+          </div>
         </div>
-      </section>
+      </div>
+    </div>
 
-      <section class="card">
-        <header><h2>📂 Thư mục dữ liệu &amp; Thông tin</h2><span class="chip good">Portable v1.2.15</span></header>
-        <div class="set-dirs">
-          <button class="set-dir" data-act="openAppDir" data-arg="app">📂 Thư mục App</button>
-          <button class="set-dir" data-act="openAppDir" data-arg="reports">📄 Thư mục Báo cáo</button>
-          <button class="set-dir" data-act="openAppDir" data-arg="wallpapers">🖼 Kho Hình nền 4K</button>
-          <button class="set-dir" data-act="openAppDir" data-arg="drivers">🔌 Kho Driver USB</button>
+    <div class="set-sec">
+      <div class="set-sec-h">Tiện ích nổi &amp; Thư mục dữ liệu</div>
+      <div class="set-list">
+        <div class="set-row">
+          <div class="st-l"><b>Overlay Taskbar</b><small>Hiển thị CPU, GPU, Nhiệt độ &amp; FPS nổi ngay trên thanh Taskbar.</small></div>
+          <div class="st-r"><button class="btn sm pri" data-act="toggleOverlay">Bật / Tắt</button></div>
         </div>
-        ${kv([
-          ['Thương hiệu', '<b>LapLapCanTho.store</b> — Laptop uy tín Cần Thơ'],
-          ['Tác giả', '<b>Trần Phi Hào</b>'],
-          ['Hotline / Zalo', `<a href="#" data-act="openExt" data-arg="https://zalo.me/0978648720" style="color:var(--good);font-weight:700;text-decoration:none">0978.648.720 (Mở Zalo)</a>`],
-          ['Facebook', `<a href="#" data-act="openExt" data-arg="https://www.facebook.com/tranphihao2k3" style="color:var(--accent);text-decoration:none">facebook.com/tranphihao2k3</a>`],
-          ['Website', `<a href="#" data-act="openExt" data-arg="https://laplapcantho.store" style="color:var(--accent);font-weight:600;text-decoration:none">https://laplapcantho.store</a>`],
-          ['Đường dẫn', `<span class="mono" style="font-size:11px;word-break:break-all">${esc(APP_SET.exePath || 'LapTool.exe')}</span>`]
-        ])}
-      </section>
+        <div class="set-row">
+          <div class="st-l"><b>Widget Lịch Âm 5D ngoài Desktop</b><small>Xem Âm lịch, Can Chi &amp; đếm ngày Tết dạng kính mờ.</small></div>
+          <div class="st-r"><button class="btn sm good" data-act="lunarToggle">Bật / Tắt</button></div>
+        </div>
+        <div class="set-row">
+          <div class="st-l"><b>Kho Hình nền PC 4K</b><small>Duyệt cuộn vô hạn hình nền 4K (Anime · Marvel · Cyberpunk) &amp; đặt nền 1 chạm.</small></div>
+          <div class="st-r"><button class="btn sm" data-act="wallpaperPicker">Mở kho 4K</button></div>
+        </div>
+        <div class="set-row">
+          <div class="st-l"><b>Mở nhanh thư mục lưu trữ</b><small>Truy cập trực tiếp thư mục dữ liệu Portable của ứng dụng.</small></div>
+          <div class="st-r">
+            <button class="btn sm" data-act="openAppDir" data-arg="app">📂 App</button>
+            <button class="btn sm" data-act="openAppDir" data-arg="reports">📄 Báo cáo</button>
+            <button class="btn sm" data-act="openAppDir" data-arg="wallpapers">🖼 Hình nền</button>
+            <button class="btn sm" data-act="openAppDir" data-arg="drivers">🔌 Driver USB</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="set-sec">
+      <div class="set-sec-h">Thông tin &amp; Hỗ trợ</div>
+      <div class="set-list">
+        <div class="set-row">
+          <div class="st-l"><b>LapLapCanTho.store</b><small>Phát triển bởi Trần Phi Hào — Hệ thống kiểm định &amp; mua bán Laptop uy tín Cần Thơ.</small></div>
+          <div class="st-r">
+            <button class="btn sm good" data-act="openExt" data-arg="https://zalo.me/0978648720">Zalo: 0978.648.720</button>
+            <button class="btn sm" data-act="openExt" data-arg="https://www.facebook.com/tranphihao2k3">Facebook</button>
+            <button class="btn sm" data-act="openExt" data-arg="https://laplapcantho.store">Website</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>`;
 }
@@ -5220,11 +5414,121 @@ const ACT = {
     if(!el) return;
     const open = el.style.display === 'none';
     el.style.display = open ? 'block' : 'none';
-    if(btn) btn.textContent = open ? 'Thu gọn ▴' : 'Xem thêm ▾';
+    if(btn) btn.textContent = open ? 'Thu gọn ▴' : 'Chi tiết ▾';
+  },
+  toggleDispCustom: (id, btn) => {
+    const el = document.getElementById(id);
+    if(!el) return;
+    const open = el.style.display === 'none';
+    el.style.display = open ? 'block' : 'none';
+    if(btn) btn.textContent = open ? 'Custom Độ phân giải / Hz ▴' : 'Custom Độ phân giải / Hz ▾';
+  },
+  applyDispMode: async idxStr => {
+    const idx = parseInt(idxStr, 10);
+    const d = (S.displays || [])[idx];
+    if(!d) return;
+    const resEl = document.getElementById('dispRes_' + idx);
+    const hzEl = document.getElementById('dispHz_' + idx);
+    if(!resEl || !hzEl) return;
+    const [wStr, hStr] = String(resEl.value || '').split('x');
+    const w = parseInt(wStr, 10), h = parseInt(hStr, 10), hz = parseInt(hzEl.value, 10);
+    if(!w || !h || !hz) return toast('Thông số độ phân giải/Hz không hợp lệ.');
+    if(w === d.curW && h === d.curH && hz === d.curHz) return toast('Màn hình đang chạy đúng chế độ này rồi.');
+    if(!API.isReal) return toast('Chế độ xem thử không thể đổi độ phân giải thật.');
+
+    const r = await API.post('/api/tools/run/set_display_mode', { dev: d.deviceName, w: String(w), h: String(h), hz: String(hz), persist: '0' });
+    if(!r || !r.ok) return toast((r && r.message) || 'Không thể chuyển chế độ hiển thị.');
+
+    const prevW = r.prevW || d.curW, prevH = r.prevH || d.curH, prevHz = r.prevHz || d.curHz;
+    let sec = 15;
+    let settled = false;
+    let timer = null;
+
+    const doRevert = async () => {
+      if(settled) return;
+      settled = true;
+      if(timer){ clearInterval(timer); timer = null; }
+      await API.post('/api/tools/run/set_display_mode', { dev: d.deviceName, w: String(prevW), h: String(prevH), hz: String(prevHz), persist: '0' });
+      toast(`Đã hoàn tác về ${prevW} × ${prevH} @ ${prevHz} Hz.`);
+    };
+
+    const m = modal({
+      title: 'Giữ cài đặt màn hình mới này?',
+      body: `<p class="note" style="margin:0 0 10px">Màn hình <b>${esc(d.name)}</b> đã chuyển sang <b>${w} × ${h} @ ${hz} Hz</b>.</p>
+             <p class="hint" style="margin:0">Nếu bạn không bấm xác nhận, hệ thống sẽ tự động hoàn tác về <b>${prevW} × ${prevH} @ ${prevHz} Hz</b> sau <b id="dispRevCnt" style="color:var(--warn)">15</b> giây.</p>`,
+      ok: 'Giữ thay đổi',
+      cancel: 'Hoàn tác ngay',
+      onOk: async () => {
+        if(settled) return;
+        settled = true;
+        if(timer){ clearInterval(timer); timer = null; }
+        const r2 = await API.post('/api/tools/run/set_display_mode', { dev: d.deviceName, w: String(w), h: String(h), hz: String(hz), persist: '1' });
+        toast((r2 && r2.message) || `Đã lưu ${w} × ${h} @ ${hz} Hz.`);
+        S = await API.get('/api/specs?refresh=1');
+        route(false);
+        startProgressiveSync();
+      },
+      mount: (el, closeFn) => {
+        timer = setInterval(async () => {
+          sec--;
+          const cEl = el.querySelector('#dispRevCnt');
+          if(cEl) cEl.textContent = String(Math.max(0, sec));
+          if(sec <= 0){
+            await doRevert();
+            closeFn();
+          }
+        }, 1000);
+      },
+      onClose: () => { if(!settled) doRevert(); }
+    });
+  },
+  customEdidAdd: idxStr => {
+    const idx = parseInt(idxStr, 10);
+    const d = (S.displays || [])[idx];
+    if(!d || !d.regKeyPath) return toast('Không có khóa Registry EDID cho màn hình này.');
+    const w = parseInt((document.getElementById('dispCW_' + idx) || {}).value, 10);
+    const h = parseInt((document.getElementById('dispCH_' + idx) || {}).value, 10);
+    const hz = parseInt((document.getElementById('dispCHz_' + idx) || {}).value, 10);
+    const rst = (document.getElementById('dispCRst_' + idx) || {}).checked ? '1' : '0';
+    if(!w || !h || !hz) return toast('Vui lòng nhập đầy đủ Rộng, Cao và Hz.');
+    runBackendActionModal(
+      `Tạo Custom Resolution ${w} × ${h} @ ${hz} Hz`,
+      `Ghi đè EDID_OVERRIDE (tính timing chuẩn CVT-RB) cho màn hình ${d.name}.${rst==='1'?' Driver màn hình sẽ tự khởi động lại (chớp 1–2 giây) để nhận ngay mode mới trong danh sách Độ phân giải / Hz ở trên.':' Bạn cần khởi động lại máy để Windows nhận mode mới.'}`,
+      `HKLM\\${d.regKeyPath}\\EDID_OVERRIDE -> ${w}x${h}@${hz}Hz`,
+      'custom_display_edid',
+      { regKey: d.regKeyPath, w: String(w), h: String(h), hz: String(hz), restart: rst },
+      true,
+      false
+    );
+  },
+  customEdidReset: idxStr => {
+    const idx = parseInt(idxStr, 10);
+    const d = (S.displays || [])[idx];
+    if(!d || !d.regKeyPath) return toast('Không có khóa Registry EDID cho màn hình này.');
+    runBackendActionModal(
+      'Khôi phục EDID gốc của nhà sản xuất',
+      `Xóa toàn bộ EDID_OVERRIDE cho màn hình ${d.name} và khởi động lại Driver hiển thị để trả về đúng thông số gốc.`,
+      `Remove-Item "HKLM:\\${d.regKeyPath}\\EDID_OVERRIDE" -Recurse`,
+      'reset_display_edid',
+      { regKey: d.regKeyPath, restart: '1' },
+      true,
+      false
+    );
   },
   installPawnIo: () => runBackendActionModal('Cài Driver Cảm Biến Chuẩn Microsoft (PawnIO)', 'Cài đặt driver PawnIO (được ký số Microsoft WHQL, không bị Windows 11 chặn) để đọc điện áp PSU (+12V, +5V, +3.3V, VCore) và nhiệt độ CPU chuẩn từng nhân.', 'winget download --id namazso.PawnIO && PawnIO_setup.exe -install -silent', 'install_pawnio', {}, true, false),
   batReport: () => runBackendActionModal('Xuất Báo cáo Pin chi tiết (Windows Battery Report)', 'Tạo file HTML báo cáo toàn bộ lịch sử dung lượng pin theo thời gian sử dụng và mở ngay.', 'powercfg /batteryreport /output "reports\\BatteryReport.html"', 'battery_report', {}, false, false),
   appCat: c => { appCat = c; renderApps(); },
+  appStFilter: s => { appStatusFilter = s; renderApps(); },
+  appClearSearch: () => { appSearchQ = ''; const i = $('#appSearchInp'); if(i){ i.value = ''; i.focus(); } updateAppsTableOnly(); },
+  appResetFilters: () => { appCat = 'all'; appStatusFilter = 'all'; appSearchQ = ''; renderApps(); },
+  appToggleAllVisible: () => {
+    if(APPS_DATA && APPS_DATA.progress && APPS_DATA.progress.running) return;
+    const shown = getFilteredApps();
+    const allSel = shown.length > 0 && shown.every(a => APP_SEL.has(a.id));
+    if(allSel) shown.forEach(a => APP_SEL.delete(a.id));
+    else shown.forEach(a => APP_SEL.add(a.id));
+    renderApps();
+  },
   appToggleCard: (id, el, e) => {
     if(e && e.target.closest('button')) return;
     if(APPS_DATA && APPS_DATA.progress && APPS_DATA.progress.running) return;
@@ -6429,6 +6733,17 @@ document.addEventListener('change', async e => {
   else if(c==='comboMin'){
     applyComboDuration(t.value);
     renderStress();
+  }
+  else if(c==='dispResChg'){
+    const idx = parseInt(t.dataset.i, 10);
+    const d = (S.displays || [])[idx];
+    const hzSel = document.getElementById('dispHz_' + idx);
+    if(d && hzSel){
+      const mode = (d.allModes || []).find(m => `${m.w}x${m.h}` === t.value);
+      const list = (mode && Array.isArray(mode.hz) && mode.hz.length) ? mode.hz : [d.curHz];
+      const prevVal = parseInt(hzSel.value, 10);
+      hzSel.innerHTML = list.map(hz => `<option value="${hz}" ${hz===prevVal?'selected':''}>${hz} Hz</option>`).join('');
+    }
   }
 });
 

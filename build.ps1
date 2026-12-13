@@ -48,6 +48,7 @@ $cscArgs = @(
     "/target:winexe",
     "/platform:x64",
     "/win32icon:$src\app.ico",
+    "/win32manifest:$src\app.manifest",
     "/out:$outExe",
     "/r:System.dll",
     "/r:System.Core.dll",

@@ -44,6 +44,7 @@ namespace LapDoctor
 
     public class BatteryDetail
     {
+        public int Index { get; set; }
         public bool HasBattery { get; set; }
         public bool IsCharging { get; set; }
         public bool IsDischarging { get; set; }
@@ -61,6 +62,12 @@ namespace LapDoctor
         public string DeviceName { get; set; }
         public string SerialNumber { get; set; }
         public string StatusText { get; set; }
+        public List<BatteryDetail> Units { get; set; }
+
+        public BatteryDetail()
+        {
+            Units = new List<BatteryDetail>();
+        }
     }
 
     public class DisplayDetail
@@ -103,8 +110,15 @@ namespace LapDoctor
         public double BlueY { get; set; }
         public double WhiteX { get; set; }
         public double WhiteY { get; set; }
+        public string RegKeyPath { get; set; }
+        public bool HasEdidOverride { get; set; }
         public List<string> SupportedModes { get; set; }
-        public DisplayDetail() { SupportedModes = new List<string>(); }
+        public List<Dictionary<string, object>> AllModes { get; set; }
+        public DisplayDetail()
+        {
+            SupportedModes = new List<string>();
+            AllModes = new List<Dictionary<string, object>>();
+        }
     }
 
     public static class LowLevelHardware
@@ -600,18 +614,21 @@ namespace LapDoctor
         public static BatteryDetail ReadBattery()
         {
             var bat = new BatteryDetail();
+            bool sysAcOnline = false;
             SYSTEM_POWER_STATUS sps;
             if (GetSystemPowerStatus(out sps))
             {
-                bat.AcOnline = sps.ACLineStatus == 1;
+                sysAcOnline = sps.ACLineStatus == 1;
+                bat.AcOnline = sysAcOnline;
             }
 
+            var units = new List<BatteryDetail>();
             IntPtr hDev = SetupDiGetClassDevs(ref GUID_DEVCLASS_BATTERY, IntPtr.Zero, IntPtr.Zero, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE);
             if (hDev != IntPtr.Zero && hDev != new IntPtr(-1))
             {
                 try
                 {
-                    for (uint idx = 0; idx < 4; idx++)
+                    for (uint idx = 0; idx < 8; idx++)
                     {
                         var did = new SP_DEVICE_INTERFACE_DATA();
                         did.cbSize = Marshal.SizeOf(typeof(SP_DEVICE_INTERFACE_DATA));
@@ -630,8 +647,12 @@ namespace LapDoctor
                             if (SetupDiGetDeviceInterfaceDetail(hDev, ref did, detailBuf, reqSize, out reqSize, IntPtr.Zero))
                             {
                                 string devPath = Marshal.PtrToStringAuto(IntPtr.Add(detailBuf, 4));
-                                if (QuerySingleBatteryDevice(devPath, bat))
-                                    break;
+                                var unit = new BatteryDetail { AcOnline = sysAcOnline };
+                                if (QuerySingleBatteryDevice(devPath, unit))
+                                {
+                                    unit.Index = units.Count + 1;
+                                    units.Add(unit);
+                                }
                             }
                         }
                         finally
@@ -646,7 +667,93 @@ namespace LapDoctor
                 }
             }
 
-            if (!bat.HasBattery)
+            if (units.Count == 1)
+            {
+                var u = units[0];
+                bat.Index = 1;
+                bat.HasBattery = u.HasBattery;
+                bat.IsCharging = u.IsCharging;
+                bat.IsDischarging = u.IsDischarging;
+                bat.AcOnline = u.AcOnline || sysAcOnline;
+                bat.DesignCapacityMwh = u.DesignCapacityMwh;
+                bat.FullChargeCapacityMwh = u.FullChargeCapacityMwh;
+                bat.CurrentCapacityMwh = u.CurrentCapacityMwh;
+                bat.HealthPct = u.HealthPct;
+                bat.ChargePct = u.ChargePct;
+                bat.CycleCount = u.CycleCount;
+                bat.VoltageV = u.VoltageV;
+                bat.RateWatts = u.RateWatts;
+                bat.Chemistry = u.Chemistry;
+                bat.Manufacturer = u.Manufacturer;
+                bat.DeviceName = u.DeviceName;
+                bat.SerialNumber = u.SerialNumber;
+                bat.StatusText = u.StatusText;
+                bat.Units = units;
+            }
+            else if (units.Count > 1)
+            {
+                bat.HasBattery = true;
+                bat.Units = units;
+                bool anyAc = sysAcOnline;
+                bool anyChg = false;
+                bool anyDis = false;
+                double signedWatts = 0;
+                double activeVolt = 0;
+                double voltSum = 0;
+                int voltCnt = 0;
+                int maxCycles = 0;
+                var makers = new List<string>();
+                var chems = new List<string>();
+                var names = new List<string>();
+                var serials = new List<string>();
+
+                foreach (var u in units)
+                {
+                    bat.DesignCapacityMwh += u.DesignCapacityMwh;
+                    bat.FullChargeCapacityMwh += u.FullChargeCapacityMwh;
+                    bat.CurrentCapacityMwh += u.CurrentCapacityMwh;
+                    if (u.AcOnline) anyAc = true;
+                    if (u.IsCharging)
+                    {
+                        anyChg = true;
+                        signedWatts += u.RateWatts;
+                        if (u.VoltageV > 0 && activeVolt <= 0) activeVolt = u.VoltageV;
+                    }
+                    else if (u.IsDischarging)
+                    {
+                        anyDis = true;
+                        signedWatts -= u.RateWatts;
+                        if (u.VoltageV > 0 && activeVolt <= 0) activeVolt = u.VoltageV;
+                    }
+                    if (u.VoltageV > 0) { voltSum += u.VoltageV; voltCnt++; }
+                    if (u.CycleCount > maxCycles) maxCycles = u.CycleCount;
+                    if (!string.IsNullOrWhiteSpace(u.Manufacturer) && u.Manufacturer != "—" && !makers.Contains(u.Manufacturer)) makers.Add(u.Manufacturer);
+                    if (!string.IsNullOrWhiteSpace(u.Chemistry) && u.Chemistry != "—" && !chems.Contains(u.Chemistry)) chems.Add(u.Chemistry);
+                    if (!string.IsNullOrWhiteSpace(u.DeviceName) && u.DeviceName != "—") names.Add(u.DeviceName);
+                    if (!string.IsNullOrWhiteSpace(u.SerialNumber) && u.SerialNumber != "—") serials.Add(u.SerialNumber);
+                }
+
+                bat.AcOnline = anyAc;
+                bat.IsCharging = anyChg && signedWatts >= 0;
+                bat.IsDischarging = anyDis && !bat.IsCharging;
+                bat.RateWatts = Math.Round(Math.Abs(signedWatts), 2);
+                bat.VoltageV = activeVolt > 0 ? activeVolt : (voltCnt > 0 ? Math.Round(voltSum / voltCnt, 2) : 0);
+                bat.CycleCount = maxCycles;
+                if (bat.DesignCapacityMwh > 0 && bat.FullChargeCapacityMwh > 0)
+                    bat.HealthPct = Math.Round(bat.FullChargeCapacityMwh * 100.0 / bat.DesignCapacityMwh, 1);
+                if (bat.FullChargeCapacityMwh > 0)
+                    bat.ChargePct = Math.Min(100.0, Math.Round(bat.CurrentCapacityMwh * 100.0 / bat.FullChargeCapacityMwh, 1));
+
+                bat.Manufacturer = makers.Count > 0 ? string.Join(" / ", makers.ToArray()) : "—";
+                bat.Chemistry = chems.Count > 0 ? string.Join(" / ", chems.ToArray()) : "—";
+                bat.DeviceName = units.Count + " viên pin" + (names.Count > 0 ? " (" + string.Join(" + ", names.ToArray()) + ")" : "");
+                bat.SerialNumber = serials.Count > 0 ? string.Join(" / ", serials.ToArray()) : "—";
+                bat.StatusText = bat.IsCharging ? ("Đang sạc (AC) · " + units.Count + " pin")
+                               : bat.IsDischarging ? ("Đang xả pin · " + units.Count + " pin")
+                               : bat.AcOnline ? ("Cắm sạc · Đã đầy / Bảo vệ pin (" + units.Count + " pin)")
+                               : ("Đang dùng pin · " + units.Count + " pin");
+            }
+            else
             {
                 bat.StatusText = "Máy bàn (Desktop PC — Nguồn điện trực tiếp AC, không có pin)";
             }
@@ -903,12 +1010,13 @@ namespace LapDoctor
                 int maxW = cur.dmPelsWidth, maxH = cur.dmPelsHeight, maxHz = cur.dmDisplayFrequency;
                 long maxPixels = (long)maxW * maxH;
                 var modePairs = new Dictionary<string, int>();
+                var resHzMap = new Dictionary<string, HashSet<int>>();
 
                 for (int m = 0; m < 2000; m++)
                 {
                     var dm = new DEVMODE { dmSize = (short)Marshal.SizeOf(typeof(DEVMODE)) };
                     if (!EnumDisplaySettingsEx(dd.DeviceName, m, ref dm, 0)) break;
-                    if (dm.dmPelsWidth < 800 || dm.dmPelsHeight < 600) continue;
+                    if (dm.dmPelsWidth < 640 || dm.dmPelsHeight < 480 || dm.dmDisplayFrequency < 23) continue;
 
                     long px = (long)dm.dmPelsWidth * dm.dmPelsHeight;
                     if (px > maxPixels)
@@ -922,7 +1030,44 @@ namespace LapDoctor
 
                     string key = dm.dmPelsWidth + "×" + dm.dmPelsHeight + " @ " + dm.dmDisplayFrequency + " Hz";
                     modePairs[key] = dm.dmDisplayFrequency;
+
+                    string rKey = dm.dmPelsWidth + "x" + dm.dmPelsHeight;
+                    HashSet<int> hzSet;
+                    if (!resHzMap.TryGetValue(rKey, out hzSet))
+                    {
+                        hzSet = new HashSet<int>();
+                        resHzMap[rKey] = hzSet;
+                    }
+                    hzSet.Add(dm.dmDisplayFrequency);
                 }
+
+                // Ensure current mode is present in map
+                string curRKey = cur.dmPelsWidth + "x" + cur.dmPelsHeight;
+                if (!resHzMap.ContainsKey(curRKey)) resHzMap[curRKey] = new HashSet<int>();
+                resHzMap[curRKey].Add(cur.dmDisplayFrequency);
+
+                var allModes = new List<Dictionary<string, object>>();
+                foreach (var kv in resHzMap)
+                {
+                    var parts = kv.Key.Split('x');
+                    int rw = int.Parse(parts[0]);
+                    int rh = int.Parse(parts[1]);
+                    var hzList = new List<int>(kv.Value);
+                    hzList.Sort((a, b) => b.CompareTo(a));
+                    allModes.Add(new Dictionary<string, object>
+                    {
+                        { "w", rw },
+                        { "h", rh },
+                        { "hz", hzList }
+                    });
+                }
+                allModes.Sort((a, b) =>
+                {
+                    long pa = (long)(int)a["w"] * (int)a["h"];
+                    long pb = (long)(int)b["w"] * (int)b["h"];
+                    if (pa != pb) return pb.CompareTo(pa);
+                    return ((int)b["w"]).CompareTo((int)a["w"]);
+                });
 
                 // Max Hz specifically at native/max resolution
                 int maxHzNative = cur.dmDisplayFrequency;
@@ -995,10 +1140,315 @@ namespace LapDoctor
                     BlueY = edid != null ? edid.BlueY : 0,
                     WhiteX = edid != null ? edid.WhiteX : 0,
                     WhiteY = edid != null ? edid.WhiteY : 0,
-                    SupportedModes = topModes
+                    RegKeyPath = edid != null ? edid.RegKeyPath : "",
+                    HasEdidOverride = edid != null && edid.HasEdidOverride,
+                    SupportedModes = topModes,
+                    AllModes = allModes
                 });
             }
             return list;
+        }
+
+        private const uint CDS_UPDATEREGISTRY = 0x00000001u;
+
+        public static bool ApplyDisplayMode(string deviceName, int width, int height, int hz, bool persist, out int prevW, out int prevH, out int prevHz, out string msg)
+        {
+            prevW = 0; prevH = 0; prevHz = 0; msg = "";
+            try
+            {
+                if (string.IsNullOrWhiteSpace(deviceName))
+                {
+                    msg = "Thiếu tên thiết bị màn hình.";
+                    return false;
+                }
+                var cur = new DEVMODE { dmSize = (short)Marshal.SizeOf(typeof(DEVMODE)) };
+                if (!EnumDisplaySettingsEx(deviceName, ENUM_CURRENT_SETTINGS, ref cur, 0))
+                {
+                    msg = "Không tìm thấy màn hình " + deviceName;
+                    return false;
+                }
+                prevW = cur.dmPelsWidth;
+                prevH = cur.dmPelsHeight;
+                prevHz = cur.dmDisplayFrequency;
+
+                DEVMODE matched = new DEVMODE();
+                bool found = false;
+                for (int m = 0; m < 2500; m++)
+                {
+                    var dm = new DEVMODE { dmSize = (short)Marshal.SizeOf(typeof(DEVMODE)) };
+                    if (!EnumDisplaySettingsEx(deviceName, m, ref dm, 0)) break;
+                    if (dm.dmPelsWidth == width && dm.dmPelsHeight == height && dm.dmDisplayFrequency == hz)
+                    {
+                        if (!found || dm.dmBitsPerPel >= matched.dmBitsPerPel)
+                        {
+                            matched = dm;
+                            found = true;
+                        }
+                    }
+                }
+                if (!found)
+                {
+                    msg = string.Format("Màn hình không hỗ trợ sẵn chế độ {0}×{1} @ {2} Hz. Hãy dùng mục Custom EDID bên dưới nếu muốn thêm chế độ ngoài danh sách.", width, height, hz);
+                    return false;
+                }
+
+                // Preserve display position & orientation if multi-monitor
+                matched.dmPositionX = cur.dmPositionX;
+                matched.dmPositionY = cur.dmPositionY;
+                matched.dmDisplayOrientation = cur.dmDisplayOrientation;
+
+                int r = ChangeDisplaySettingsEx(deviceName, ref matched, IntPtr.Zero, persist ? CDS_UPDATEREGISTRY : 0u, IntPtr.Zero);
+                if (r == 0)
+                {
+                    msg = string.Format("Đã áp dụng {0}×{1} @ {2} Hz{3}.", width, height, hz, persist ? " (đã lưu cố định)" : " (tạm thời)");
+                    return true;
+                }
+                msg = "Driver màn hình từ chối chuyển chế độ (mã lỗi " + r + ").";
+                return false;
+            }
+            catch (Exception ex)
+            {
+                msg = ex.Message;
+                return false;
+            }
+        }
+
+        private static byte[] BuildCvtRbDtd(int width, int height, int hz, byte[] origEdid, out double pixelClockMhz, out string err)
+        {
+            pixelClockMhz = 0;
+            err = "";
+            if (width < 640 || width > 7680 || height < 480 || height > 4320 || hz < 24 || hz > 360)
+            {
+                err = "Thông số vượt giới hạn an toàn (Rộng: 640–7680, Cao: 480–4320, Hz: 24–360).";
+                return null;
+            }
+            // EDID horizontal active must be divisible by 8
+            width = (width / 8) * 8;
+
+            // Standard VESA CVT-RB (Reduced Blanking) timing
+            int hFrontPorch = 48;
+            int hSyncWidth = 32;
+            int hBlank = 160;
+            int hTotal = width + hBlank;
+
+            int vFrontPorch = 3;
+            int vSyncWidth = 5;
+            int vBlank = Math.Max(31, (int)Math.Ceiling(height * 0.032));
+            if (vBlank < vFrontPorch + vSyncWidth + 6) vBlank = vFrontPorch + vSyncWidth + 6;
+            int vTotal = height + vBlank;
+
+            pixelClockMhz = ((double)hTotal * vTotal * hz) / 1000000.0;
+            int pclk10k = (int)Math.Round(pixelClockMhz * 100.0);
+            if (pclk10k <= 0 || pclk10k > 65535)
+            {
+                err = string.Format("Pixel Clock {0:0.0} MHz vượt giới hạn 655.35 MHz của khối EDID cơ bản. Hãy giảm độ phân giải hoặc Hz.", pixelClockMhz);
+                return null;
+            }
+
+            byte[] dtd = new byte[18];
+            dtd[0] = (byte)(pclk10k & 0xFF);
+            dtd[1] = (byte)((pclk10k >> 8) & 0xFF);
+            dtd[2] = (byte)(width & 0xFF);
+            dtd[3] = (byte)(hBlank & 0xFF);
+            dtd[4] = (byte)((((width >> 8) & 0x0F) << 4) | ((hBlank >> 8) & 0x0F));
+            dtd[5] = (byte)(height & 0xFF);
+            dtd[6] = (byte)(vBlank & 0xFF);
+            dtd[7] = (byte)((((height >> 8) & 0x0F) << 4) | ((vBlank >> 8) & 0x0F));
+            dtd[8] = (byte)(hFrontPorch & 0xFF);
+            dtd[9] = (byte)(hSyncWidth & 0xFF);
+            dtd[10] = (byte)(((vFrontPorch & 0x0F) << 4) | (vSyncWidth & 0x0F));
+            dtd[11] = (byte)((((hFrontPorch >> 8) & 0x03) << 6)
+                           | (((hSyncWidth >> 8) & 0x03) << 4)
+                           | (((vFrontPorch >> 4) & 0x03) << 2)
+                           | ((vSyncWidth >> 4) & 0x03));
+
+            // Copy physical dimensions (mm) from native DTD #0 if available
+            if (origEdid != null && origEdid.Length >= 72)
+            {
+                dtd[12] = origEdid[66];
+                dtd[13] = origEdid[67];
+                dtd[14] = origEdid[68];
+            }
+            dtd[15] = 0;
+            dtd[16] = 0;
+            dtd[17] = 0x1E; // Non-interlaced, digital separate sync, +H / -V (CVT-RB standard)
+            return dtd;
+        }
+
+        public static bool AddCustomEdidMode(string regKeyPath, int width, int height, int hz, out string msg)
+        {
+            msg = "";
+            try
+            {
+                if (string.IsNullOrWhiteSpace(regKeyPath) || !regKeyPath.StartsWith(@"SYSTEM\CurrentControlSet\Enum\DISPLAY\", StringComparison.OrdinalIgnoreCase))
+                {
+                    msg = "Không xác định được khóa Registry EDID của màn hình này.";
+                    return false;
+                }
+
+                using (var dpKey = Registry.LocalMachine.OpenSubKey(regKeyPath, true))
+                {
+                    if (dpKey == null)
+                    {
+                        msg = "Không thể mở khóa Registry màn hình (cần chạy quyền Administrator).";
+                        return false;
+                    }
+                    byte[] orig = dpKey.GetValue("EDID") as byte[];
+                    if (orig == null || orig.Length < 128)
+                    {
+                        msg = "Windows không lưu EDID gốc cho màn hình này nên không thể tạo EDID Override.";
+                        return false;
+                    }
+
+                    double pclkMhz;
+                    string err;
+                    byte[] dtd = BuildCvtRbDtd(width, height, hz, orig, out pclkMhz, out err);
+                    if (dtd == null)
+                    {
+                        msg = err;
+                        return false;
+                    }
+
+                    byte[] patched = new byte[128];
+                    Buffer.BlockCopy(orig, 0, patched, 0, 128);
+
+                    // Pick best descriptor slot among slots 1..3 (offsets 72, 90, 108) — never overwrite slot 0 (native timing) or 0xFC (monitor name)
+                    int targetOff = -1;
+                    int[] slots = new[] { 72, 90, 108 };
+                    foreach (int off in slots)
+                    {
+                        if (patched[off] == 0 && patched[off + 1] == 0 && patched[off + 2] == 0)
+                        {
+                            byte tag = patched[off + 3];
+                            if (tag == 0x10 || tag == 0x00) { targetOff = off; break; } // Dummy/unused
+                        }
+                    }
+                    if (targetOff < 0)
+                    {
+                        foreach (int off in slots)
+                        {
+                            bool isNameOrRange = patched[off] == 0 && patched[off + 1] == 0 && patched[off + 2] == 0 && (patched[off + 3] == 0xFC || patched[off + 3] == 0xFD);
+                            if (!isNameOrRange) { targetOff = off; break; }
+                        }
+                    }
+                    if (targetOff < 0) targetOff = 108;
+
+                    Buffer.BlockCopy(dtd, 0, patched, targetOff, 18);
+
+                    // Expand Monitor Range Limits (0xFD) if present so driver accepts higher Hz / Pixel Clock
+                    foreach (int off in slots)
+                    {
+                        if (off == targetOff) continue;
+                        if (patched[off] == 0 && patched[off + 1] == 0 && patched[off + 2] == 0 && patched[off + 3] == 0xFD)
+                        {
+                            if (patched[off + 5] > hz && hz >= 24) patched[off + 5] = (byte)hz;
+                            if (patched[off + 6] < hz && hz <= 255) patched[off + 6] = (byte)hz;
+                            int maxClk10 = (int)Math.Ceiling(pclkMhz / 10.0);
+                            if (maxClk10 <= 255 && patched[off + 9] < maxClk10) patched[off + 9] = (byte)maxClk10;
+                        }
+                    }
+
+                    // Recalculate EDID 128-byte checksum
+                    int sum = 0;
+                    for (int i = 0; i < 127; i++) sum += patched[i];
+                    patched[127] = (byte)((256 - (sum % 256)) % 256);
+
+                    using (var ovKey = dpKey.CreateSubKey("EDID_OVERRIDE"))
+                    {
+                        if (ovKey == null)
+                        {
+                            msg = "Không thể tạo khóa EDID_OVERRIDE (cần quyền Administrator).";
+                            return false;
+                        }
+                        ovKey.SetValue("0", patched, RegistryValueKind.Binary);
+                    }
+
+                    msg = string.Format("Đã ghi Custom EDID {0}×{1} @ {2} Hz (CVT-RB · {3:0.1} MHz). Khởi động lại Driver màn hình hoặc khởi động lại máy để Windows nhận chế độ mới.", (width / 8) * 8, height, hz, pclkMhz);
+                    return true;
+                }
+            }
+            catch (UnauthorizedAccessException)
+            {
+                msg = "Từ chối truy cập Registry — hãy chạy LapTool bằng quyền Administrator.";
+                return false;
+            }
+            catch (Exception ex)
+            {
+                msg = "Lỗi tạo Custom EDID: " + ex.Message;
+                return false;
+            }
+        }
+
+        public static bool ResetCustomEdidOverride(string regKeyPath, out string msg)
+        {
+            msg = "";
+            try
+            {
+                if (string.IsNullOrWhiteSpace(regKeyPath) || !regKeyPath.StartsWith(@"SYSTEM\CurrentControlSet\Enum\DISPLAY\", StringComparison.OrdinalIgnoreCase))
+                {
+                    msg = "Không xác định được khóa Registry EDID của màn hình.";
+                    return false;
+                }
+                using (var dpKey = Registry.LocalMachine.OpenSubKey(regKeyPath, true))
+                {
+                    if (dpKey == null)
+                    {
+                        msg = "Không thể mở khóa Registry màn hình (cần quyền Administrator).";
+                        return false;
+                    }
+                    dpKey.DeleteSubKeyTree("EDID_OVERRIDE", false);
+                }
+                msg = "Đã xóa EDID_OVERRIDE và khôi phục EDID gốc của nhà sản xuất!";
+                return true;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                msg = "Cần chạy quyền Administrator để xóa EDID_OVERRIDE.";
+                return false;
+            }
+            catch (Exception ex)
+            {
+                msg = "Lỗi khôi phục EDID gốc: " + ex.Message;
+                return false;
+            }
+        }
+
+        public static bool RestartGraphicsDriver(out string msg)
+        {
+            msg = "";
+            try
+            {
+                string ps = "$d = Get-PnpDevice -Class Display -Status OK -ErrorAction SilentlyContinue; "
+                          + "if (-not $d) { exit 2 }; "
+                          + "$d | Disable-PnpDevice -Confirm:$false -ErrorAction SilentlyContinue; "
+                          + "Start-Sleep -Milliseconds 800; "
+                          + "$d | Enable-PnpDevice -Confirm:$false -ErrorAction SilentlyContinue; "
+                          + "exit 0";
+                var psi = new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = "powershell.exe",
+                    Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command \"" + ps + "\"",
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardError = true
+                };
+                using (var p = System.Diagnostics.Process.Start(psi))
+                {
+                    p.WaitForExit(12000);
+                    if (p.ExitCode == 0)
+                    {
+                        msg = "Đã khởi động lại Driver đồ họa để nạp EDID mới.";
+                        return true;
+                    }
+                    msg = "Không thể tự khởi động lại Driver đồ họa (hãy khởi động lại máy để áp dụng).";
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                msg = "Không thể khởi động lại Driver đồ họa: " + ex.Message;
+                return false;
+            }
         }
 
         public static bool ApplyMaxRefreshRate(string deviceName, out string msg)
@@ -1063,6 +1513,8 @@ namespace LapDoctor
             public string ColorGrade;
             public string ChromaticityText;
             public double RedX, RedY, GreenX, GreenY, BlueX, BlueY, WhiteX, WhiteY;
+            public string RegKeyPath;
+            public bool HasEdidOverride;
         }
 
         private static List<EdidParsed> ReadAllActiveEdids()
@@ -1080,14 +1532,21 @@ namespace LapDoctor
                             if (monKey == null) continue;
                             foreach (var instName in monKey.GetSubKeyNames())
                             {
-                                using (var dpKey = monKey.OpenSubKey(instName + @"\Device Parameters"))
+                                string relDp = instName + @"\Device Parameters";
+                                using (var dpKey = monKey.OpenSubKey(relDp))
                                 {
                                     if (dpKey == null) continue;
                                     byte[] edid = dpKey.GetValue("EDID") as byte[];
                                     if (edid != null && edid.Length >= 128)
                                     {
                                         var p = ParseEdidBytes(monId, edid);
-                                        if (p != null) res.Add(p);
+                                        if (p != null)
+                                        {
+                                            p.RegKeyPath = @"SYSTEM\CurrentControlSet\Enum\DISPLAY\" + monId + @"\" + relDp;
+                                            using (var ov = dpKey.OpenSubKey("EDID_OVERRIDE"))
+                                                p.HasEdidOverride = ov != null && ov.GetValue("0") != null;
+                                            res.Add(p);
+                                        }
                                     }
                                 }
                             }

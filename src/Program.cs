@@ -468,7 +468,11 @@ namespace LapDoctor
             int w = Math.Min(1340, Math.Max(900, (int)(screen.Width * 0.86)));
             int h = Math.Min(880, Math.Max(640, (int)(screen.Height * 0.88)));
             Size = new Size(w, h);
-            MinimumSize = new Size(380, 520);
+            FormBorderStyle = FormBorderStyle.Sizable;
+            MaximizeBox = true;
+            MinimizeBox = true;
+            // Nhỏ gọn để hỗ trợ đầy đủ 6 kiểu Windows 11 Snap Layouts (kể cả chia 4 góc 2x2 và 3 cột)
+            MinimumSize = new Size(320, 320);
             BackColor = Color.FromArgb(11, 17, 23);
             ForeColor = Color.FromArgb(228, 235, 242);
             Icon = Program.BuildAppIcon();
@@ -961,7 +965,10 @@ namespace LapDoctor
             Text = "Tra cứu bảo hành — " + (title ?? "LapTool");
             StartPosition = FormStartPosition.CenterParent;
             Size = new Size(1120, 760);
-            MinimumSize = new Size(640, 480);
+            FormBorderStyle = FormBorderStyle.Sizable;
+            MaximizeBox = true;
+            MinimizeBox = true;
+            MinimumSize = new Size(360, 320);
             BackColor = Color.FromArgb(11, 17, 23);
             ForeColor = Color.FromArgb(228, 235, 242);
             Icon = Program.BuildAppIcon();
