@@ -3402,13 +3402,16 @@ function renderTools(){
         items: [
           { kw:'diet virus shortcut usb an thu muc lnk autorun', html:`<h3>🦠 Diệt Virus Shortcut USB / Ổ đĩa</h3><p>Xóa shortcut/script độc hại, autorun.inf và hiện lại toàn bộ thư mục bị virus ẩn.</p><button class="btn sm pri" data-act="shortcutVirus">Quét &amp; Diệt Shortcut</button>` },
           { kw:'go app cung dau 360 wps mcafee avast bloatware', html:`<h3>🧹 Gỡ App Cứng Đầu (360 / WPS / Bloat)</h3><p>1 chạm tự động quét, gỡ sạch (360, WPS, McAfee, Avast, IObit, Store AppX…) và dọn toàn bộ tàn dư, tác vụ ngầm.</p><button class="btn sm bad" data-act="scanBloat">⚡ 1-Click Gỡ &amp; Dọn sạch</button>` },
+          { kw:'windows defender diet virus antivirus bao ve thoi gian thuc tamper protection tat bat', html:`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%"><h3 style="margin:0">🛡 Windows Defender (Real-Time)</h3><span class="chip ${ts.defenderRtOn!==false?'good':'warn'}">${ts.defenderRtOn!==false?'Đang bật':'Đã tắt'}</span></div><p>Tạm tắt/bật lại bảo vệ thời gian thực qua PowerShell &amp; Group Policy chuẩn${ts.tamperOn?' · <b style="color:var(--warn)">Tamper Protection đang bật</b>':''}.</p><div class="row" style="gap:6px"><button class="btn sm ${ts.defenderRtOn!==false?'warn':'good'}" data-act="toggleDefender" data-arg="${ts.defenderRtOn!==false?'0':'1'}">${ts.defenderRtOn!==false?'Tắt Defender':'Bật lại Defender'}</button><button class="btn sm" data-act="openDefenderUi">Mở Win Security</button></div>` },
+          { kw:'tuong lua firewall windows tat bat domain private public', html:`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%"><h3 style="margin:0">🔥 Tường lửa Windows Firewall</h3><span class="chip ${ts.firewallOn!==false?'good':'warn'}">${ts.firewallOn!==false?'Đang bật':'Đã tắt'}</span></div><p>Tắt/bật nhanh Windows Firewall trên toàn bộ 3 profile (Domain, Private, Public) qua <code class="mono">netsh advfirewall</code>.</p><button class="btn sm ${ts.firewallOn!==false?'warn':'good'}" data-act="toggleFirewall" data-arg="${ts.firewallOn!==false?'0':'1'}">${ts.firewallOn!==false?'Tắt toàn bộ Tường lửa':'Bật lại Tường lửa'}</button>` },
           { kw:'driver whql thieu cham than vang device manager', html:`<h3>🧩 Quét &amp; Cài Driver WHQL</h3><p>Dò thiết bị thiếu driver (chấm than vàng) và mở Windows Update Driver WHQL chính chủ.</p><button class="btn sm" data-act="scanDrivers">Quét thiếu Driver</button>` },
           { kw:'restart taskbar explorer treo do man hinh', html:`<h3>🖥 Restart Taskbar / Explorer</h3><p>Sửa nhanh lỗi đơ Taskbar, mất icon hoặc treo Explorer không cần khởi động lại máy.</p><button class="btn sm" data-act="restartExp">Restart Explorer</button>` }
         ]
       },
       {
-        id: 'sys', title: '⚙ Hệ thống, Sao lưu, Phân vùng & Nguồn', sub: 'Backup dữ liệu, kiểm tra bản quyền, format ổ dữ liệu, BIOS và tiết kiệm ổ C:',
+        id: 'sys', title: '⚙ Hệ thống, Sao lưu, Phân vùng & Nguồn', sub: 'Backup dữ liệu, kiểm tra bản quyền, Windows Update, format ổ dữ liệu, BIOS và tiết kiệm ổ C:',
         items: [
+          { kw:'windows update cap nhat tat update chuyen sau wuauserv usosvc gpo bat lai', html:`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%"><h3 style="margin:0">🔄 Windows Update (Chuyên sâu)</h3><span class="chip ${ts.winUpdateOn!==false?'acc':'warn'}">${ts.winUpdateOn!==false?'Đang bật':'Đã tắt'}</span></div><p>Tắt/bật lại đồng bộ Services (<code class="mono">wuauserv</code>, <code class="mono">UsoSvc</code>), Group Policy chặn cập nhật &amp; Scheduled Task.</p><button class="btn sm ${ts.winUpdateOn!==false?'warn':'good'}" data-act="toggleWinUpdate" data-arg="${ts.winUpdateOn!==false?'0':'1'}">${ts.winUpdateOn!==false?'Tắt Update chuyên sâu':'Bật lại Windows Update'}</button>` },
           { kw:'backup restore phuc hoi sao luu zalo wifi desktop documents data', html:`<h3>💾 Backup &amp; Phục hồi Zalo + Wi-Fi + Data</h3><p>Sao lưu 1 chạm toàn bộ Wi-Fi, Desktop, Documents &amp; File Zalo sang USB, hoặc <b>phục hồi ngược lại 1-Click</b> sau khi cài Win.</p><div class="row" style="gap:6px"><button class="btn sm pri" data-act="quickBackupAll">Backup 1-Click</button><button class="btn sm good" data-act="quickRestoreAll">♻️ Phục hồi 1-Click</button></div>` },
           { kw:'ban quyen windows office slmgr ospp tib acronis', html:`<h3>🛡 Bản quyền Win/Office &amp; Bung .TIB</h3><p>Kiểm tra chi tiết trạng thái bản quyền Windows/Office hoặc mở Acronis bung ảnh .TIB.</p><div class="row" style="gap:6px"><button class="btn sm" data-act="licenseCheck">Xem bản quyền</button><button class="btn sm" data-act="openTib">Bung .TIB</button></div>` },
           { kw:'format o du lieu phan vung mbr gpt uefi', html:`<h3>💽 Format Ổ Dữ Liệu &amp; MBR → GPT</h3><p>Format nhanh phân vùng dữ liệu (chặn ổ C:) hoặc kiểm tra chuyển MBR → GPT không mất dữ liệu.</p><div class="row" style="gap:6px"><button class="btn sm warn" data-act="formatDataVol">Format ổ dữ liệu</button><button class="btn sm" data-act="mbr2gptCheck">Kiểm tra MBR→GPT</button></div>` },
@@ -3422,8 +3425,9 @@ function renderTools(){
     ];
 
     const qNorm = normVn(toolQuickQuery.trim());
+    const totalQuickCount = QGROUPS.reduce((s, g) => s + g.items.length, 0);
     const catPills = [
-      ['all', 'Tất cả (23)'],
+      ['all', `Tất cả (${totalQuickCount})`],
       ['net', '🌐 Mạng & Máy in'],
       ['mobile', '📱 Điện thoại & File'],
       ['repair', '🛡 Virus & Sửa lỗi'],
@@ -5800,6 +5804,48 @@ const ACT = {
     true,
     false
   ),
+  toggleWinUpdate: on => runBackendActionModal(
+    on === '1' ? 'Bật lại Windows Update về mặc định' : 'Tắt Windows Update chuyên sâu',
+    on === '1'
+      ? 'Gỡ các chính sách Group Policy chặn cập nhật, khôi phục dịch vụ wuauserv (Manual), UsoSvc (Auto) và bật lại Scheduled Task.'
+      : 'Dừng & vô hiệu hóa wuauserv + UsoSvc, áp dụng Group Policy (NoAutoUpdate=1, chặn cập nhật Driver qua WU) và tắt Scheduled Task. Bạn có thể bật lại 1 chạm bất cứ lúc nào.',
+    on === '1'
+      ? 'sc config wuauserv start= demand; sc config UsoSvc start= auto; gỡ Policy WindowsUpdate'
+      : 'sc config wuauserv/UsoSvc start= disabled; Policy NoAutoUpdate=1; schtasks /DISABLE',
+    'toggle_win_update',
+    {on},
+    true,
+    false
+  ),
+  toggleFirewall: on => runBackendActionModal(
+    on === '1' ? 'Bật lại toàn bộ Windows Firewall' : 'Tắt toàn bộ Windows Firewall (3 Profile)',
+    on === '1'
+      ? 'Kích hoạt lại Tường lửa Windows trên cả 3 mạng Domain, Private và Public.'
+      : 'Tắt Tường lửa Windows trên cả 3 mạng Domain, Private và Public (hữu ích khi test mạng LAN/Server nội bộ). Có thể bật lại 1 chạm.',
+    on === '1' ? 'netsh advfirewall set allprofiles state on' : 'netsh advfirewall set allprofiles state off',
+    'toggle_firewall',
+    {on},
+    true,
+    false
+  ),
+  toggleDefender: on => runBackendActionModal(
+    on === '1' ? 'Bật lại Windows Defender (Real-Time)' : 'Tạm tắt Windows Defender (Chuẩn GPO / PowerShell)',
+    on === '1'
+      ? 'Gỡ chính sách tạm tắt trong Group Policy và bật lại bảo vệ thời gian thực qua Set-MpPreference.'
+      : 'Tạm tắt Real-Time / Behavior / IOAV Protection qua PowerShell & Group Policy chuẩn. Lưu ý: Nếu Windows đang bật Tamper Protection (Chống giả mạo), hãy tắt thủ công trong Windows Security trước.',
+    on === '1'
+      ? 'Set-MpPreference -DisableRealtimeMonitoring $false; gỡ Policy Real-Time Protection'
+      : 'Set-MpPreference -DisableRealtimeMonitoring $true; Policy Real-Time Protection',
+    'toggle_defender',
+    {on},
+    true,
+    false
+  ),
+  openDefenderUi: async () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để mở Windows Security');
+    const r = await API.post('/api/tools/run/open_defender_ui', {});
+    toast(r.message || 'Đã mở Windows Security!');
+  },
   createRestore: () => runBackendActionModal('Tạo Điểm khôi phục Windows (System Restore)', 'Tạo một mốc khôi phục hệ thống an toàn (TOOL_CUA_HAO_Backup) trên ổ C: trước khi sửa lỗi hoặc cài driver.', 'Checkpoint-Computer -Description "TOOL_CUA_HAO_Backup" -RestorePointType MODIFY_SETTINGS', 'create_restore', {}, true, false),
   rebootUefi: () => runBackendActionModal('Khởi động thẳng vào BIOS / UEFI', 'Máy tính sẽ tự động khởi động lại sau 3 giây và vào thẳng màn hình BIOS/UEFI (nếu máy dùng Legacy hoặc không hỗ trợ /fw sẽ tự chuyển sang Advanced Startup). Hãy lưu mọi tài liệu trước khi xác nhận!', 'shutdown /r /fw /f /t 3 (fallback: shutdown /r /o /f /t 3)', 'reboot_uefi', {}, true, true)
 };

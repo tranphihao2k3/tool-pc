@@ -66,7 +66,86 @@ namespace LapDoctor
             res["userFolders"] = ScanUserDataFolders();
             res["hiberOn"] = File.Exists(@"C:\hiberfil.sys");
             res["fastBootOn"] = CheckFastStartupEnabled();
+            res["winUpdateOn"] = CheckWindowsUpdateEnabled();
+            res["firewallOn"] = CheckWindowsFirewallEnabled();
+            res["defenderRtOn"] = CheckDefenderRealtimeEnabled();
+            res["tamperOn"] = CheckTamperProtectionEnabled();
             return res;
+        }
+
+        private static bool CheckWindowsUpdateEnabled()
+        {
+            try
+            {
+                using (var rk = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\wuauserv"))
+                {
+                    if (rk != null && rk.GetValue("Start") != null && Convert.ToInt32(rk.GetValue("Start")) == 4)
+                        return false;
+                }
+                using (var rk = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU"))
+                {
+                    if (rk != null && rk.GetValue("NoAutoUpdate") != null && Convert.ToInt32(rk.GetValue("NoAutoUpdate")) == 1)
+                        return false;
+                }
+            }
+            catch { }
+            return true;
+        }
+
+        private static bool CheckWindowsFirewallEnabled()
+        {
+            string[] profiles = new[]
+            {
+                @"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\DomainProfile",
+                @"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\StandardProfile",
+                @"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\PublicProfile"
+            };
+            try
+            {
+                foreach (var p in profiles)
+                {
+                    using (var rk = Registry.LocalMachine.OpenSubKey(p))
+                    {
+                        if (rk != null && rk.GetValue("EnableFirewall") != null && Convert.ToInt32(rk.GetValue("EnableFirewall")) != 0)
+                            return true;
+                    }
+                }
+                return false;
+            }
+            catch { return true; }
+        }
+
+        private static bool CheckDefenderRealtimeEnabled()
+        {
+            try
+            {
+                using (var rk = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection"))
+                {
+                    if (rk != null && rk.GetValue("DisableRealtimeMonitoring") != null && Convert.ToInt32(rk.GetValue("DisableRealtimeMonitoring")) == 1)
+                        return false;
+                }
+                using (var rk = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows Defender\Real-Time Protection"))
+                {
+                    if (rk != null && rk.GetValue("DisableRealtimeMonitoring") != null && Convert.ToInt32(rk.GetValue("DisableRealtimeMonitoring")) == 1)
+                        return false;
+                }
+            }
+            catch { }
+            return true;
+        }
+
+        private static bool CheckTamperProtectionEnabled()
+        {
+            try
+            {
+                using (var rk = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows Defender\Features"))
+                {
+                    if (rk != null && rk.GetValue("TamperProtection") != null)
+                        return Convert.ToInt32(rk.GetValue("TamperProtection")) == 5;
+                }
+            }
+            catch { }
+            return false;
         }
 
         private static bool CheckFastStartupEnabled()
@@ -635,6 +714,18 @@ namespace LapDoctor
 
                 case "toggle_fastboot":
                     return ToggleFastStartup(args.ContainsKey("on") && (args["on"] == "true" || args["on"] == "1"));
+
+                case "toggle_win_update":
+                    return ToggleWindowsUpdateDeep(args.ContainsKey("on") && (args["on"] == "true" || args["on"] == "1"));
+
+                case "toggle_firewall":
+                    return ToggleWindowsFirewall(args.ContainsKey("on") && (args["on"] == "true" || args["on"] == "1"));
+
+                case "toggle_defender":
+                    return ToggleWindowsDefenderStandard(args.ContainsKey("on") && (args["on"] == "true" || args["on"] == "1"));
+
+                case "open_defender_ui":
+                    return OpenWindowsSecuritySettings();
 
                 case "create_restore":
                     return CreateSystemRestorePoint();
@@ -3253,6 +3344,201 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
                 return Ok(enable ? "Đã bật Khởi động nhanh (Fast Startup)." : "Đã tắt Fast Startup (giúp máy tắt hẳn pin không hao qua đêm & dễ vào BIOS).");
             }
             catch (Exception ex) { return Fail(ex.Message); }
+        }
+
+        private Dictionary<string, object> ToggleWindowsUpdateDeep(bool enable)
+        {
+            if (!_hw.IsAdmin) return Fail("Bật/Tắt Windows Update chuyên sâu yêu cầu chạy LapTool với quyền Administrator.");
+            var log = new StringBuilder();
+            try
+            {
+                if (!enable)
+                {
+                    log.AppendLine("1. Dừng và vô hiệu hóa dịch vụ Windows Update (wuauserv, UsoSvc)...");
+                    RunCmdCapture("sc.exe", "stop wuauserv", 6000);
+                    RunCmdCapture("sc.exe", "config wuauserv start= disabled", 5000);
+                    RunCmdCapture("sc.exe", "stop UsoSvc", 6000);
+                    RunCmdCapture("sc.exe", "config UsoSvc start= disabled", 5000);
+                    log.AppendLine("   ✔ Đã đặt wuauserv & UsoSvc sang Disabled.");
+
+                    log.AppendLine("2. Áp dụng Group Policy chặn tự động cập nhật Windows Update...");
+                    using (var rkAu = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU"))
+                    {
+                        if (rkAu != null)
+                        {
+                            rkAu.SetValue("NoAutoUpdate", 1, RegistryValueKind.DWord);
+                            rkAu.SetValue("AUOptions", 2, RegistryValueKind.DWord);
+                        }
+                    }
+                    using (var rkWu = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate"))
+                    {
+                        if (rkWu != null)
+                        {
+                            rkWu.SetValue("DoNotConnectToWindowsUpdateInternetLocations", 1, RegistryValueKind.DWord);
+                            rkWu.SetValue("ExcludeWUDriversInQualityUpdate", 1, RegistryValueKind.DWord);
+                        }
+                    }
+                    log.AppendLine("   ✔ Đã ghi Policy NoAutoUpdate=1, chặn tự tải cập nhật & driver qua Windows Update.");
+
+                    log.AppendLine("3. Tắt tác vụ lập lịch Scheduled Start của Windows Update...");
+                    RunCmdCapture("schtasks.exe", "/Change /TN \"\\Microsoft\\Windows\\WindowsUpdate\\Scheduled Start\" /DISABLE", 5000);
+                    log.AppendLine("   ✔ Đã tắt Scheduled Task Windows Update.");
+
+                    return new Dictionary<string, object>
+                    {
+                        { "ok", true },
+                        { "message", "Đã tắt Windows Update chuyên sâu (Services + Group Policy + Scheduled Task). Có thể bật lại bất cứ lúc nào." },
+                        { "output", log.ToString().Trim() }
+                    };
+                }
+                else
+                {
+                    log.AppendLine("1. Gỡ bỏ các khóa Group Policy chặn Windows Update...");
+                    using (var rkAu = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", true))
+                    {
+                        if (rkAu != null)
+                        {
+                            try { rkAu.DeleteValue("NoAutoUpdate", false); } catch { }
+                            try { rkAu.DeleteValue("AUOptions", false); } catch { }
+                        }
+                    }
+                    using (var rkWu = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", true))
+                    {
+                        if (rkWu != null)
+                        {
+                            try { rkWu.DeleteValue("DoNotConnectToWindowsUpdateInternetLocations", false); } catch { }
+                            try { rkWu.DeleteValue("ExcludeWUDriversInQualityUpdate", false); } catch { }
+                        }
+                    }
+                    log.AppendLine("   ✔ Đã gỡ chính sách chặn Windows Update.");
+
+                    log.AppendLine("2. Khôi phục dịch vụ wuauserv (Manual) và UsoSvc (Auto)...");
+                    RunCmdCapture("sc.exe", "config wuauserv start= demand", 5000);
+                    RunCmdCapture("sc.exe", "config UsoSvc start= auto", 5000);
+                    RunCmdCapture("sc.exe", "start wuauserv", 6000);
+                    log.AppendLine("   ✔ Đã khôi phục & khởi chạy lại dịch vụ Windows Update.");
+
+                    log.AppendLine("3. Bật lại Scheduled Task của Windows Update...");
+                    RunCmdCapture("schtasks.exe", "/Change /TN \"\\Microsoft\\Windows\\WindowsUpdate\\Scheduled Start\" /ENABLE", 5000);
+                    log.AppendLine("   ✔ Đã bật lại tác vụ lập lịch Windows Update.");
+
+                    return new Dictionary<string, object>
+                    {
+                        { "ok", true },
+                        { "message", "Đã bật lại Windows Update về trạng thái hoạt động bình thường!" },
+                        { "output", log.ToString().Trim() }
+                    };
+                }
+            }
+            catch (Exception ex) { return Fail("Lỗi khi thay đổi trạng thái Windows Update: " + ex.Message); }
+        }
+
+        private Dictionary<string, object> ToggleWindowsFirewall(bool enable)
+        {
+            if (!_hw.IsAdmin) return Fail("Bật/Tắt Windows Firewall yêu cầu chạy LapTool với quyền Administrator.");
+            try
+            {
+                string stateArg = enable ? "on" : "off";
+                string res = RunCmdCapture("netsh.exe", "advfirewall set allprofiles state " + stateArg, 8000);
+                string status = RunCmdCapture("netsh.exe", "advfirewall show allprofiles state", 5000);
+                string combined = (res + "\r\n" + status).Trim();
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "message", enable
+                        ? "Đã BẬT lại Windows Firewall trên cả 3 profile (Domain, Private, Public)!"
+                        : "Đã TẮT Windows Firewall trên cả 3 profile (Domain, Private, Public). Có thể bật lại 1 chạm." },
+                    { "output", combined }
+                };
+            }
+            catch (Exception ex) { return Fail("Lỗi khi điều chỉnh Windows Firewall: " + ex.Message); }
+        }
+
+        private Dictionary<string, object> ToggleWindowsDefenderStandard(bool enable)
+        {
+            if (!_hw.IsAdmin) return Fail("Thay đổi cài đặt Windows Defender yêu cầu chạy LapTool với quyền Administrator.");
+            var log = new StringBuilder();
+            bool tamper = CheckTamperProtectionEnabled();
+            try
+            {
+                if (!enable && tamper)
+                {
+                    log.AppendLine("⚠ Phát hiện Tamper Protection (Bảo vệ chống giả mạo) đang BẬT trong Windows Security.");
+                    log.AppendLine("→ Theo cơ chế bảo mật chính thức của Windows, ứng dụng không thể tự tắt Real-Time Protection khi Tamper Protection đang bật.");
+                    log.AppendLine("→ Vui lòng bấm nút [Mở Windows Security] và tắt thủ công mục 'Tamper Protection' / 'Real-time protection', sau đó thử lại nếu cần.");
+                    return new Dictionary<string, object>
+                    {
+                        { "ok", false },
+                        { "message", "Tamper Protection đang bật — hãy tắt thủ công trong Windows Security trước." },
+                        { "output", log.ToString().Trim() }
+                    };
+                }
+
+                if (!enable)
+                {
+                    log.AppendLine("1. Tắt Real-Time / Behavior / IOAV Monitoring qua PowerShell chuẩn (Set-MpPreference)...");
+                    string psOff = "Set-MpPreference -DisableRealtimeMonitoring $true -DisableBehaviorMonitoring $true -DisableIOAVProtection $true -ErrorAction Stop";
+                    string psOut = RunCmdCapture("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + psOff + "\"", 15000);
+                    if (!string.IsNullOrWhiteSpace(psOut)) log.AppendLine(psOut.Trim());
+
+                    log.AppendLine("2. Ghi chính sách chuẩn Group Policy (Real-Time Protection)...");
+                    using (var rk = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection"))
+                    {
+                        if (rk != null)
+                        {
+                            rk.SetValue("DisableRealtimeMonitoring", 1, RegistryValueKind.DWord);
+                            rk.SetValue("DisableBehaviorMonitoring", 1, RegistryValueKind.DWord);
+                            rk.SetValue("DisableOnAccessProtection", 1, RegistryValueKind.DWord);
+                            rk.SetValue("DisableScanOnRealtimeEnable", 1, RegistryValueKind.DWord);
+                        }
+                    }
+                    log.AppendLine("   ✔ Đã áp dụng chính sách tạm tắt bảo vệ thời gian thực Windows Defender.");
+
+                    return new Dictionary<string, object>
+                    {
+                        { "ok", true },
+                        { "message", "Đã tạm tắt bảo vệ thời gian thực Windows Defender (chuẩn PowerShell + GPO). Nhớ bật lại sau khi hoàn tất công việc!" },
+                        { "output", log.ToString().Trim() }
+                    };
+                }
+                else
+                {
+                    log.AppendLine("1. Gỡ bỏ chính sách Group Policy tạm tắt Real-Time Protection...");
+                    using (var rk = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection", true))
+                    {
+                        if (rk != null)
+                        {
+                            try { rk.DeleteValue("DisableRealtimeMonitoring", false); } catch { }
+                            try { rk.DeleteValue("DisableBehaviorMonitoring", false); } catch { }
+                            try { rk.DeleteValue("DisableOnAccessProtection", false); } catch { }
+                            try { rk.DeleteValue("DisableScanOnRealtimeEnable", false); } catch { }
+                        }
+                    }
+                    log.AppendLine("2. Bật lại Real-Time / Behavior / IOAV Monitoring qua PowerShell (Set-MpPreference)...");
+                    string psOn = "Set-MpPreference -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableIOAVProtection $false -ErrorAction SilentlyContinue";
+                    string psOut = RunCmdCapture("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + psOn + "\"", 15000);
+                    if (!string.IsNullOrWhiteSpace(psOut)) log.AppendLine(psOut.Trim());
+                    log.AppendLine("   ✔ Đã khôi phục bảo vệ thời gian thực Windows Defender.");
+
+                    return new Dictionary<string, object>
+                    {
+                        { "ok", true },
+                        { "message", "Đã BẬT lại bảo vệ thời gian thực Windows Defender!" },
+                        { "output", log.ToString().Trim() }
+                    };
+                }
+            }
+            catch (Exception ex) { return Fail("Lỗi khi điều chỉnh Windows Defender: " + ex.Message); }
+        }
+
+        private Dictionary<string, object> OpenWindowsSecuritySettings()
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("windowsdefender://threatsettings") { UseShellExecute = true });
+                return Ok("Đã mở trang Virus & threat protection settings trong Windows Security.");
+            }
+            catch (Exception ex) { return Fail("Không mở được Windows Security: " + ex.Message); }
         }
 
         private Dictionary<string, object> CreateSystemRestorePoint()

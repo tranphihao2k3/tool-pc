@@ -117,7 +117,7 @@ Hỗ trợ chế độ **Chạy test lần lượt từ đầu** hoặc test l�
 - **⚡ Nút `Thiết lập tất cả (1-Click)`:** Tự động đồng bộ múi giờ Hà Nội (`UTC+7`), định dạng giờ 24h & ngày `dd/MM/yyyy` → Hiện icon `This PC`, `Control Panel`, `Thùng rác`, `User` ra Desktop → Bật Menu chuột phải cổ điển Windows 11, hiện đuôi file (`.exe`, `.docx`), mở Explorer thẳng vào `This PC`, bật lịch sử Clipboard (`Win + V`), tắt quảng cáo Start Menu → Đặt DNS tốc độ cao `1.1.1.1` → Áp sẵn bản vá Share LAN & Máy in.
 - **Các thẻ tác vụ lẻ 1 chạm:** Cập nhật giờ VN, Kéo icon Desktop, Tinh chỉnh Explorer Win 11/10, **Mở Kho Hình Nền PC 4K (Anime · Marvel)** tải ảnh gốc 4K & đặt làm hình nền tự động, 1-Click Gỡ Bloatware, Quét thiếu Driver WHQL, Tự dò & cài Máy in USB/LAN, Bật/Tắt Fast Startup & Hibernate, Tạo điểm khôi phục hệ thống (Restore Point).
 
-#### 5.2. `⚡ Tiện ích nhanh` (23+ Công cụ có Thanh tìm kiếm không dấu & Bộ lọc 4 nhóm)
+#### 5.2. `⚡ Tiện ích nhanh` (26+ Công cụ có Thanh tìm kiếm không dấu & Bộ lọc 4 nhóm)
 - **🌐 Mạng LAN, Wi-Fi & Máy in:**
   - Xem toàn bộ tên & mật khẩu Wi-Fi đã lưu trên máy (Copy 1 chạm).
   - Đổi nhanh DNS Cloudflare (`1.1.1.1`), Google (`8.8.8.8`) hoặc về mặc định DHCP.
@@ -134,8 +134,10 @@ Hỗ trợ chế độ **Chạy test lần lượt từ đầu** hoặc test l�
 - **🛡 Diệt Virus, Gỡ Bloatware & Sửa lỗi nhanh:**
   - **Diệt Virus Shortcut USB / Ổ đĩa:** Xóa `.lnk` giả mạo, `.vbs/.bat/.js` độc hại, `autorun.inf` và khôi phục thuộc tính hiển thị cho toàn bộ thư mục thật bị ẩn.
   - **Gỡ App Cứng Đầu Pro (1-Click):** Tự động dò và gỡ ngầm các phần mềm rác/antivirus cứng đầu (`360 Total Security`, `WPS Office`, `McAfee`, `Avast`, `AVG`, `IObit`, `PC App Store`, bloatware AppX…) kèm dọn sạch thư mục tàn dư, dịch vụ ngầm và Scheduled Tasks.
+  - **Bật / Tắt Windows Firewall (3 Profile) & Windows Defender (Real-Time):** Điều khiển nhanh Tường lửa trên Domain/Private/Public (`netsh advfirewall`) và tạm tắt/bật lại Windows Defender theo chuẩn PowerShell/GPO (tôn trọng Tamper Protection, có nút mở nhanh Windows Security).
   - Quét thiết bị chấm than vàng & cài Driver WHQL / mở trang tải Driver VGA chính hãng (NVIDIA / AMD / Intel), Restart Windows Explorer, Phân tích Minidump BSOD, Reset mạng TCP/IP & Winsock, Quét kiểm tra tệp hệ thống `SFC`.
 - **⚙ Hệ thống, Sao lưu, Phân vùng & Nguồn:**
+  - **Bật / Tắt Windows Update chuyên sâu:** Dừng/vô hiệu hóa `wuauserv` & `UsoSvc`, áp dụng Group Policy chặn tự cập nhật/đè driver & tắt Scheduled Task — và khôi phục nguyên trạng 1 chạm bất cứ lúc nào.
   - **Backup & Phục hồi 1-Click (`Zalo + Wi-Fi + Desktop + Documents`):** Sao lưu trọn gói ra USB trước khi cài lại Win và **phục hồi ngược lại đúng vị trí + tự nạp lại toàn bộ cấu hình Wi-Fi** chỉ bằng 1 nút bấm.
   - Kiểm tra chi tiết trạng thái Bản quyền Windows & Office (`slmgr` / `ospp`), gọi công cụ Acronis bung file ghost `.TIB`.
   - Format nhanh ổ đĩa dữ liệu (có khóa chặn an toàn tuyệt đối với ổ hệ điều hành `C:`), kiểm tra điều kiện chuyển đổi `MBR → GPT` không mất dữ liệu (`mbr2gpt /validate`).
