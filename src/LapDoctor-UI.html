@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LapLapCanTho.store — Bộ Công Cụ Kiểm Tra & Tối Ưu Laptop / PC</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{
   --bg:#090e14;--surface:#111822;--surface2:#17212e;--line:#223143;--fg:#e6edf5;--muted:#8899ad;
@@ -32,6 +32,15 @@
   --shadow-md:0 12px 28px rgba(14,24,34,.12);
   --glow-acc:0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent),0 8px 20px color-mix(in srgb,var(--accent) 12%,transparent);
   color-scheme:light}
+:root[data-weight="bold"] body{font-weight:500}
+:root[data-weight="bold"] .note,:root[data-weight="bold"] .hint,:root[data-weight="bold"] .li .t small{color:color-mix(in srgb,var(--fg) 76%,var(--muted))}
+:root[data-density="compact"] .card{padding:12px}
+:root[data-density="compact"] .grid{gap:10px}
+:root[data-density="compact"] .li{padding:7px 0}
+:root[data-density="compact"] .main{padding-block:14px 36px}
+:root[data-density="spacious"] .card{padding:20px}
+:root[data-density="spacious"] .grid{gap:18px}
+:root[data-density="spacious"] .li{padding:12px 0}
 *{box-sizing:border-box}
 ::-webkit-scrollbar{width:7px;height:7px}
 ::-webkit-scrollbar-track{background:transparent}
@@ -4269,6 +4278,33 @@ let _pollTimer = null;
 function getSavedPref(k, def){ try{ const v = localStorage.getItem('laptool_' + k); return v !== null ? v : def; }catch(e){ return def; } }
 function setSavedPref(k, v){ try{ localStorage.setItem('laptool_' + k, String(v)); }catch(e){} }
 
+const UI_FONTS = {
+  default: { name:'Mặc định (Chakra + IBM Plex)', display:"'Chakra Petch','Segoe UI',system-ui,sans-serif", body:"'IBM Plex Sans','Segoe UI',system-ui,-apple-system,sans-serif", mono:"'IBM Plex Mono',Consolas,ui-monospace,monospace" },
+  segoe:   { name:'Windows 11 (Segoe UI)',        display:"'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif", body:"'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif", mono:"'Cascadia Mono',Consolas,ui-monospace,monospace" },
+  bevn:    { name:'Be Vietnam Pro (Chuẩn VN)',    display:"'Be Vietnam Pro','Segoe UI',system-ui,sans-serif", body:"'Be Vietnam Pro','Segoe UI',system-ui,sans-serif", mono:"'IBM Plex Mono',Consolas,ui-monospace,monospace" },
+  inter:   { name:'Inter (Tối giản hiện đại)',    display:"'Inter','Segoe UI',system-ui,sans-serif", body:"'Inter','Segoe UI',system-ui,sans-serif", mono:"'IBM Plex Mono',Consolas,ui-monospace,monospace" },
+  tahoma:  { name:'Tahoma / Arial (Truyền thống)',display:"Tahoma,Arial,sans-serif", body:"Tahoma,Arial,sans-serif", mono:"Consolas,'Courier New',monospace" },
+  mono:    { name:'Kỹ thuật (IBM Plex Mono)',     display:"'IBM Plex Mono',Consolas,monospace", body:"'IBM Plex Mono',Consolas,monospace", mono:"'IBM Plex Mono',Consolas,monospace" }
+};
+
+function applyUiTypography(){
+  const root = document.documentElement;
+  const fk = getSavedPref('uiFont', 'default');
+  const f = UI_FONTS[fk] || UI_FONTS.default;
+  root.style.setProperty('--font-display', f.display);
+  root.style.setProperty('--font-body', f.body);
+  root.style.setProperty('--font-mono', f.mono);
+
+  const scale = Math.max(85, Math.min(125, Number(getSavedPref('uiScale', '100')) || 100));
+  root.style.zoom = (scale / 100).toFixed(2);
+
+  const wt = getSavedPref('uiWeight', 'normal');
+  if(wt === 'bold') root.dataset.weight = 'bold'; else delete root.dataset.weight;
+
+  const dn = getSavedPref('uiDensity', 'normal');
+  if(dn === 'compact' || dn === 'spacious') root.dataset.density = dn; else delete root.dataset.density;
+}
+
 function applyPollInterval(ms){
   const val = Math.max(1000, Math.min(5000, Number(ms) || 1000));
   if(_pollTimer) clearInterval(_pollTimer);
@@ -4290,6 +4326,10 @@ function renderSettings(){
   const curTheme = getSavedPref('theme', 'auto');
   const curPoll  = Number(getSavedPref('pollMs', '1000'));
   const curHome  = getSavedPref('homeTab', 'overview');
+  const curFont  = getSavedPref('uiFont', 'default');
+  const curScale = Math.max(85, Math.min(125, Number(getSavedPref('uiScale', '100')) || 100));
+  const curWt    = getSavedPref('uiWeight', 'normal');
+  const curDens  = getSavedPref('uiDensity', 'normal');
 
   $('#view').innerHTML = `
   <div class="grid g2" style="align-items:start">
@@ -4352,6 +4392,51 @@ function renderSettings(){
         <select data-chg="homeTab" style="background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:6px 10px">
           ${VIEWS.filter(([id])=>id!=='settings').map(([id,n])=>`<option value="${id}" ${curHome===id?'selected':''}>${n}</option>`).join('')}
         </select>
+      </div>
+    </section>
+
+    <section class="card">
+      <header><h2>🔤 Phông chữ, Cỡ chữ &amp; Hiển thị</h2><span class="chip acc">${curScale}%</span></header>
+      <div class="li">
+        <div class="t"><b>Phông chữ giao diện</b><small>Áp dụng tức thì cho toàn bộ tiêu đề, nội dung &amp; bảng thông số.</small></div>
+        <select data-chg="uiFont" style="background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;max-width:230px">
+          ${Object.entries(UI_FONTS).map(([k,v])=>`<option value="${k}" ${curFont===k?'selected':''}>${v.name}</option>`).join('')}
+        </select>
+      </div>
+      <div class="li" style="flex-direction:column;align-items:stretch;gap:8px">
+        <div class="row" style="justify-content:space-between">
+          <div class="t"><b>Cỡ chữ &amp; Tỷ lệ hiển thị</b><small>Kéo thanh trượt (85%–125%) hoặc chọn nhanh mức bên dưới.</small></div>
+          <div class="seg">
+            <button data-act="setUiScale" data-arg="90" aria-pressed="${curScale===90}">90%</button>
+            <button data-act="setUiScale" data-arg="100" aria-pressed="${curScale===100}">100%</button>
+            <button data-act="setUiScale" data-arg="110" aria-pressed="${curScale===110}">110%</button>
+            <button data-act="setUiScale" data-arg="120" aria-pressed="${curScale===120}">120%</button>
+          </div>
+        </div>
+        <div class="row" style="gap:10px">
+          <span class="mono" style="font-size:11.5px;color:var(--muted)">85%</span>
+          <input type="range" min="85" max="125" step="5" value="${curScale}" data-chg="uiScale" style="flex:1;accent-color:var(--accent);cursor:pointer">
+          <span class="mono" style="font-size:11.5px;color:var(--muted)">125%</span>
+        </div>
+      </div>
+      <div class="li">
+        <div class="t"><b>Độ đậm chữ</b><small>Bật <b>Đậm dễ đọc</b> giúp chữ rõ nét hơn trên màn độ tương phản thấp.</small></div>
+        <div class="seg">
+          <button data-act="setUiWeight" data-arg="normal" aria-pressed="${curWt==='normal'}">Thường</button>
+          <button data-act="setUiWeight" data-arg="bold" aria-pressed="${curWt==='bold'}">Đậm dễ đọc</button>
+        </div>
+      </div>
+      <div class="li">
+        <div class="t"><b>Mật độ bố cục (Khoảng cách)</b><small>Chọn <b>Gọn</b> cho màn 13–14 inch hoặc <b>Thoáng</b> cho màn lớn.</small></div>
+        <div class="seg">
+          <button data-act="setUiDensity" data-arg="compact" aria-pressed="${curDens==='compact'}">Gọn</button>
+          <button data-act="setUiDensity" data-arg="normal" aria-pressed="${curDens==='normal'}">Chuẩn</button>
+          <button data-act="setUiDensity" data-arg="spacious" aria-pressed="${curDens==='spacious'}">Thoáng</button>
+        </div>
+      </div>
+      <div style="margin-top:10px;padding:10px 12px;border-radius:9px;background:var(--surface2);border:1px solid var(--line)">
+        <div style="font-family:var(--font-display);font-weight:700;font-size:14.5px;margin-bottom:3px">Xem trước: Kiểm định Laptop · LapLapCanTho.store</div>
+        <div style="font-size:12.5px;color:var(--muted)">Tiếng Việt có dấu rõ nét — <span class="mono" style="color:var(--good)">CPU 48°C · SSD 98% · 100% sRGB</span></div>
       </div>
     </section>
 
@@ -5603,11 +5688,30 @@ const ACT = {
     if(!r.ok) toast(r.message || 'Không mở được thư mục');
   },
   resetAppPrefs: () => {
-    ['theme','pollMs','homeTab'].forEach(k => { try{ localStorage.removeItem('laptool_' + k); }catch(e){} });
+    ['theme','pollMs','homeTab','uiFont','uiScale','uiWeight','uiDensity'].forEach(k => { try{ localStorage.removeItem('laptool_' + k); }catch(e){} });
     delete document.documentElement.dataset.theme;
     applyPollInterval(1000);
+    applyUiTypography();
     renderSettings();
-    toast('Đã đặt lại về mặc định (tự theo theme Windows)!');
+    toast('Đã đặt lại toàn bộ giao diện, phông chữ & cỡ chữ về mặc định!');
+  },
+  setUiScale: val => {
+    setSavedPref('uiScale', val);
+    applyUiTypography();
+    renderSettings();
+    toast('Đã đặt cỡ chữ / tỷ lệ giao diện: ' + val + '%');
+  },
+  setUiWeight: wt => {
+    setSavedPref('uiWeight', wt);
+    applyUiTypography();
+    renderSettings();
+    toast('Đã đổi độ đậm chữ: ' + (wt === 'bold' ? 'Đậm dễ đọc' : 'Thường'));
+  },
+  setUiDensity: dn => {
+    setSavedPref('uiDensity', dn);
+    applyUiTypography();
+    renderSettings();
+    toast('Đã đổi mật độ bố cục: ' + (dn === 'compact' ? 'Gọn' : dn === 'spacious' ? 'Thoáng' : 'Chuẩn'));
   },
   setupTimeVn: () => runBackendActionModal('Cập nhật giờ Hà Nội (UTC+7) & định dạng 24h', 'Đặt múi giờ Hà Nội, định dạng 24h (HH:mm), dd/MM/yyyy và đồng bộ giờ chuẩn Internet.', 'tzutil + intl 24h + w32tm /resync', 'setup_time_vn', {}, true, false),
   setupDesktopIcons: () => runBackendActionModal('Kéo This PC, Control Panel & Thùng rác ra Desktop', 'Hiển thị các biểu tượng hệ thống chuẩn ra màn hình Desktop.', 'HideDesktopIcons = 0 + SHChangeNotify', 'setup_desktop_icons', {}, false, false),
@@ -5900,6 +6004,17 @@ document.addEventListener('change', async e => {
     setSavedPref('homeTab', t.value);
     toast('Đã lưu trang mở mặc định!');
   }
+  else if(c==='uiFont'){
+    setSavedPref('uiFont', t.value);
+    applyUiTypography();
+    renderSettings();
+    toast('Đã đổi phông chữ: ' + ((UI_FONTS[t.value] && UI_FONTS[t.value].name) || t.value));
+  }
+  else if(c==='uiScale'){
+    setSavedPref('uiScale', t.value);
+    applyUiTypography();
+    renderSettings();
+  }
   else if(c==='comboMin'){
     applyComboDuration(t.value);
     renderStress();
@@ -6000,6 +6115,7 @@ async function startProgressiveSync(notifyDone=false){
   const savedTheme = getSavedPref('theme', 'auto');
   if(savedTheme === 'dark' || savedTheme === 'light') document.documentElement.dataset.theme = savedTheme;
   else delete document.documentElement.dataset.theme;
+  applyUiTypography();
   const savedHome = getSavedPref('homeTab', 'overview');
   if(!location.hash && savedHome && RENDER[savedHome]) location.hash = '#' + savedHome;
 

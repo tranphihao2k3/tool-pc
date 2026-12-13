@@ -193,7 +193,7 @@ Hỗ trợ chế độ **Chạy test lần lượt từ đầu** hoặc test l�
 - **Overlay & Widget nổi:**
   - **Overlay thanh thông số trên Taskbar (`TaskbarMonitorForm`):** Chỉ hiển thị khi người dùng chủ động bật, theo dõi gọn CPU (`%`, `GHz`, `°C`), GPU (`%`, `MHz`, `°C`) và FPS; hỗ trợ nhấn giữ chuột 0.45s để di chuyển vị trí.
   - **Widget Lịch Âm 5D ngoài Desktop (`LunarCalendarWidget`)** & lối tắt mở nhanh **Kho Hình Nền PC 4K**.
-- **Giao diện & Hiệu năng:** Lưu cố định chế độ màu (`Tối / Sáng / Tự động`), chỉnh chu kỳ quét cảm biến (`1 giây / 2 giây / 4 giây` giúp tiết kiệm pin Laptop), chọn tab mặc định khi mở app và mở nhanh các thư mục dữ liệu (`apps`, `reports`, `wallpapers`, `tools/drivers`).
+- **Giao diện, Phông chữ & Hiệu năng:** Lưu cố định chế độ màu (`Tối / Sáng / Tự động`), **tùy chỉnh 6 bộ Phông chữ, Cỡ chữ / Tỷ lệ hiển thị (`85%–125%`), Độ đậm chữ (`Thường / Đậm dễ đọc`) và Mật độ bố cục (`Gọn / Chuẩn / Thoáng`)**, chỉnh chu kỳ quét cảm biến (`1 giây / 2 giây / 4 giây` giúp tiết kiệm pin Laptop), chọn tab mặc định khi mở app và mở nhanh các thư mục dữ liệu (`apps`, `reports`, `wallpapers`, `tools/drivers`).
 
 ---
 
