@@ -1257,6 +1257,7 @@ namespace LapDoctor
 
                         ulong realloc = 0, pending = 0, uncorr = 0, reallocEv = 0, crcErr = 0, cmdTimeout = 0, mediaErr = 0;
                         ulong nvmeWarnTempMin = 0, nvmeThrottleCount = 0, nvmeThrottleSec = 0, nvmeSpare = 100, nvmeSpareThr = 10;
+                        var ataAttrs = new Dictionary<byte, Tuple<byte, ulong, string>>();
 
                         int nvmeIdx = 1;
                         if (sm != null && sm.SmartAttributes != null)
@@ -1311,6 +1312,7 @@ namespace LapDoctor
                                 }
                                 else
                                 {
+                                    ataAttrs[id] = Tuple.Create(curVal, rawVal, rawOrigName);
                                     if (id == 0x05) { realloc = rawVal & 0xFFFFFFFFUL; if (realloc > 0) status = realloc > 50 ? "bad" : "warn"; }
                                     else if (id == 0xC4) { reallocEv = rawVal & 0xFFFFFFFFUL; if (reallocEv > 0) status = "warn"; }
                                     else if (id == 0xC5) { pending = rawVal & 0xFFFFFFFFUL; if (pending > 0) status = pending > 10 ? "bad" : "warn"; }
@@ -1344,8 +1346,17 @@ namespace LapDoctor
 
                         _diskTemps.Add(temp);
 
-                        // ===================== HEALTH % ENGINE (HDSentinel + NVMe Wear Calibrated) =====================
-                        if (sm == null || !sm.Life.HasValue || !isSsd)
+                        // ===================== HEALTH % ENGINE (HDSentinel + SATA/M.2 SATA + NVMe Wear Calibrated) =====================
+                        int? ataSsdHealth = (!isNvme && isSsd) ? ComputeAtaSsdWearHealth(ataAttrs, model) : null;
+                        if (ataSsdHealth.HasValue)
+                        {
+                            if (sm == null || !sm.Life.HasValue || sm.Life.Value < 0 || sm.Life.Value == 100)
+                                healthPct = ataSsdHealth.Value;
+                            else
+                                healthPct = Math.Min(healthPct, ataSsdHealth.Value);
+                        }
+
+                        if ((sm == null || !sm.Life.HasValue) && !ataSsdHealth.HasValue || !isSsd)
                         {
                             double h = 100.0;
                             if (realloc > 0) h -= Math.Min(45, 8 + Math.Log(realloc + 1, 2) * 6);
@@ -1623,6 +1634,94 @@ namespace LapDoctor
             catch { }
 
             return result;
+        }
+
+        private static int? ComputeAtaSsdWearHealth(Dictionary<byte, Tuple<byte, ulong, string>> attrs, string model)
+        {
+            if (attrs == null || attrs.Count == 0) return null;
+            string mUp = (model ?? "").ToUpperInvariant();
+            bool isWdSanDisk = mUp.Contains("WD") || mUp.Contains("WDC") || mUp.Contains("SANDISK");
+            var candidates = new List<int>();
+            Tuple<byte, ulong, string> t;
+
+            // 0xCA (202): Crucial / Micron Percent Lifetime Used / Remaining
+            if (attrs.TryGetValue(0xCA, out t))
+            {
+                int cur = t.Item1;
+                ulong raw = t.Item2 & 0xFFFFUL;
+                if (cur >= 1 && cur <= 100 && !(cur == 100 && raw > 0 && raw <= 100))
+                    candidates.Add(cur);
+                else if (raw <= 100)
+                    candidates.Add(Math.Max(1, 100 - (int)raw));
+            }
+
+            // 0xE7 (231): SSD Life Left (Kingston / Phison / Intel / Transcend / ADATA)
+            if (attrs.TryGetValue(0xE7, out t))
+            {
+                string nm = (t.Item3 ?? "").ToUpperInvariant();
+                if (!nm.Contains("TEMP"))
+                {
+                    int cur = t.Item1;
+                    if (cur >= 1 && cur <= 100) candidates.Add(cur);
+                }
+            }
+
+            // 0xE9 (233): Media Wearout Indicator (Intel / Micron / SK Hynix / LiteOn / WD)
+            if (attrs.TryGetValue(0xE9, out t))
+            {
+                string nm = (t.Item3 ?? "").ToUpperInvariant();
+                int cur = t.Item1;
+                if (cur >= 1 && cur <= 100 && (!nm.Contains("NAND WRITE") || cur < 100))
+                    candidates.Add(cur);
+            }
+
+            // 0xA9 (169): Remaining Life Percentage (Kingston A400/UV500 / Phison / Realtek / SMI / Maxio)
+            if (attrs.TryGetValue(0xA9, out t))
+            {
+                int cur = t.Item1;
+                ulong raw = t.Item2 & 0xFFFFUL;
+                if (cur >= 1 && cur < 100) candidates.Add(cur);
+                else if (raw >= 1 && raw <= 100) candidates.Add((int)raw);
+                else if (cur == 100) candidates.Add(100);
+            }
+
+            // 0xB1 (177): Wear Leveling Count (Samsung 850/860/870 EVO / PM871 / SK Hynix)
+            if (attrs.TryGetValue(0xB1, out t))
+            {
+                int cur = t.Item1;
+                if (cur >= 1 && cur <= 100) candidates.Add(cur);
+            }
+
+            // 0xE6 (230): WD Blue/Green & SanDisk M.2 SATA Media Wearout Indicator
+            if (attrs.TryGetValue(0xE6, out t))
+            {
+                string nm = (t.Item3 ?? "").ToUpperInvariant();
+                int cur = t.Item1;
+                ulong raw16 = t.Item2 & 0xFFFFUL;
+                if (isWdSanDisk || nm.Contains("WEAR") || nm.Contains("LIFE"))
+                {
+                    if (cur >= 1 && cur < 100) candidates.Add(cur);
+                    else if (raw16 >= 100 && raw16 <= 10000)
+                        candidates.Add(Math.Max(1, Math.Min(100, 100 - (int)Math.Round(raw16 / 100.0))));
+                    else if (raw16 >= 1 && raw16 < 100)
+                        candidates.Add(Math.Max(1, 100 - (int)raw16));
+                }
+            }
+
+            // 0xAD (173): Average Erase / Wear Leveling Count (only trust when < 100)
+            if (attrs.TryGetValue(0xAD, out t) && t.Item1 >= 1 && t.Item1 < 100)
+                candidates.Add(t.Item1);
+
+            // 0xF5 (245): Remaining Drive Life (only trust when < 100)
+            if (attrs.TryGetValue(0xF5, out t) && t.Item1 >= 1 && t.Item1 < 100)
+                candidates.Add(t.Item1);
+
+            // 0xE8 (232): Available Reserved Space / Endurance Remaining (fallback when < 100)
+            if (candidates.Count == 0 && attrs.TryGetValue(0xE8, out t) && t.Item1 >= 1 && t.Item1 < 100)
+                candidates.Add(t.Item1);
+
+            if (candidates.Count == 0) return null;
+            return Math.Max(1, Math.Min(100, candidates.Min()));
         }
 
         private static string TranslateSmartName(byte id, string origName, bool isNvme)
