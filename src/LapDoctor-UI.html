@@ -41,6 +41,28 @@
 :root[data-density="spacious"] .card{padding:20px}
 :root[data-density="spacious"] .grid{gap:18px}
 :root[data-density="spacious"] .li{padding:12px 0}
+.set-hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;border-radius:14px;margin-bottom:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 13%,var(--surface)),color-mix(in srgb,var(--good) 7%,var(--surface)));border:1px solid color-mix(in srgb,var(--accent) 34%,var(--line));box-shadow:var(--shadow-sm)}
+.set-hero-title{font-family:var(--font-display);font-size:17.5px;font-weight:700;margin:0 0 6px}
+.set-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.95fr);gap:15px;align-items:start}
+.set-col{display:grid;gap:15px;min-width:0}
+.set-font-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%;margin-top:6px}
+.set-font-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface2);color:var(--fg);cursor:pointer;text-align:left;transition:border-color .15s,background .15s,transform .1s}
+.set-font-btn:hover{border-color:color-mix(in srgb,var(--accent) 60%,var(--line));transform:translateY(-1px)}
+.set-font-btn[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--surface2));box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
+.set-font-btn b{font-size:12.5px;line-height:1.25}
+.set-font-btn small{font-size:10.5px;color:var(--muted)}
+.set-preview{margin-top:12px;padding:12px 14px;border-radius:11px;background:linear-gradient(135deg,var(--surface2),color-mix(in srgb,var(--accent) 7%,var(--surface2)));border:1px solid var(--line)}
+.set-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.set-tile{display:flex;flex-direction:column;gap:7px;padding:12px;border-radius:11px;background:var(--surface2);border:1px solid var(--line);transition:border-color .15s}
+.set-tile:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.set-tile .ico{font-size:20px;line-height:1}
+.set-tile b{font-size:13px;line-height:1.25}
+.set-tile small{font-size:11.5px;color:var(--muted);line-height:1.4;flex:1}
+.set-dirs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.set-dir{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:var(--surface2);color:var(--fg);cursor:pointer;font-size:12.5px;font-weight:600;transition:border-color .15s,background .15s}
+.set-dir:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface2))}
+@media (max-width:960px){.set-grid{grid-template-columns:1fr}.set-font-grid,.set-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:540px){.set-font-grid,.set-tiles,.set-dirs{grid-template-columns:1fr}}
 *{box-sizing:border-box}
 ::-webkit-scrollbar{width:7px;height:7px}
 ::-webkit-scrollbar-track{background:transparent}
@@ -4330,136 +4352,178 @@ function renderSettings(){
   const curScale = Math.max(85, Math.min(125, Number(getSavedPref('uiScale', '100')) || 100));
   const curWt    = getSavedPref('uiWeight', 'normal');
   const curDens  = getSavedPref('uiDensity', 'normal');
+  const themeLbl = curTheme==='dark'?'Chế độ Tối':curTheme==='light'?'Chế độ Sáng':'Theme Tự động';
+  const fontMeta = UI_FONTS[curFont] || UI_FONTS.default;
+  const fontCards = [
+    ['default', 'Mặc định',     'Chakra + IBM Plex'],
+    ['segoe',   'Windows 11',   'Segoe UI chuẩn'],
+    ['bevn',    'Be Vietnam',   'Tối ưu dấu VN'],
+    ['inter',   'Inter',        'Tối giản hiện đại'],
+    ['tahoma',  'Tahoma',       'Rõ nét truyền thống'],
+    ['mono',    'Kỹ thuật',     'IBM Plex Mono']
+  ];
 
   $('#view').innerHTML = `
-  <div class="grid g2" style="align-items:start">
-    <section class="card">
-      <header><h2>🚀 Khởi động &amp; Chạy ngầm</h2><span class="chip ${APP_SET.isAdmin?'good':'warn'}">${APP_SET.isAdmin?'Quyền Admin':'Chế độ thường'}</span></header>
-      <div class="li">
-        <div class="t"><b>Tự khởi động LapTool cùng Windows</b><small>Tự mở gọn ở chế độ không hỏi UAC mỗi khi bật máy.</small></div>
-        <label class="tg"><input type="checkbox" data-act="setAutoStart" data-arg="app" ${APP_SET.autoStart?'checked':''}><span></span></label>
+  <section class="set-hero">
+    <div style="min-width:240px;flex:1">
+      <div class="set-hero-title">⚙ Trung tâm Cài đặt &amp; Cá nhân hóa LapTool</div>
+      <div class="row" style="gap:6px">
+        <span class="chip ${APP_SET.isAdmin?'good':'warn'}">${APP_SET.isAdmin?'✔ Quyền Administrator':'⚠ Chế độ thường'}</span>
+        <span class="chip acc">🎨 ${themeLbl}</span>
+        <span class="chip">🔤 ${fontMeta.name.split(' (')[0]} · ${curScale}%</span>
+        <span class="chip">⏱ Cảm biến ${curPoll/1000}s</span>
       </div>
-      <div class="li">
-        <div class="t"><b>Tự khởi động Lịch Âm 5D cùng Windows</b><small>Tự hiện widget Lịch Âm 5D ngoài Desktop khi vào Windows.</small></div>
-        <label class="tg"><input type="checkbox" data-act="setAutoStart" data-arg="lunar" ${APP_SET.autoLunar?'checked':''}><span></span></label>
-      </div>
-      <div class="li">
-        <div class="t"><b>Thu nhỏ xuống khay hệ thống (System Tray)</b><small>Ẩn cửa sổ chính, chạy ngầm siêu nhẹ và bật thanh theo dõi.</small></div>
-        <button class="btn sm" data-act="trayMin">Thu nhỏ chạy ngầm</button>
-      </div>
-      ${!APP_SET.isAdmin ? `<div class="li">
-        <div class="t"><b>Nâng quyền Quản trị viên (Administrator)</b><small>Cần quyền Admin để đọc đủ cảm biến, cài driver &amp; tối ưu sâu.</small></div>
-        <button class="btn sm pri" data-act="elevate">⚡ Chạy quyền Admin</button>
-      </div>` : ''}
-    </section>
+    </div>
+    <div class="row" style="gap:8px">
+      ${!APP_SET.isAdmin ? `<button class="btn sm pri" data-act="elevate">⚡ Chạy quyền Admin</button>` : ''}
+      <button class="btn sm" data-act="trayMin">📥 Thu nhỏ Tray</button>
+      <button class="btn sm" data-act="resetAppPrefs">🔄 Mặc định</button>
+    </div>
+  </section>
 
-    <section class="card">
-      <header><h2>📊 Overlay &amp; Widget nổi</h2><span class="chip acc">Realtime</span></header>
-      <div class="li">
-        <div class="t"><b>Overlay thanh thông số trên Taskbar</b><small>Hiển thị nổi CPU, RAM, Nhiệt độ &amp; Tốc độ mạng ngay trên Taskbar.</small></div>
-        <button class="btn sm pri" data-act="toggleOverlay">Bật / Tắt Overlay</button>
-      </div>
-      <div class="li">
-        <div class="t"><b>Widget Lịch Âm 5D ngoài Desktop</b><small>Lịch kính trong suốt xem Âm/Dương lịch, Can Chi &amp; đếm ngược Tết.</small></div>
-        <button class="btn sm good" data-act="lunarToggle">Bật / Tắt Lịch Âm 5D</button>
-      </div>
-      <div class="li">
-        <div class="t"><b>Kho Hình Nền PC 4K (Anime · Marvel)</b><small>Đổi nhanh hình nền Desktop độ phân giải 4K từ kho ảnh trực tuyến.</small></div>
-        <button class="btn sm" data-act="wallpaperPicker">Mở Kho Hình Nền</button>
-      </div>
-    </section>
+  <div class="set-grid">
+    <!-- CỘT TRÁI: GIAO DIỆN & DESKTOP -->
+    <div class="set-col">
+      <section class="card">
+        <header>
+          <h2>🎨 Giao diện, Phông chữ &amp; Cỡ chữ</h2>
+          <span class="chip acc">${curScale}% · ${curDens==='compact'?'Gọn':curDens==='spacious'?'Thoáng':'Chuẩn'}</span>
+        </header>
 
-    <section class="card">
-      <header><h2>🎨 Giao diện &amp; Tốc độ cảm biến</h2></header>
-      <div class="li">
-        <div class="t"><b>Chế độ giao diện (Theme)</b><small>Lưu tự động cho những lần mở LapTool sau.</small></div>
-        <div class="seg">
-          <button data-act="setThemeMode" data-arg="dark" aria-pressed="${curTheme==='dark'}">Tối</button>
-          <button data-act="setThemeMode" data-arg="light" aria-pressed="${curTheme==='light'}">Sáng</button>
-          <button data-act="setThemeMode" data-arg="auto" aria-pressed="${curTheme==='auto'}">Tự động</button>
-        </div>
-      </div>
-      <div class="li">
-        <div class="t"><b>Tần suất cập nhật cảm biến</b><small>Chọn 2–4 giây nếu muốn tiết kiệm tối đa pin Laptop.</small></div>
-        <div class="seg">
-          <button data-act="setPollRate" data-arg="1000" aria-pressed="${curPoll===1000}">1 giây</button>
-          <button data-act="setPollRate" data-arg="2000" aria-pressed="${curPoll===2000}">2 giây</button>
-          <button data-act="setPollRate" data-arg="4000" aria-pressed="${curPoll===4000}">4 giây</button>
-        </div>
-      </div>
-      <div class="li">
-        <div class="t"><b>Trang mở mặc định khi vào app</b><small>Tự chuyển tới tab ưa thích ngay khi khởi chạy LapTool.</small></div>
-        <select data-chg="homeTab" style="background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:6px 10px">
-          ${VIEWS.filter(([id])=>id!=='settings').map(([id,n])=>`<option value="${id}" ${curHome===id?'selected':''}>${n}</option>`).join('')}
-        </select>
-      </div>
-    </section>
-
-    <section class="card">
-      <header><h2>🔤 Phông chữ, Cỡ chữ &amp; Hiển thị</h2><span class="chip acc">${curScale}%</span></header>
-      <div class="li">
-        <div class="t"><b>Phông chữ giao diện</b><small>Áp dụng tức thì cho toàn bộ tiêu đề, nội dung &amp; bảng thông số.</small></div>
-        <select data-chg="uiFont" style="background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;max-width:230px">
-          ${Object.entries(UI_FONTS).map(([k,v])=>`<option value="${k}" ${curFont===k?'selected':''}>${v.name}</option>`).join('')}
-        </select>
-      </div>
-      <div class="li" style="flex-direction:column;align-items:stretch;gap:8px">
-        <div class="row" style="justify-content:space-between">
-          <div class="t"><b>Cỡ chữ &amp; Tỷ lệ hiển thị</b><small>Kéo thanh trượt (85%–125%) hoặc chọn nhanh mức bên dưới.</small></div>
+        <div class="li">
+          <div class="t"><b>Chế độ màu (Theme)</b><small>Tự động lưu cho mọi lần mở LapTool sau.</small></div>
           <div class="seg">
-            <button data-act="setUiScale" data-arg="90" aria-pressed="${curScale===90}">90%</button>
-            <button data-act="setUiScale" data-arg="100" aria-pressed="${curScale===100}">100%</button>
-            <button data-act="setUiScale" data-arg="110" aria-pressed="${curScale===110}">110%</button>
-            <button data-act="setUiScale" data-arg="120" aria-pressed="${curScale===120}">120%</button>
+            <button data-act="setThemeMode" data-arg="dark" aria-pressed="${curTheme==='dark'}">🌙 Tối</button>
+            <button data-act="setThemeMode" data-arg="light" aria-pressed="${curTheme==='light'}">☀️ Sáng</button>
+            <button data-act="setThemeMode" data-arg="auto" aria-pressed="${curTheme==='auto'}">Tự động</button>
           </div>
         </div>
-        <div class="row" style="gap:10px">
-          <span class="mono" style="font-size:11.5px;color:var(--muted)">85%</span>
-          <input type="range" min="85" max="125" step="5" value="${curScale}" data-chg="uiScale" style="flex:1;accent-color:var(--accent);cursor:pointer">
-          <span class="mono" style="font-size:11.5px;color:var(--muted)">125%</span>
-        </div>
-      </div>
-      <div class="li">
-        <div class="t"><b>Độ đậm chữ</b><small>Bật <b>Đậm dễ đọc</b> giúp chữ rõ nét hơn trên màn độ tương phản thấp.</small></div>
-        <div class="seg">
-          <button data-act="setUiWeight" data-arg="normal" aria-pressed="${curWt==='normal'}">Thường</button>
-          <button data-act="setUiWeight" data-arg="bold" aria-pressed="${curWt==='bold'}">Đậm dễ đọc</button>
-        </div>
-      </div>
-      <div class="li">
-        <div class="t"><b>Mật độ bố cục (Khoảng cách)</b><small>Chọn <b>Gọn</b> cho màn 13–14 inch hoặc <b>Thoáng</b> cho màn lớn.</small></div>
-        <div class="seg">
-          <button data-act="setUiDensity" data-arg="compact" aria-pressed="${curDens==='compact'}">Gọn</button>
-          <button data-act="setUiDensity" data-arg="normal" aria-pressed="${curDens==='normal'}">Chuẩn</button>
-          <button data-act="setUiDensity" data-arg="spacious" aria-pressed="${curDens==='spacious'}">Thoáng</button>
-        </div>
-      </div>
-      <div style="margin-top:10px;padding:10px 12px;border-radius:9px;background:var(--surface2);border:1px solid var(--line)">
-        <div style="font-family:var(--font-display);font-weight:700;font-size:14.5px;margin-bottom:3px">Xem trước: Kiểm định Laptop · LapLapCanTho.store</div>
-        <div style="font-size:12.5px;color:var(--muted)">Tiếng Việt có dấu rõ nét — <span class="mono" style="color:var(--good)">CPU 48°C · SSD 98% · 100% sRGB</span></div>
-      </div>
-    </section>
 
-    <section class="card">
-      <header><h2>📂 Thư mục dữ liệu &amp; Thông tin</h2><span class="chip">Portable v1.0</span></header>
-      <div class="row" style="gap:8px;margin-bottom:12px">
-        <button class="btn sm" data-act="openAppDir" data-arg="app">📂 Thư mục App</button>
-        <button class="btn sm" data-act="openAppDir" data-arg="reports">📄 Thư mục Báo cáo</button>
-        <button class="btn sm" data-act="openAppDir" data-arg="wallpapers">🖼 Hình nền 4K</button>
-        <button class="btn sm" data-act="openAppDir" data-arg="drivers">🔌 Kho Driver USB</button>
-      </div>
-      ${kv([
-        ['Thương hiệu', '<b>LapLapCanTho.store</b> — Hệ thống bán Laptop uy tín Cần Thơ'],
-        ['Tác giả', '<b>Trần Phi Hào</b>'],
-        ['Hotline / Zalo', `<a href="#" data-act="openExt" data-arg="https://zalo.me/0978648720" style="color:var(--good);font-weight:700;text-decoration:none">0978.648.720 (Mở Zalo)</a>`],
-        ['Facebook', `<a href="#" data-act="openExt" data-arg="https://www.facebook.com/tranphihao2k3" style="color:var(--accent);text-decoration:none">facebook.com/tranphihao2k3</a>`],
-        ['Website', `<a href="#" data-act="openExt" data-arg="https://laplapcantho.store" style="color:var(--accent);font-weight:600;text-decoration:none">https://laplapcantho.store</a>`],
-        ['Đường dẫn chạy', `<span class="mono" style="font-size:11.5px">${esc(APP_SET.exePath || 'LapTool.exe')}</span>`]
-      ])}
-      <div class="row" style="margin-top:12px;justify-content:flex-end">
-        <button class="btn sm" data-act="resetAppPrefs">🔄 Đặt lại mặc định</button>
-      </div>
-    </section>
+        <div class="li" style="flex-direction:column;align-items:stretch;gap:4px">
+          <div class="t"><b>Phông chữ giao diện</b><small>Chọn trực tiếp bộ font ưa thích — áp dụng ngay toàn bộ app.</small></div>
+          <div class="set-font-grid">
+            ${fontCards.map(([k, lbl, sub]) => `
+              <button type="button" class="set-font-btn" data-act="setUiFont" data-arg="${k}" aria-pressed="${curFont===k}" style="font-family:${UI_FONTS[k].body}">
+                <b style="font-family:${UI_FONTS[k].display}">${lbl}</b>
+                <small>${sub}</small>
+              </button>`).join('')}
+          </div>
+        </div>
+
+        <div class="li" style="flex-direction:column;align-items:stretch;gap:8px">
+          <div class="row" style="justify-content:space-between">
+            <div class="t"><b>Cỡ chữ &amp; Tỷ lệ hiển thị</b><small>Kéo thanh trượt (85%–125%) hoặc chọn nhanh.</small></div>
+            <div class="seg">
+              <button data-act="setUiScale" data-arg="90" aria-pressed="${curScale===90}">90%</button>
+              <button data-act="setUiScale" data-arg="100" aria-pressed="${curScale===100}">100%</button>
+              <button data-act="setUiScale" data-arg="110" aria-pressed="${curScale===110}">110%</button>
+              <button data-act="setUiScale" data-arg="120" aria-pressed="${curScale===120}">120%</button>
+            </div>
+          </div>
+          <div class="row" style="gap:10px">
+            <span class="mono" style="font-size:11.5px;color:var(--muted)">85%</span>
+            <input type="range" min="85" max="125" step="5" value="${curScale}" data-chg="uiScale" style="flex:1;accent-color:var(--accent);cursor:pointer">
+            <span class="mono" style="font-size:11.5px;color:var(--muted)">125%</span>
+          </div>
+        </div>
+
+        <div class="li">
+          <div class="t"><b>Độ đậm chữ</b><small>Tăng độ rõ nét cho chữ phụ &amp; màn độ tương phản thấp.</small></div>
+          <div class="seg">
+            <button data-act="setUiWeight" data-arg="normal" aria-pressed="${curWt==='normal'}">Thường</button>
+            <button data-act="setUiWeight" data-arg="bold" aria-pressed="${curWt==='bold'}">Đậm dễ đọc</button>
+          </div>
+        </div>
+
+        <div class="li">
+          <div class="t"><b>Mật độ bố cục</b><small>Chọn <b>Gọn</b> cho màn 13–14" hoặc <b>Thoáng</b> cho màn lớn.</small></div>
+          <div class="seg">
+            <button data-act="setUiDensity" data-arg="compact" aria-pressed="${curDens==='compact'}">Gọn</button>
+            <button data-act="setUiDensity" data-arg="normal" aria-pressed="${curDens==='normal'}">Chuẩn</button>
+            <button data-act="setUiDensity" data-arg="spacious" aria-pressed="${curDens==='spacious'}">Thoáng</button>
+          </div>
+        </div>
+
+        <div class="set-preview">
+          <div class="row" style="justify-content:space-between;margin-bottom:4px">
+            <span style="font-family:var(--font-display);font-weight:700;font-size:14.5px">Xem trước: LapTool · LapLapCanTho.store</span>
+            <span class="chip good">96/100</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--muted)">Kiểm định Laptop chuẩn tiếng Việt có dấu — <span class="mono" style="color:var(--accent)">CPU 48°C · SSD 98% · 100% sRGB</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <header><h2>📊 Overlay, Widget &amp; Desktop</h2><span class="chip acc">Tiện ích nổi</span></header>
+        <div class="set-tiles">
+          <div class="set-tile">
+            <div class="ico">📈</div>
+            <b>Overlay Taskbar</b>
+            <small>Hiển thị CPU, GPU, Nhiệt độ &amp; FPS nổi ngay trên Taskbar.</small>
+            <button class="btn sm pri" data-act="toggleOverlay">Bật / Tắt</button>
+          </div>
+          <div class="set-tile">
+            <div class="ico">🌙</div>
+            <b>Lịch Âm 5D</b>
+            <small>Widget kính mờ ngoài Desktop xem Âm lịch, Can Chi &amp; đếm Tết.</small>
+            <button class="btn sm good" data-act="lunarToggle">Bật / Tắt</button>
+          </div>
+          <div class="set-tile">
+            <div class="ico">🖼</div>
+            <b>Hình nền 4K</b>
+            <small>Kho hình nền PC 4K (Anime · Marvel) tải &amp; đặt nền 1 chạm.</small>
+            <button class="btn sm" data-act="wallpaperPicker">Mở kho 4K</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- CỘT PHẢI: HỆ THỐNG, THƯ MỤC & THÔNG TIN -->
+    <div class="set-col">
+      <section class="card">
+        <header><h2>🚀 Khởi động &amp; Hiệu năng</h2><span class="chip">Tối ưu pin</span></header>
+        <div class="li">
+          <div class="t"><b>Tự khởi động LapTool cùng Windows</b><small>Mở gọn không hỏi UAC mỗi khi bật máy.</small></div>
+          <label class="tg"><input type="checkbox" data-act="setAutoStart" data-arg="app" ${APP_SET.autoStart?'checked':''}><span></span></label>
+        </div>
+        <div class="li">
+          <div class="t"><b>Tự mở Lịch Âm 5D ngoài Desktop</b><small>Chạy độc lập chế độ siêu nhẹ (<code class="mono">--lunar</code>).</small></div>
+          <label class="tg"><input type="checkbox" data-act="setAutoStart" data-arg="lunar" ${APP_SET.autoLunar?'checked':''}><span></span></label>
+        </div>
+        <div class="li">
+          <div class="t"><b>Tần suất cập nhật cảm biến</b><small>Chọn 2–4 giây để tiết kiệm pin Laptop.</small></div>
+          <div class="seg">
+            <button data-act="setPollRate" data-arg="1000" aria-pressed="${curPoll===1000}">1s</button>
+            <button data-act="setPollRate" data-arg="2000" aria-pressed="${curPoll===2000}">2s</button>
+            <button data-act="setPollRate" data-arg="4000" aria-pressed="${curPoll===4000}">4s</button>
+          </div>
+        </div>
+        <div class="li">
+          <div class="t"><b>Trang mở mặc định khi vào app</b><small>Tự chuyển tới tab ưa thích ngay khi mở LapTool.</small></div>
+          <select data-chg="homeTab" style="background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:6px 10px">
+            ${VIEWS.filter(([id])=>id!=='settings').map(([id,n])=>`<option value="${id}" ${curHome===id?'selected':''}>${n}</option>`).join('')}
+          </select>
+        </div>
+      </section>
+
+      <section class="card">
+        <header><h2>📂 Thư mục dữ liệu &amp; Thông tin</h2><span class="chip good">Portable v1.2.12</span></header>
+        <div class="set-dirs">
+          <button class="set-dir" data-act="openAppDir" data-arg="app">📂 Thư mục App</button>
+          <button class="set-dir" data-act="openAppDir" data-arg="reports">📄 Thư mục Báo cáo</button>
+          <button class="set-dir" data-act="openAppDir" data-arg="wallpapers">🖼 Kho Hình nền 4K</button>
+          <button class="set-dir" data-act="openAppDir" data-arg="drivers">🔌 Kho Driver USB</button>
+        </div>
+        ${kv([
+          ['Thương hiệu', '<b>LapLapCanTho.store</b> — Laptop uy tín Cần Thơ'],
+          ['Tác giả', '<b>Trần Phi Hào</b>'],
+          ['Hotline / Zalo', `<a href="#" data-act="openExt" data-arg="https://zalo.me/0978648720" style="color:var(--good);font-weight:700;text-decoration:none">0978.648.720 (Mở Zalo)</a>`],
+          ['Facebook', `<a href="#" data-act="openExt" data-arg="https://www.facebook.com/tranphihao2k3" style="color:var(--accent);text-decoration:none">facebook.com/tranphihao2k3</a>`],
+          ['Website', `<a href="#" data-act="openExt" data-arg="https://laplapcantho.store" style="color:var(--accent);font-weight:600;text-decoration:none">https://laplapcantho.store</a>`],
+          ['Đường dẫn', `<span class="mono" style="font-size:11px;word-break:break-all">${esc(APP_SET.exePath || 'LapTool.exe')}</span>`]
+        ])}
+      </section>
+    </div>
   </div>`;
 }
 
@@ -5694,6 +5758,12 @@ const ACT = {
     applyUiTypography();
     renderSettings();
     toast('Đã đặt lại toàn bộ giao diện, phông chữ & cỡ chữ về mặc định!');
+  },
+  setUiFont: fk => {
+    setSavedPref('uiFont', fk);
+    applyUiTypography();
+    renderSettings();
+    toast('Đã đổi phông chữ: ' + ((UI_FONTS[fk] && UI_FONTS[fk].name) || fk));
   },
   setUiScale: val => {
     setSavedPref('uiScale', val);
