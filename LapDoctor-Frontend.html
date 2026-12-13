@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LapLapCanTho.store — Bộ Công Cụ Kiểm Tra & Tối Ưu Laptop / PC</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230b162e'/%3E%3Cstop offset='52%25' stop-color='%231752c4'/%3E%3Cstop offset='100%25' stop-color='%230ea5e9'/%3E%3C/linearGradient%3E%3ClinearGradient id='p' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%2334d399'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='3' y='3' width='58' height='58' rx='14' fill='url(%23g)' stroke='%237dd3fc' stroke-opacity='.55' stroke-width='1.5'/%3E%3Crect x='12' y='14' width='40' height='27' rx='3.5' fill='%23f1f5f9'/%3E%3Crect x='14.5' y='16.5' width='35' height='22' rx='2.2' fill='%23070f1e'/%3E%3Cpolyline points='17.5,28.5 24,28.5 28.5,20.5 34,35 38.5,25 41.5,28.5 46.5,28.5' fill='none' stroke='url(%23p)' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='45.5' cy='20' r='1.8' fill='%2334d399'/%3E%3Crect x='8' y='42.5' width='48' height='5' rx='2.2' fill='%23cbd5e1'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -293,7 +294,9 @@ tr:last-child td{border-bottom:0}
 .wr-card.hit .wr-tag{color:var(--good);font-weight:600}
 .wr-go{color:var(--muted);font-size:15px;flex:none;transition:transform .15s,color .15s}
 .wr-card:hover .wr-go{transform:translateX(3px);color:var(--wc,var(--accent))}
-.wp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:10px;max-height:54vh;overflow-y:auto;padding-right:4px}
+.wp-scroll{max-height:58vh;overflow-y:auto;padding-right:4px;scroll-behavior:smooth}
+.wp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:10px}
+.wp-more{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 8px;color:var(--muted);font-size:12.5px}
 .wp-card{display:flex;flex-direction:column;border-radius:11px;overflow:hidden;background:var(--bg);border:1px solid var(--line);transition:border-color .15s,transform .15s}
 .wp-card:hover{border-color:var(--accent);transform:translateY(-2px)}
 .wp-thumb{position:relative;aspect-ratio:16/9;background:var(--surface2);overflow:hidden}
@@ -536,7 +539,7 @@ const DEMO_SPECS = {
               {locator:'SODIMM Slot 2',bank:'BANK 2',populated:false,isOnboard:false,formFactor:'SODIMM (Rời · Laptop)',memType:'—',sizeGb:0,speed:0,cfgSpeed:0,maker:'—',part:'—',serial:'—'}]},
   gpus:[{name:'NVIDIA GeForce RTX 3050 Laptop GPU',isDiscrete:true,vramGb:4,vramText:'4 GB Dedicated',driver:'32.0.15.5123',driverDate:'15/02/2025',processor:'GA107M',output:'1920×1080 @ 144 Hz'},
         {name:'Intel Iris Xe Graphics',isDiscrete:false,vramGb:2,vramText:'Dùng chung RAM hệ thống',driver:'31.0.101.5333',driverDate:'10/01/2025',processor:'Iris Xe',output:'eDP Internal'}],
-  disks:[{idx:0,driveNum:0,name:'Samsung PM9A1 512GB',kind:'NVMe SSD · PCIe 4.0 x4',isNvme:true,isSsd:true,health:94,perf:100,
+  disks:[{idx:0,driveNum:0,name:'Samsung PM9A1 512GB',kind:'NVMe SSD · PCIe 4.0 x4',isNvme:true,isSsd:true,hasSmart:true,health:94,healthSource:'Percentage Used',healthConfidence:'drive-reported',healthConfLabel:'Chuẩn ổ tự báo (NVMe)',dataSource:'native',tbwApprox:false,perf:100,
           perfReasons:['✔ Băng thông Bus tối đa: PCIe 4.0 x4 (7.88 GB/s)','✔ Phân vùng căn chỉnh chuẩn 4K Aligned (Offset 1024 KB · GPT)','✔ Lệnh TRIM & Write-Back Cache đều Bật','✔ Vùng trống 37.8% tối ưu cho bộ đệm SLC Cache'],
           temp:41,tempLimits:'Cảnh báo 82°C · Tới hạn 85°C',hours:2184,days:91,cycles:312,writtenTb:18.4,readTb:24.1,dailyWriteGb:207.1,lifeEst:'> 8 năm',
           iface:'PCIe 4.0 x4 | Tối đa PCIe 4.0 x4 (7.88 GB/s)',cap:'476.9 GB',freeGb:180.5,freePct:37.8,sectorInfo:'512B logic / 4096B vật lý (512e)',alignInfo:'Chuẩn 4K (1024 KB · GPT (UEFI))',cacheInfo:'Đã bật (Write-Back Cache)',rpmInfo:'NAND Flash (Không cơ học)',trim:'Hỗ trợ · Windows đang Bật TRIM',fw:'GXA7502Q',serial:'S6GXNX0T4421',letters:'C:',benchLetter:'C:',realloc:0,
@@ -596,7 +599,7 @@ const VIEWS = [
 ];
 
 $('#nav').innerHTML =
-  `<button class="brand" data-act="openExt" data-arg="https://laplapcantho.store" title="Mở trang web LapLapCanTho.store" style="border:0;background:none;cursor:pointer;text-align:left;font-size:15.5px;width:100%"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h4l3-8 4 14 3-6h4"/></svg></i><span>LapLapCanTho.store</span></button>` +
+  `<button class="brand" data-act="openExt" data-arg="https://laplapcantho.store" title="Mở trang web LapLapCanTho.store" style="border:0;background:none;cursor:pointer;text-align:left;font-size:15.5px;width:100%"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 19h20"/><path d="M6.5 10.5h2.5l1.8-3.5 2.4 6.5 1.8-3h2.5"/></svg></i><span>LapLapCanTho.store</span></button>` +
   VIEWS.map(([id,n])=>`<button class="nb" data-act="go" data-arg="${id}" data-nav="${id}"><svg viewBox="0 0 24 24">${ICON[id]}</svg><span>${n}</span></button>`).join('') +
   `<div class="foot">
     <div class="author-box">
@@ -682,7 +685,8 @@ function buildQuickReportData(wifis){
     const cap = (d.cap || '').replace(/\s+/g, '');
     const nm = (d.name || '').trim();
     const days = d.days > 0 ? `${d.days} ngày sử dụng` : (d.hours > 0 ? `${d.hours} giờ sử dụng` : 'Chưa rõ ngày dùng');
-    return `${k} ${cap}${nm ? ' (' + nm + ')' : ''} · sức khoẻ ${d.health}% · ${days}`;
+    const hTxt = d.hasSmart === false ? 'chưa đọc SMART' : `sức khoẻ ${d.health}%`;
+    return `${k} ${cap}${nm ? ' (' + nm + ')' : ''} · ${hTxt} · ${days}`;
   }) : ['Đang đọc…'];
 
   // 4. VGA
@@ -900,8 +904,8 @@ function skelSpecCard(title, count=2){
 
 function computeOverallScore(){
   if(!S) return 90;
-  const disks = S.disks || [];
-  const avgDisk = disks.length ? disks.reduce((a,d)=>a+d.health,0)/disks.length : 100;
+  const disks = (S.disks || []).filter(d => d.hasSmart !== false);
+  const avgDisk = disks.length ? disks.reduce((a,d)=>a+(typeof d.health==='number'?d.health:100),0)/disks.length : 100;
   const bat = S.battery || {};
   const probCount = (S.board && S.board.problemDevices) ? S.board.problemDevices.length : 0;
   const drvScore = Math.max(55, 100 - probCount * 12);
@@ -931,14 +935,17 @@ function renderOverview(){
   const healthReady = secReady('disks') || secReady('battery');
 
   // 1. Tính các thanh phân đoạn 10 nấc cho Hero Card
-  const avgDisk = disks.length ? Math.round(disks.reduce((a,d)=>a+(d.health||0),0)/disks.length) : 100;
-  const warnDisks = disks.filter(d => (d.health||100) < 80).length;
-  const badDisks  = disks.filter(d => (d.health||100) < 60).length;
-  const diskMeterTone = badDisks > 0 ? 'bad' : (warnDisks > 0 || avgDisk < 85 ? 'warn' : 'good');
+  const smartDisks = disks.filter(d => d.hasSmart !== false);
+  const avgDisk = smartDisks.length ? Math.round(smartDisks.reduce((a,d)=>a+(typeof d.health==='number'?d.health:100),0)/smartDisks.length) : 100;
+  const warnDisks = smartDisks.filter(d => (typeof d.health==='number'?d.health:100) < 80).length;
+  const badDisks  = smartDisks.filter(d => (typeof d.health==='number'?d.health:100) < 60).length;
+  const diskMeterTone = !smartDisks.length && disks.length ? 'warn' : (badDisks > 0 ? 'bad' : (warnDisks > 0 || avgDisk < 85 ? 'warn' : 'good'));
   const diskMeterFill = Math.max(1, Math.min(10, Math.round(avgDisk / 10)));
   const diskMeterTxt  = !secReady('disks')
     ? 'Đang đọc SMART…'
-    : (warnDisks > 0 ? `Trung bình ${avgDisk}% · ${warnDisks} ổ cần chú ý` : `Trung bình ${avgDisk}% · Ổn định`);
+    : (!smartDisks.length && disks.length
+      ? 'Cần quyền Admin để đọc SMART'
+      : (warnDisks > 0 ? `Trung bình ${avgDisk}% · ${warnDisks} ổ cần chú ý` : `Trung bình ${avgDisk}% · Ổn định`));
 
   const probCount = (S.board && S.board.problemDevices) ? S.board.problemDevices.length : 0;
   const biosLocked = Boolean(S.board && S.board.biosPassState === 'locked');
@@ -974,16 +981,19 @@ function renderOverview(){
   const diskCardsHtml = !secReady('disks')
     ? `<div class="ov-disk"><span class="skel skel-line"></span><span class="skel skel-big"></span><span class="skel skel-line sm"></span></div>`.repeat(3)
     : (disks.length ? disks.map((d, idx) => {
-        const dt = tone(d.health, 85, 65);
-        const tag = (d.kind || 'SSD').split(' ')[0].toUpperCase();
+        const hasSm = d.hasSmart !== false;
+        const dt = hasSm ? tone(d.health, 85, 65) : 'warn';
+        const tag = (d.kind || '').toUpperCase().includes('M.2 SATA') ? 'M.2 SATA' : ((d.kind || 'SSD').split(' ')[0].toUpperCase());
         const letters = d.letters ? String(d.letters).trim() : '';
         const isOs = letters.toUpperCase().includes('C:');
         const title = letters
-          ? (isOs && d.health >= 85 ? `${letters} Hệ điều hành` : `${letters} ${d.model || d.name || ''}`.trim())
+          ? (isOs && (!hasSm || d.health >= 85) ? `${letters} Hệ điều hành` : `${letters} ${d.model || d.name || ''}`.trim())
           : (d.model || d.name || 'Ổ cứng');
-        const sub = d.health < 60
-          ? 'Cảnh báo hỏng ổ cứng, sao lưu ngay!'
-          : (d.health < 80 ? 'Nên sao lưu dữ liệu quan trọng' : (d.health >= 85 ? 'Tình trạng rất tốt' : 'Tình trạng tốt'));
+        const sub = !hasSm
+          ? (!S.isAdmin ? 'Chạy quyền Admin để đọc SMART' : 'Không đọc được SMART ổ này')
+          : (d.health < 60
+            ? 'Cảnh báo hỏng ổ cứng, sao lưu ngay!'
+            : (d.health < 80 ? 'Nên sao lưu dữ liệu quan trọng' : (d.health >= 85 ? (d.healthSource ? `Tốt · ${d.healthSource}` : 'Tình trạng rất tốt') : 'Tình trạng tốt')));
         const wmIco = tag.includes('NVME') ? 'nvme' : (tag.includes('HDD') ? 'hdd' : 'disk');
         const wmCol = dt === 'bad' ? 'var(--bad)' : (dt === 'warn' ? 'var(--warn)' : 'var(--good)');
         return `<button class="ov-disk ${dt}" style="--wc:${wmCol}" data-act="specgo" data-arg="storage">
@@ -994,9 +1004,9 @@ function renderOverview(){
             </div>
             <span class="tl-tag">${esc(tag)}</span>
           </div>
-          <div class="ov-disk-pct ${dt}">${d.health}%</div>
-          <div class="ov-thinbar ${dt}"><i style="width:${Math.max(4,Math.min(100,d.health))}%"></i></div>
-          <span class="ov-disk-sub">${sub}</span>
+          <div class="ov-disk-pct ${dt}">${hasSm ? d.health + '%' : 'N/A'}</div>
+          <div class="ov-thinbar ${dt}"><i style="width:${hasSm ? Math.max(4,Math.min(100,d.health)) : 100}%"></i></div>
+          <span class="ov-disk-sub">${esc(sub)}</span>
         </button>`;
       }).join('') : `<div class="ov-disk"><span class="ov-disk-sub">Không phát hiện ổ cứng hỗ trợ SMART.</span></div>`);
 
@@ -1038,7 +1048,7 @@ function renderOverview(){
     </button>`;
 
   const gpuShort = g0.name.replace('NVIDIA GeForce ','').replace('AMD Radeon ','');
-  const diskSummary = disks.map(d=>`${d.letters?d.letters.split(',')[0].trim():d.kind.split(' ')[0]}: ${d.health}%`).slice(0,3).join(' · ') || 'Không rõ';
+  const diskSummary = disks.map(d=>`${d.letters?d.letters.split(',')[0].trim():d.kind.split(' ')[0]}: ${d.hasSmart===false?'N/A':d.health+'%'}`).slice(0,3).join(' · ') || 'Không rõ';
 
   $('#view').innerHTML = `
   <section class="card ov-hero">
@@ -1268,12 +1278,30 @@ const SPEC = {
     return disks.map((d, i) => {
       const bRes = DISK_BENCH[d.benchLetter || d.idx];
       const reasons = d.perfReasons || [];
+      const hasSm = d.hasSmart !== false;
+      const approxPfx = d.tbwApprox ? '≈ ' : '';
+      const approxNote = d.tbwApprox ? ' · ước tính theo dòng ổ' : '';
       const tbwStr = d.writtenTb > 0
-        ? `<b>${d.writtenTb} TB</b> (${Math.round(d.writtenTb*1024).toLocaleString('vi-VN')} GB${d.dailyWriteGb>0 ? ' · TB '+d.dailyWriteGb+' GB/ngày' : ''})`
-        : 'Ổ không báo cáo bộ đếm ghi LBA';
+        ? `<b>${approxPfx}${d.writtenTb} TB</b> (${Math.round(d.writtenTb*1000).toLocaleString('vi-VN')} GB${d.dailyWriteGb>0 ? ' · TB '+d.dailyWriteGb+' GB/ngày' : ''}${approxNote})`
+        : 'Ổ không báo cáo bộ đếm ghi LBA / TBW';
       const readStr = d.readTb > 0
-        ? `${d.readTb} TB (${Math.round(d.readTb*1024).toLocaleString('vi-VN')} GB)`
+        ? `${d.readTb} TB (${Math.round(d.readTb*1000).toLocaleString('vi-VN')} GB)`
         : '—';
+
+      const srcBadge = d.dataSource === 'smartctl'
+        ? '<span class="chip acc" title="Đọc qua smartctl JSON fallback">smartctl</span>'
+        : (d.dataSource === 'csmi-raid'
+          ? '<span class="chip acc" title="Đọc qua CSMI RAID fallback">CSMI RAID</span>'
+          : (hasSm ? '<span class="chip good" title="Đọc trực tiếp qua Win32 Native IOCTL">SMART Native</span>' : '<span class="chip warn">Chưa đọc SMART</span>'));
+
+      const confTone = (d.healthConfidence === 'drive-reported' || d.healthConfidence === 'model-verified') ? 'good'
+                     : (d.healthConfidence === 'generic' || d.healthConfidence === 'model-unverified') ? 'acc' : '';
+      const healthMetaHtml = hasSm
+        ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:5px">
+             ${d.healthSource ? `<span class="hint">Căn cứ: <b>${esc(d.healthSource)}</b></span>` : ''}
+             ${d.healthConfLabel ? `<span class="chip ${confTone}" style="font-size:11px;padding:1px 7px">${esc(d.healthConfLabel)}</span>` : ''}
+           </div>`
+        : `<div class="hint" style="margin-top:5px;color:var(--warn)">${esc(d.smartError || 'Cần chạy quyền Administrator để đọc dữ liệu SMART cấp thấp.')}</div>`;
 
       const smartTableHtml = (d.smart && d.smart.length)
         ? (d.isNvme ? `
@@ -1308,11 +1336,12 @@ const SPEC = {
                 </tbody>
               </table>
             </div>`)
-        : `<p class="hint" style="margin-top:10px">Chạy ứng dụng với quyền Admin để đọc toàn bộ bảng thuộc tính SMART cấp thấp.</p>`;
+        : `<p class="hint" style="margin-top:10px">${esc(d.smartError || 'Chạy ứng dụng với quyền Admin để đọc toàn bộ bảng thuộc tính SMART cấp thấp.')}</p>`;
 
       const tbwShort = d.writtenTb > 0
-        ? `Đã ghi <b>${d.writtenTb} TB</b>`
+        ? `Đã ghi <b>${approxPfx}${d.writtenTb} TB</b>`
         : 'Không báo cáo TBW';
+      const hTone = hasSm ? tone(d.health,85,65) : 'warn';
 
       return `
       <section class="card" style="margin-bottom:14px">
@@ -1321,19 +1350,22 @@ const SPEC = {
             <h2>#${i+1} · ${esc(d.name)}</h2>
             ${d.letters ? `<span class="chip acc">${esc(d.letters)}</span>` : ''}
             <span class="chip">${esc(d.kind)}</span>
+            ${srcBadge}
           </div>
           <div class="row" style="gap:6px">
+            ${!hasSm && !S.isAdmin ? `<button class="btn sm warn-out" data-act="elevate">🛡 Chạy Admin đọc SMART</button>` : ''}
             ${d.benchLetter ? `<button class="btn sm pri" data-act="diskBench" data-arg="${esc(d.benchLetter)}|${i}">⚡ Đo tốc độ (${esc(d.benchLetter)})</button>` : ''}
             <button class="btn sm" data-act="toggleDispMore" data-arg="diskMore_${i}">Xem thêm ▾</button>
           </div>
         </header>
 
         <div class="split" style="margin-bottom:10px">
-          <div class="ring" style="--p:${d.health};--c:var(--${tone(d.health,85,65)})"><div><div><b>${d.health}%</b><small>sức khỏe</small></div></div></div>
+          <div class="ring" style="--p:${hasSm?d.health:0};--c:var(--${hTone})"><div><div><b>${hasSm?d.health+'%':'N/A'}</b><small>sức khỏe</small></div></div></div>
           <div class="grow" style="display:grid;gap:10px">
             <div>
-              <div class="row" style="justify-content:space-between"><span class="lbl">Sức khỏe ổ cứng (Health)</span><b class="num">${d.health}% · ${d.health>=85?'Tốt':d.health>=65?'Hao mòn TB':'Nguy cơ lỗi'}</b></div>
-              <div class="bar ${tone(d.health,85,65)}"><i style="width:${d.health}%"></i></div>
+              <div class="row" style="justify-content:space-between"><span class="lbl">Sức khỏe ổ cứng (Chuẩn HD Sentinel)</span><b class="num">${hasSm ? `${d.health}% · ${d.health>=85?'Tốt':d.health>=65?'Hao mòn TB':'Nguy cơ lỗi'}` : 'Chưa đọc được SMART'}</b></div>
+              <div class="bar ${hTone}"><i style="width:${hasSm?d.health:100}%"></i></div>
+              ${healthMetaHtml}
             </div>
             <div>
               <div class="row" style="justify-content:space-between"><span class="lbl">Hiệu năng vận hành (Performance)</span><b class="num">${d.perf}% · ${d.perf>=95?'Tối đa':d.perf>=82?'Khá tốt':'Đang nghẽn'}</b></div>
@@ -1358,7 +1390,7 @@ const SPEC = {
 
         ${kv([
           ['Dung lượng & Trống', `<b>${esc(d.cap)}</b>${d.freeGb>0 ? ` · Trống <b>${d.freeGb} GB</b> (${d.freePct}%)` : ''}`],
-          ['Thời gian dùng', `<b>${Number(d.hours).toLocaleString('vi-VN')} giờ</b> (≈ <b>${Number(d.days).toLocaleString('vi-VN')} ngày</b>) · ${Number(d.cycles).toLocaleString('vi-VN')} lần bật`],
+          ['Thời gian dùng', hasSm ? `<b>${Number(d.hours).toLocaleString('vi-VN')} giờ</b> (≈ <b>${Number(d.days).toLocaleString('vi-VN')} ngày</b>) · ${Number(d.cycles).toLocaleString('vi-VN')} lần bật` : '—'],
           ['Nhiệt độ & TBW', `<b class="num" data-disktemp="${i}">${d.temp>0?d.temp+'°C':'—'}</b> · ${tbwShort}`],
           ['Chuẩn Bus & Tuổi thọ', `<b>${esc(d.iface)}</b> · ${esc(d.lifeEst||'Ổn định')}`]
         ])}
@@ -1376,6 +1408,7 @@ const SPEC = {
             </div>` : ''}
 
           ${kv([
+            ['Căn cứ & Xác thực Health', hasSm ? `<b>${esc(d.healthSource || 'SMART')}</b> · ${esc(d.healthConfLabel || '')} (Nguồn: <span class="mono">${esc(d.dataSource || 'native')}</span>)` : esc(d.smartError || 'Chưa đọc được SMART')],
             ['Tổng dữ liệu đã ghi (TBW)', tbwStr],
             ['Tổng dữ liệu đã đọc', readStr],
             ['Ngưỡng nhiệt độ hãng', esc(d.tempLimits || '—')],
@@ -1386,7 +1419,7 @@ const SPEC = {
             ['Số Serial xuất xưởng', `<span class="mono">${esc(d.serial)}</span>`]
           ])}
 
-          <details style="margin-top:12px">
+          <details style="margin-top:12px" ${hasSm && d.health < 85 ? 'open' : ''}>
             <summary style="cursor:pointer;font-weight:600;color:var(--accent);padding:4px 0">
               ${d.isNvme ? `Bảng nhật ký sức khỏe NVMe SMART (${(d.smart||[]).length} thông số)` : `Bảng thuộc tính ATA/SATA SMART (${(d.smart||[]).length} thuộc tính)`}
             </summary>
@@ -4694,6 +4727,10 @@ function renderSettings(){
       <section class="card">
         <header><h2>🚀 Khởi động &amp; Hiệu năng</h2><span class="chip">Tối ưu pin</span></header>
         <div class="li">
+          <div class="t"><b>Ghim biểu tượng LapTool ra Desktop</b><small>Tạo shortcut mở nhanh ngoài màn hình chính với logo ứng dụng mới.</small></div>
+          <button class="btn sm pri" data-act="pinDesktop">📌 Tạo ra Desktop</button>
+        </div>
+        <div class="li">
           <div class="t"><b>Tự khởi động LapTool cùng Windows</b><small>Mở gọn không hỏi UAC mỗi khi bật máy.</small></div>
           <label class="tg"><input type="checkbox" data-act="setAutoStart" data-arg="app" ${APP_SET.autoStart?'checked':''}><span></span></label>
         </div>
@@ -5962,6 +5999,11 @@ const ACT = {
     const r = await API.post('/api/tools/run/app_open_folder', { which });
     if(!r.ok) toast(r.message || 'Không mở được thư mục');
   },
+  pinDesktop: async () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để tạo biểu tượng ngoài Desktop!');
+    const r = await API.post('/api/tools/run/create_desktop_shortcut');
+    toast(r.message || (r.ok ? '✔ Đã tạo biểu tượng ngoài Desktop!' : 'Lỗi tạo shortcut'), 4000);
+  },
   resetAppPrefs: () => {
     ['theme','pollMs','homeTab','uiFont','uiScale','uiWeight','uiDensity'].forEach(k => { try{ localStorage.removeItem('laptool_' + k); }catch(e){} });
     delete document.documentElement.dataset.theme;
@@ -6008,11 +6050,14 @@ const ACT = {
       { id:'cyber',   lbl:'🌃 Cyberpunk',   q:'cyberpunk',  cat:'111' },
       { id:'nature',  lbl:'🏔 Phong cảnh',  q:'landscape',  cat:'100' }
     ];
-    let curQ = '', curCat = '010', curPreset = 'anime', curPage = 1, lastPage = 1;
+    let curQ = '', curCat = '010', curPreset = 'anime';
+    let loadedPage = 0, lastPage = 1, isLoading = false, reqSeq = 0;
+    let allItems = [], seenIds = new Set(), io = null;
 
     modal({
       title: '🖼 Kho Hình Nền PC 4K (Anime · Marvel · Siêu nhẹ)',
       small: false, ok: '', cancel: 'Đóng',
+      onClose: () => { if(io){ io.disconnect(); io = null; } reqSeq++; },
       body: `
         <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px" id="wpPresets">
           ${PRESETS.map(p => `<button class="btn sm ${p.id==='anime'?'pri':''}" data-wpp="${p.id}">${p.lbl}</button>`).join('')}
@@ -6021,91 +6066,176 @@ const ACT = {
           <input id="wpQuery" placeholder="Tìm chủ đề khác (vd: demon slayer, iron man, batman, goku…)" style="flex:1;min-width:200px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 11px;font-size:13px">
           <button class="btn sm pri" id="wpSearchBtn">🔍 Tìm 4K</button>
         </div>
-        <div id="wpBox"><div class="skel skel-line" style="width:75%"></div><div class="skel skel-line sm" style="width:45%"></div></div>
-        <div class="row" style="justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
-          <span class="hint" id="wpPageInfo">Hiển thị ảnh thu nhỏ (~20 KB) chống lag · Bấm Cài mới tải ảnh gốc 4K</span>
-          <div class="row" style="gap:6px">
-            <button class="btn sm" id="wpPrev">← Trước</button>
-            <button class="btn sm" id="wpNext">Sau →</button>
-          </div>
+        <div class="wp-scroll" id="wpScroll">
+          <div class="wp-grid" id="wpGrid"></div>
+          <div class="wp-more" id="wpSentinel"></div>
+        </div>
+        <div class="row" style="justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+          <span class="hint" id="wpPageInfo">Cuộn xuống để tự động tải thêm · Thumbnail nhẹ (~20 KB), bấm Cài mới tải 4K gốc</span>
         </div>`,
       mount: async dlg => {
-        const box = $('#wpBox', dlg);
+        const scroller = $('#wpScroll', dlg);
+        const grid = $('#wpGrid', dlg);
+        const sentinel = $('#wpSentinel', dlg);
         const inp = $('#wpQuery', dlg);
         const pInfo = $('#wpPageInfo', dlg);
-        const btnPrev = $('#wpPrev', dlg);
-        const btnNext = $('#wpNext', dlg);
 
-        const loadPage = async () => {
-          box.innerHTML = `<div class="wp-grid">${Array.from({length:8},()=>`<div class="wp-card"><div class="wp-thumb"><span class="skel" style="width:100%;height:100%;display:block"></span></div><div class="wp-foot"><span class="skel" style="width:55px;height:12px"></span><span class="skel" style="width:68px;height:24px"></span></div></div>`).join('')}</div>`;
+        const skelCards = n => Array.from({length:n},()=>`<div class="wp-card" data-wpskel="1"><div class="wp-thumb"><span class="skel" style="width:100%;height:100%;display:block"></span></div><div class="wp-foot"><span class="skel" style="width:55px;height:12px"></span><span class="skel" style="width:68px;height:24px"></span></div></div>`).join('');
+        const removeSkels = () => $$('[data-wpskel]', grid).forEach(el => el.remove());
+
+        const renderCard = (it, idx) => `
+          <div class="wp-card">
+            <div class="wp-thumb">
+              <img src="${esc(it.thumb)}" alt="Wallpaper 4K" loading="lazy" decoding="async">
+              <span class="wp-res">${esc(it.res)}</span>
+            </div>
+            <div class="wp-foot">
+              <span class="wp-size">${it.sizeMb} MB</span>
+              <button class="btn sm pri" data-wpapply="${idx}">⬇ Cài 4K</button>
+            </div>
+          </div>`;
+
+        const loadNextPage = async () => {
+          if(isLoading || loadedPage >= lastPage) return;
+          const nextPage = loadedPage + 1;
+          const mySeq = reqSeq;
+          isLoading = true;
+
+          if(nextPage === 1){
+            grid.innerHTML = skelCards(8);
+            sentinel.innerHTML = '';
+          } else {
+            sentinel.innerHTML = `<span>⏳ Đang tải thêm ảnh 4K (trang ${nextPage}/${lastPage})…</span>`;
+          }
+
           try{
-            const r = await API.post('/api/tools/run/wallpaper_search', { q: curQ, cat: curCat, page: String(curPage) });
-            if(!r.ok){ box.innerHTML = `<div class="banner"><b>Lỗi tải kho ảnh:</b><span>${esc(r.message||'Không có kết nối mạng')}</span></div>`; return; }
-            const items = r.items || [];
-            lastPage = r.lastPage || 1;
-            pInfo.textContent = `Trang ${curPage} / ${lastPage} · Thumbnail nhẹ chống lag, bấm Cài mới tải 4K gốc`;
-            btnPrev.disabled = curPage <= 1;
-            btnNext.disabled = curPage >= lastPage;
+            const r = await API.post('/api/tools/run/wallpaper_search', { q: curQ, cat: curCat, page: String(nextPage) });
+            if(mySeq !== reqSeq) return;
+            removeSkels();
 
-            if(!items.length){
-              box.innerHTML = `<p class="note">Không tìm thấy ảnh 4K phù hợp cho từ khóa này. Thử từ khóa tiếng Anh (vd: anime, marvel, naruto, spider-man).</p>`;
+            if(!r.ok){
+              if(nextPage === 1){
+                grid.innerHTML = '';
+                sentinel.innerHTML = `<div class="banner" style="width:100%;margin:0"><b>Lỗi tải kho ảnh:</b><span>${esc(r.message||'Không có kết nối mạng')}</span></div>`;
+              } else {
+                sentinel.innerHTML = `<span>Lỗi tải trang ${nextPage}.</span><button class="btn sm" id="wpRetryMore">Thử lại</button>`;
+                const rb = $('#wpRetryMore', sentinel);
+                if(rb) rb.onclick = () => loadNextPage();
+              }
               return;
             }
-            box.innerHTML = `<div class="wp-grid">${items.map((it, i) => `
-              <div class="wp-card">
-                <div class="wp-thumb">
-                  <img src="${esc(it.thumb)}" alt="Wallpaper 4K" loading="lazy" decoding="async">
-                  <span class="wp-res">${esc(it.res)}</span>
-                </div>
-                <div class="wp-foot">
-                  <span class="wp-size">${it.sizeMb} MB</span>
-                  <button class="btn sm pri" data-wpapply="${i}">⬇ Cài 4K</button>
-                </div>
-              </div>`).join('')}</div>`;
 
-            $$('[data-wpapply]', box).forEach(btn => btn.onclick = async () => {
-              const it = items[+btn.dataset.wpapply];
-              btn.disabled = true;
-              btn.textContent = 'Đang tải 4K…';
-              toast(`⚡ Đang tải ảnh gốc ${it.res} (${it.sizeMb} MB) và đặt làm hình nền…`, 4500);
-              try{
-                const res = await API.post('/api/tools/run/wallpaper_apply', { url: it.full, id: it.id });
-                toast(res.message || (res.ok ? '✔ Đã cài hình nền 4K!' : 'Lỗi cài hình nền'), 4500);
-                btn.textContent = res.ok ? '✔ Đã cài' : 'Thử lại';
-                if(res.ok) btn.className = 'btn sm good';
-              }catch(e){
-                toast('Lỗi: ' + e.message);
-                btn.textContent = '⬇ Cài 4K';
-              } finally {
-                btn.disabled = false;
-              }
+            const items = r.items || [];
+            loadedPage = nextPage;
+            lastPage = Math.max(1, r.lastPage || 1);
+
+            if(nextPage === 1 && !items.length){
+              grid.innerHTML = '';
+              sentinel.innerHTML = `<p class="note" style="margin:0">Không tìm thấy ảnh 4K phù hợp cho từ khóa này. Thử từ khóa tiếng Anh (vd: anime, marvel, naruto, spider-man).</p>`;
+              pInfo.textContent = '0 kết quả';
+              return;
+            }
+
+            let htmlChunk = '';
+            items.forEach(it => {
+              if(it.id && seenIds.has(it.id)) return;
+              if(it.id) seenIds.add(it.id);
+              const idx = allItems.length;
+              allItems.push(it);
+              htmlChunk += renderCard(it, idx);
             });
+            if(htmlChunk) grid.insertAdjacentHTML('beforeend', htmlChunk);
+
+            const hasMore = loadedPage < lastPage && items.length > 0;
+            if(!hasMore) lastPage = loadedPage;
+            pInfo.textContent = `Đã tải ${allItems.length} ảnh 4K${hasMore ? ' · Cuộn xuống để tự tải thêm' : ' · Đã hiển thị toàn bộ'} · Bấm Cài mới tải 4K gốc`;
+            sentinel.innerHTML = hasMore
+              ? `<span>↓ Cuộn xuống để tải tiếp (trang ${loadedPage}/${lastPage})</span>`
+              : (allItems.length ? `<span>✔ Đã tải hết ${allItems.length} ảnh 4K phù hợp</span>` : '');
           }catch(e){
-            box.innerHTML = `<p class="note">Lỗi kết nối: ${esc(e.message)}</p>`;
+            if(mySeq !== reqSeq) return;
+            removeSkels();
+            sentinel.innerHTML = `<span>Lỗi kết nối: ${esc(e.message)}</span><button class="btn sm" id="wpRetryMore">Thử lại</button>`;
+            const rb = $('#wpRetryMore', sentinel);
+            if(rb) rb.onclick = () => loadNextPage();
+          } finally {
+            if(mySeq === reqSeq) isLoading = false;
+            // Nếu màn hình cao chưa xuất hiện thanh cuộn mà vẫn còn trang tiếp, tự nạp thêm để lấp đầy khung
+            if(mySeq === reqSeq && !isLoading && loadedPage < lastPage && scroller.scrollHeight <= scroller.clientHeight + 40){
+              loadNextPage();
+            }
           }
         };
+
+        const resetAndLoad = () => {
+          reqSeq++;
+          isLoading = false;
+          loadedPage = 0;
+          lastPage = 1;
+          allItems = [];
+          seenIds = new Set();
+          scroller.scrollTop = 0;
+          grid.innerHTML = '';
+          loadNextPage();
+        };
+
+        // Event delegation cho toàn bộ nút "⬇ Cài 4K" kể cả các trang được cuộn tải thêm
+        grid.addEventListener('click', async e => {
+          const btn = e.target.closest('[data-wpapply]');
+          if(!btn || btn.disabled) return;
+          const it = allItems[+btn.dataset.wpapply];
+          if(!it) return;
+          btn.disabled = true;
+          btn.textContent = 'Đang tải 4K…';
+          toast(`⚡ Đang tải ảnh gốc ${it.res} (${it.sizeMb} MB) và đặt làm hình nền…`, 4500);
+          try{
+            const res = await API.post('/api/tools/run/wallpaper_apply', { url: it.full, id: it.id });
+            toast(res.message || (res.ok ? '✔ Đã cài hình nền 4K!' : 'Lỗi cài hình nền'), 4500);
+            btn.textContent = res.ok ? '✔ Đã cài' : 'Thử lại';
+            if(res.ok) btn.className = 'btn sm good';
+          }catch(err){
+            toast('Lỗi: ' + err.message);
+            btn.textContent = '⬇ Cài 4K';
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        // Tự động tải trang kế tiếp khi cuộn gần cuối khung (trước 260px)
+        scroller.addEventListener('scroll', () => {
+          if(!isLoading && loadedPage < lastPage && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 260){
+            loadNextPage();
+          }
+        }, { passive: true });
+
+        if('IntersectionObserver' in window){
+          io = new IntersectionObserver(entries => {
+            if(entries.some(en => en.isIntersecting) && !isLoading && loadedPage < lastPage){
+              loadNextPage();
+            }
+          }, { root: scroller, rootMargin: '260px' });
+          io.observe(sentinel);
+        }
 
         $$('[data-wpp]', dlg).forEach(b => b.onclick = () => {
           const p = PRESETS.find(x => x.id === b.dataset.wpp);
           if(!p) return;
-          curPreset = p.id; curQ = p.q; curCat = p.cat; curPage = 1;
+          curPreset = p.id; curQ = p.q; curCat = p.cat;
           inp.value = p.q;
           $$('[data-wpp]', dlg).forEach(x => x.classList.toggle('pri', x.dataset.wpp === curPreset));
-          loadPage();
+          resetAndLoad();
         });
+
         const doSearch = () => {
           curQ = inp.value.trim();
           curCat = '111';
-          curPage = 1;
           $$('[data-wpp]', dlg).forEach(x => x.classList.remove('pri'));
-          loadPage();
+          resetAndLoad();
         };
         $('#wpSearchBtn', dlg).onclick = doSearch;
         inp.addEventListener('keydown', e => { if(e.key === 'Enter') doSearch(); });
-        btnPrev.onclick = () => { if(curPage > 1){ curPage--; loadPage(); } };
-        btnNext.onclick = () => { if(curPage < lastPage){ curPage++; loadPage(); } };
 
-        loadPage();
+        resetAndLoad();
       }
     });
   },

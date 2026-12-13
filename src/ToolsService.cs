@@ -618,6 +618,22 @@ namespace LapDoctor
                 case "setup_new_pc_all":
                     return SetupNewPcAllInOne();
 
+                case "create_desktop_shortcut":
+                    try
+                    {
+                        string lnk = Program.CreateDesktopShortcut(System.Windows.Forms.Application.ExecutablePath);
+                        return new Dictionary<string, object>
+                        {
+                            { "ok", true },
+                            { "path", lnk },
+                            { "message", "✔ Đã tạo biểu tượng LapTool ngoài màn hình Desktop!" }
+                        };
+                    }
+                    catch (Exception ex)
+                    {
+                        return Fail("Không tạo được biểu tượng Desktop: " + ex.Message);
+                    }
+
                 case "app_settings_get":
                     return GetAppSettingsState();
 
@@ -3907,7 +3923,12 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
                 // Executive KPI summary
                 string kpiCpu = cpu != null ? Html(cpu["name"]) : "—";
                 string kpiRam = ram != null ? (ram["totalGb"] + " GB " + Html(ram["gen"]) + " (" + ram["usedSlots"] + "/" + ram["totalSlots"] + " khe)") : "—";
-                string kpiDisk = (disks != null && disks.Count > 0) ? (Html(disks[0]["cap"]) + " · Sức khỏe " + disks[0]["health"] + "%") : "—";
+                string kpiDisk = "—";
+                if (disks != null && disks.Count > 0)
+                {
+                    bool d0Smart = !disks[0].ContainsKey("hasSmart") || Convert.ToBoolean(disks[0]["hasSmart"]);
+                    kpiDisk = Html(disks[0]["cap"]) + " · " + (d0Smart ? ("Sức khỏe " + disks[0]["health"] + "%") : "Chưa đọc SMART");
+                }
                 string kpiBat = (bat != null && Convert.ToBoolean(bat["hasBattery"]))
                     ? (bat["healthPct"] + "% (" + Math.Round(Convert.ToDouble(bat["full"]) / 1000.0, 1) + "/" + Math.Round(Convert.ToDouble(bat["design"]) / 1000.0, 1) + " Wh)")
                     : "Máy bàn (Nguồn AC)";
@@ -3965,15 +3986,20 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
                 // 3. Storage
                 if (disks != null && disks.Count > 0)
                 {
-                    sb.AppendLine("<h2>3. Ổ cứng lưu trữ</h2><table><tr><th>Tên ổ cứng</th><th>Loại</th><th>Dung lượng</th><th>Sức khỏe</th><th>Đã sử dụng</th><th>Đã ghi (TBW)</th></tr>");
+                    sb.AppendLine("<h2>3. Ổ cứng lưu trữ</h2><table><tr><th>Tên ổ cứng</th><th>Loại</th><th>Dung lượng</th><th>Sức khỏe &amp; Căn cứ</th><th>Đã sử dụng</th><th>Đã ghi (TBW)</th></tr>");
                     foreach (var d in disks)
                     {
+                        bool hasSm = !d.ContainsKey("hasSmart") || Convert.ToBoolean(d["hasSmart"]);
                         int h = Convert.ToInt32(d["health"]);
-                        string cls = h >= 85 ? "good" : (h >= 65 ? "warn" : "bad");
+                        string cls = !hasSm ? "warn" : (h >= 85 ? "good" : (h >= 65 ? "warn" : "bad"));
+                        string hSrc = d.ContainsKey("healthSource") ? Convert.ToString(d["healthSource"] ?? "") : "";
+                        string hCell = !hasSm ? "Chưa đọc SMART"
+                            : (h + "%" + (!string.IsNullOrEmpty(hSrc) ? (" <small style='color:#64748b;font-weight:400'>(" + Html(hSrc) + ")</small>") : ""));
                         double tbw = Convert.ToDouble(d["writtenTb"]);
-                        sb.AppendFormat("<tr><td><b>{0}</b> <span style='color:#64748b'>({1})</span></td><td>{2}</td><td><b>{3}</b></td><td class='{4}'>{5}%</td><td>{6:N0} ngày ({7:N0} giờ)</td><td>{8}</td></tr>",
-                            Html(d["name"]), Html(d["letters"]), Html(d["kind"]), Html(d["cap"]), cls, h, d["days"], d["hours"],
-                            tbw > 0 ? (tbw + " TB") : "—");
+                        bool approx = d.ContainsKey("tbwApprox") && Convert.ToBoolean(d["tbwApprox"]);
+                        sb.AppendFormat("<tr><td><b>{0}</b> <span style='color:#64748b'>({1})</span></td><td>{2}</td><td><b>{3}</b></td><td class='{4}'>{5}</td><td>{6:N0} ngày ({7:N0} giờ)</td><td>{8}</td></tr>",
+                            Html(d["name"]), Html(d["letters"]), Html(d["kind"]), Html(d["cap"]), cls, hCell, d["days"], d["hours"],
+                            tbw > 0 ? ((approx ? "≈ " : "") + tbw + " TB") : "—");
                     }
                     sb.AppendLine("</table>");
                 }

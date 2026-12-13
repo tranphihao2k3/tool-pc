@@ -5,13 +5,14 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Management;
+using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
 using System.Threading;
-using DiskInfoToolkit;
 using LibreHardwareMonitor.Hardware;
 using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
 
 namespace LapDoctor
 {
@@ -1210,556 +1211,763 @@ namespace LapDoctor
             return items;
         }
 
-        private List<Dictionary<string, object>> ReadStorageSpecs(bool reload)
+        private class DiskVolumeSummary
         {
-            var result = new List<Dictionary<string, object>>();
+            public readonly List<string> Letters = new List<string>();
+            public long SumTotalBytes;
+            public long SumFreeBytes;
+        }
+
+        private class WmiDiskMeta
+        {
+            public string PnpDeviceId = "";
+            public long SizeBytes;
+            public string Model = "";
+            public string Serial = "";
+            public string Firmware = "";
+            public string InterfaceType = "";
+        }
+
+        [DllImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, CharSet = CharSet.Unicode)]
+        private static extern SafeFileHandle OpenWin32Device(
+            string lpFileName, uint dwDesiredAccess, uint dwShareMode,
+            IntPtr lpSecurityAttributes, uint dwCreationDisposition, uint dwFlagsAndAttributes, IntPtr hTemplateFile);
+
+        [DllImport("kernel32.dll", EntryPoint = "DeviceIoControl", SetLastError = true)]
+        private static extern bool DeviceIoControlBytes(
+            SafeFileHandle hDevice, uint dwIoControlCode,
+            byte[] lpInBuffer, int nInBufferSize,
+            byte[] lpOutBuffer, int nOutBufferSize,
+            out int lpBytesReturned, IntPtr lpOverlapped);
+
+        private static Dictionary<int, DiskVolumeSummary> QueryVolumeExtentsByDisk()
+        {
+            const uint IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS = 0x00560000;
+            const uint IOCTL_STORAGE_GET_DEVICE_NUMBER = 0x002D1080;
+
+            var map = new Dictionary<int, DiskVolumeSummary>();
             try
             {
-                if (reload) StorageManager.ReloadStorages();
-                var storages = StorageManager.Storages;
-                if (storages != null && storages.Count > 0)
+                foreach (var di in DriveInfo.GetDrives())
                 {
-                    _diskTemps.Clear();
-                    int idx = 0;
-                    foreach (var st in storages)
+                    try
                     {
-                        try { st.Update(); } catch { }
-                        string model = !string.IsNullOrWhiteSpace(st.Model) ? st.Model.Trim('\0', ' ') : ("PhysicalDrive" + st.DriveNumber);
-                        bool isNvme = st.IsNVMe;
-                        bool isSsd = st.IsSSD || isNvme;
+                        if (di.DriveType != DriveType.Fixed && di.DriveType != DriveType.Removable) continue;
+                        if (!di.IsReady) continue;
 
-                        // Deep low-level inspection: PCIe Gen/Lanes, 4K Alignment, Write Cache, OS TRIM, RPM, ATA Thresholds
-                        var deep = StorageDeepInspector.InspectPhysicalDrive(st.DriveNumber, st.DeviceID, model, isNvme, isSsd);
+                        string rootName = di.Name; // e.g. "C:\"
+                        if (string.IsNullOrEmpty(rootName) || !char.IsLetter(rootName[0])) continue;
+                        string letter = char.ToUpperInvariant(rootName[0]) + ":";
+                        long vTotal = 0, vFree = 0;
+                        try { vTotal = di.TotalSize; vFree = di.AvailableFreeSpace; } catch { }
 
-                        string kind = isNvme
-                            ? (deep.Pcie.Found ? ("NVMe SSD · " + deep.Pcie.FormattedCurrent) : "NVMe SSD")
-                            : (isSsd ? "SATA SSD" : (deep.RotationRpm > 0 ? ("HDD " + deep.RotationRpm + " RPM") : "HDD cơ học"));
-
-                        double totalGb = Math.Round(st.TotalSize / 1073741824.0, 1);
-                        double freeGb = st.TotalFreeSize.HasValue ? Math.Round(st.TotalFreeSize.Value / 1073741824.0, 1) : 0;
-                        double freePct = totalGb > 0 && freeGb > 0 ? Math.Round(freeGb * 100.0 / totalGb, 1) : 50.0;
-                        string capStr = totalGb >= 950
-                            ? (Math.Round(totalGb / 1024.0, 2) + " TB (" + totalGb.ToString("0.0", CultureInfo.InvariantCulture) + " GB)")
-                            : (totalGb.ToString("0.0", CultureInfo.InvariantCulture) + " GB");
-
-                        var sm = st.Smart;
-                        ulong hours = (sm != null && sm.MeasuredPowerOnHours > 0) ? sm.MeasuredPowerOnHours : (sm != null ? sm.DetectedPowerOnHours : 0);
-                        ulong cycles = sm != null ? sm.PowerOnCount : 0;
-                        double writtenTb = (sm != null && sm.HostWrites.HasValue && sm.HostWrites.Value > 0) ? Math.Round(sm.HostWrites.Value / 1024.0, 2) : 0;
-                        double readTb = (sm != null && sm.HostReads.HasValue && sm.HostReads.Value > 0) ? Math.Round(sm.HostReads.Value / 1024.0, 2) : 0;
-                        int temp = (sm != null && sm.Temperature.HasValue) ? sm.Temperature.Value : 0;
-                        int warnTemp = (sm != null && sm.TemperatureWarning.HasValue && sm.TemperatureWarning.Value > 0) ? sm.TemperatureWarning.Value : (isNvme ? 82 : (isSsd ? 70 : 55));
-                        int critTemp = (sm != null && sm.TemperatureCritical.HasValue && sm.TemperatureCritical.Value > 0) ? sm.TemperatureCritical.Value : (isNvme ? 85 : (isSsd ? 78 : 60));
-
-                        // Extract SMART table and telemetry counters
-                        int healthPct = (sm != null && sm.Life.HasValue && sm.Life.Value >= 0) ? (int)sm.Life.Value : 100;
-                        var smartRows = new List<object[]>();
-
-                        ulong realloc = 0, pending = 0, uncorr = 0, reallocEv = 0, crcErr = 0, cmdTimeout = 0, mediaErr = 0;
-                        ulong nvmeWarnTempMin = 0, nvmeThrottleCount = 0, nvmeThrottleSec = 0, nvmeSpare = 100, nvmeSpareThr = 10;
-                        var ataAttrs = new Dictionary<byte, Tuple<byte, ulong, string>>();
-
-                        int nvmeIdx = 1;
-                        if (sm != null && sm.SmartAttributes != null)
+                        var diskNums = new HashSet<int>();
+                        using (var h = OpenWin32Device(@"\\.\" + letter, 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero))
                         {
-                            foreach (var sa in sm.SmartAttributes)
+                            if (!h.IsInvalid)
                             {
-                                byte id = sa.Attribute.ID;
-                                string rawOrigName = sa.Info != null ? (sa.Info.Name ?? "") : "";
-                                ulong rawVal = sa.Attribute.RawValueULong;
-
-                                // On NVMe, skip unpopulated secondary Temperature Sensors 1..8 when Kelvin == 0
-                                if (isNvme && rawVal == 0 && rawOrigName.StartsWith("Temperature Sensor", StringComparison.OrdinalIgnoreCase))
-                                    continue;
-
-                                string hexId = isNvme ? nvmeIdx.ToString("X2") : id.ToString("X2");
-                                nvmeIdx++;
-
-                                string attrName = TranslateSmartName(id, rawOrigName, isNvme);
-                                byte curVal = sa.Attribute.CurrentValue;
-                                byte worstVal = sa.Attribute.WorstValue;
-                                byte thresh = sa.Attribute.Threshold;
-                                byte ioctlThr;
-                                if (!isNvme && thresh == 0 && deep.AtaThresholds.TryGetValue(id, out ioctlThr))
-                                    thresh = ioctlThr;
-
-                                string status = "good";
-                                string rawDisp = FormatSmartRaw(id, rawVal, isNvme, isSsd, rawOrigName);
-
-                                if (isNvme)
+                                byte[] extBuf = new byte[256];
+                                int ret;
+                                if (DeviceIoControlBytes(h, IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS, null, 0, extBuf, extBuf.Length, out ret, IntPtr.Zero) && ret >= 24)
                                 {
-                                    string u = rawOrigName.ToUpperInvariant();
-                                    if (u.Contains("CRITICAL WARNING") && rawVal > 0) status = "bad";
-                                    else if (u.Contains("MEDIA") && rawVal > 0) { mediaErr = rawVal; status = "bad"; }
-                                    else if (u == "AVAILABLE SPARE") { nvmeSpare = rawVal; }
-                                    else if (u.Contains("AVAILABLE SPARE THRESHOLD")) { nvmeSpareThr = rawVal; }
-                                    else if (u.Contains("PERCENTAGE USED") && rawVal >= 80) status = rawVal >= 95 ? "bad" : "warn";
-                                    else if (u.Contains("WARNING COMPOSITE TEMPERATURE TIME")) { nvmeWarnTempMin = rawVal; if (rawVal > 0) status = "warn"; }
-                                    else if (u.Contains("CRITICAL COMPOSITE TEMPERATURE TIME") && rawVal > 0) status = "bad";
-                                    else if (u.Contains("TRANSITION COUNT")) { nvmeThrottleCount += rawVal; if (rawVal > 20) status = "warn"; }
-                                    else if (u.Contains("TOTAL TIME FOR THERMAL MANAGEMENT")) { nvmeThrottleSec += rawVal; }
-
-                                    string nvmeGuide = ExplainNvmeSmartSpec(rawOrigName, warnTemp, critTemp, nvmeSpareThr);
-                                    // 5-element structure for NVMe: [HexID, Vietnamese+English Name, Decoded Value, Technical Meaning/Threshold, Status]
-                                    smartRows.Add(new object[]
+                                    int count = BitConverter.ToInt32(extBuf, 0);
+                                    for (int i = 0; i < count && (8 + i * 24 + 4) <= ret && (8 + i * 24 + 4) <= extBuf.Length; i++)
                                     {
-                                        hexId,
-                                        attrName,
-                                        rawDisp,
-                                        nvmeGuide,
-                                        status
-                                    });
+                                        int dNum = BitConverter.ToInt32(extBuf, 8 + i * 24);
+                                        if (dNum >= 0) diskNums.Add(dNum);
+                                    }
                                 }
                                 else
                                 {
-                                    ataAttrs[id] = Tuple.Create(curVal, rawVal, rawOrigName);
-                                    if (id == 0x05) { realloc = rawVal & 0xFFFFFFFFUL; if (realloc > 0) status = realloc > 50 ? "bad" : "warn"; }
-                                    else if (id == 0xC4) { reallocEv = rawVal & 0xFFFFFFFFUL; if (reallocEv > 0) status = "warn"; }
-                                    else if (id == 0xC5) { pending = rawVal & 0xFFFFFFFFUL; if (pending > 0) status = pending > 10 ? "bad" : "warn"; }
-                                    else if (id == 0xC6) { uncorr = rawVal & 0xFFFFFFFFUL; if (uncorr > 0) status = "bad"; }
-                                    else if (id == 0xC7) { crcErr = rawVal & 0xFFFFFFFFUL; if (crcErr >= 15) status = "warn"; }
-                                    else if (id == 0xBC) { cmdTimeout = rawVal & 0xFFFFUL; if (cmdTimeout > 20) status = "warn"; }
-                                    else if (thresh > 0 && curVal > 0 && curVal <= thresh) status = "bad";
-
-                                    if (id == 0x09 && hours == 0) hours = rawVal & 0xFFFFFFUL;
-                                    if (id == 0x0C && cycles == 0) cycles = rawVal & 0xFFFFFFFFUL;
-                                    if ((id == 0xC2 || id == 0xBE) && temp == 0) temp = (int)(rawVal & 0xFF);
-                                    if (id == 0xF1 && writtenTb <= 0 && rawVal > 100000)
-                                        writtenTb = Math.Round((rawVal * 512.0) / 1099511627776.0, 2);
-                                    if (id == 0xF2 && readTb <= 0 && rawVal > 100000)
-                                        readTb = Math.Round((rawVal * 512.0) / 1099511627776.0, 2);
-
-                                    // 7-element structure for SATA/ATA: [HexID, Name, Current, Worst, Threshold, Decoded Raw, Status]
-                                    smartRows.Add(new object[]
+                                    byte[] sdnBuf = new byte[16];
+                                    if (DeviceIoControlBytes(h, IOCTL_STORAGE_GET_DEVICE_NUMBER, null, 0, sdnBuf, sdnBuf.Length, out ret, IntPtr.Zero) && ret >= 12)
                                     {
-                                        hexId,
-                                        attrName,
-                                        curVal.ToString(),
-                                        worstVal.ToString(),
-                                        thresh.ToString(),
-                                        rawDisp,
-                                        status
-                                    });
-                                }
-                            }
-                        }
-
-                        _diskTemps.Add(temp);
-
-                        // ===================== HEALTH % ENGINE (HDSentinel + SATA/M.2 SATA + NVMe Wear Calibrated) =====================
-                        int? ataSsdHealth = (!isNvme && isSsd) ? ComputeAtaSsdWearHealth(ataAttrs, model) : null;
-                        if (ataSsdHealth.HasValue)
-                        {
-                            if (sm == null || !sm.Life.HasValue || sm.Life.Value < 0 || sm.Life.Value == 100)
-                                healthPct = ataSsdHealth.Value;
-                            else
-                                healthPct = Math.Min(healthPct, ataSsdHealth.Value);
-                        }
-
-                        if ((sm == null || !sm.Life.HasValue) && !ataSsdHealth.HasValue || !isSsd)
-                        {
-                            double h = 100.0;
-                            if (realloc > 0) h -= Math.Min(45, 8 + Math.Log(realloc + 1, 2) * 6);
-                            if (pending > 0) h -= Math.Min(50, 14 + Math.Log(pending + 1, 2) * 8);
-                            if (uncorr > 0) h -= Math.Min(55, 18 + Math.Log(uncorr + 1, 2) * 8);
-                            if (reallocEv > 0 && realloc == 0) h -= Math.Min(15, reallocEv * 2);
-                            if (h >= 99 && !isSsd && hours > 40000) h = 95;
-                            healthPct = Math.Max(1, Math.Min(100, (int)Math.Round(h)));
-                        }
-                        else
-                        {
-                            if (mediaErr > 0 || realloc > 0 || pending > 0)
-                                healthPct = Math.Max(1, healthPct - (int)Math.Min(45, (mediaErr + realloc + pending) * 6));
-                            if (isNvme && nvmeSpare < nvmeSpareThr)
-                                healthPct = Math.Min(healthPct, 25);
-                        }
-
-                        // ===================== 6-PILLAR TRANSPARENT PERFORMANCE % ENGINE =====================
-                        double perfScore = 100.0;
-                        var perfReasons = new List<string>();
-
-                        // Pillar 1: Bus Interface Negotiation (PCIe Gen/Lanes or SATA Generation)
-                        string ifaceStr;
-                        if (isNvme && deep.Pcie.Found)
-                        {
-                            ifaceStr = deep.Pcie.FormattedCurrent + " | Tối đa " + deep.Pcie.FormattedMax + " (" + deep.Pcie.TheoreticalMaxGBs.ToString("0.00", CultureInfo.InvariantCulture) + " GB/s)";
-                            if (deep.Pcie.CurWidth < deep.Pcie.MaxWidth)
-                            {
-                                perfScore -= 18;
-                                perfReasons.Add("⚠ Nghẽn số làn PCIe: Đang chạy x" + deep.Pcie.CurWidth + " thay vì tối đa x" + deep.Pcie.MaxWidth + " (-18%)");
-                            }
-                            else if (deep.Pcie.CurGen < deep.Pcie.MaxGen)
-                            {
-                                perfScore -= 12;
-                                perfReasons.Add("⚠ Giới hạn khe M.2: Ổ hỗ trợ PCIe " + deep.Pcie.MaxGen + ".0 nhưng khe đang chạy PCIe " + deep.Pcie.CurGen + ".0 (-12%)");
-                            }
-                            else
-                            {
-                                perfReasons.Add("✔ Băng thông Bus tối đa: " + deep.Pcie.FormattedCurrent + " (" + deep.Pcie.TheoreticalMaxGBs.ToString("0.00", CultureInfo.InvariantCulture) + " GB/s)");
-                            }
-                        }
-                        else
-                        {
-                            string rawMode = st.ATAInfo != null ? st.ATAInfo.TransferMode.ToString() : "";
-                            ifaceStr = FormatBusAndMode(st.BusType.ToString(), rawMode);
-                            if (isSsd && rawMode.IndexOf("Sata300", StringComparison.OrdinalIgnoreCase) >= 0)
-                            {
-                                perfScore -= 20;
-                                perfReasons.Add("⚠ Nghẽn cổng SATA II (3.0 Gb/s): SSD bị giới hạn ~270 MB/s thay vì 550 MB/s của SATA III (-20%)");
-                            }
-                            else
-                            {
-                                perfReasons.Add("✔ Giao tiếp chuẩn tối đa: " + ifaceStr);
-                            }
-                        }
-
-                        // Pillar 2: Signal Integrity & CRC / Command Timeout Errors
-                        if (crcErr > 0)
-                        {
-                            int pen = crcErr < 15 ? 2 : Math.Min(12, 3 + (int)Math.Round(Math.Log(crcErr, 2)));
-                            perfScore -= pen;
-                            perfReasons.Add("⚠ Lịch sử " + crcErr.ToString("N0", CultureInfo.GetCultureInfo("vi-VN")) + " lỗi tín hiệu cáp SATA (UDMA CRC 0xC7) (-" + pen + "%)");
-                        }
-                        if (cmdTimeout > 20)
-                        {
-                            perfScore -= 5;
-                            perfReasons.Add("⚠ Ghi nhận " + cmdTimeout + " lần trễ lệnh giao tiếp (Command Timeout 0xBC) (-5%)");
-                        }
-
-                        // Pillar 3: 4K Physical Sector Alignment
-                        if (!deep.Is4KAligned)
-                        {
-                            perfScore -= 15;
-                            perfReasons.Add("✖ Phân vùng lệch chuẩn 4K Sector (gây ghi đúp Read-Modify-Write) (-15%)");
-                        }
-                        else
-                        {
-                            perfReasons.Add("✔ Phân vùng căn chỉnh chuẩn 4K Aligned (Offset " + (deep.FirstPartitionOffsetBytes / 1024) + " KB · " + deep.PartitionStyle + ")");
-                        }
-
-                        // Pillar 4: Write-Back Cache & OS TRIM
-                        bool vwc = st.IsVolatileWriteCachePresent || deep.WriteCacheEnabled;
-                        if (!vwc)
-                        {
-                            perfScore -= 12;
-                            perfReasons.Add("✖ Bộ đệm ghi (Write-Back Cache) đang tắt, giảm tốc độ ghi ngẫu nhiên 4K (-12%)");
-                        }
-                        if (isSsd)
-                        {
-                            if (!st.IsTrimSupported || !deep.OsTrimEnabled)
-                            {
-                                perfScore -= 7;
-                                perfReasons.Add("⚠ Lệnh TRIM dọn rác NAND chưa kích hoạt đầy đủ (-7%)");
-                            }
-                            else
-                            {
-                                perfReasons.Add("✔ Lệnh TRIM & Bộ đệm ghi tốc độ cao (Volatile Write Cache) đều đang Bật");
-                            }
-                        }
-
-                        // Pillar 5: Dynamic SLC Cache Free-Space Headroom on SSDs
-                        if (isSsd && totalGb > 0 && freeGb > 0)
-                        {
-                            if (freePct < 4.0)
-                            {
-                                perfScore -= 18;
-                                perfReasons.Add("✖ Ổ SSD quá đầy (chỉ còn trống " + freePct.ToString("0.0") + "%) — Cạn vùng đệm SLC Cache, tốc độ ghi giảm mạnh (-18%)");
-                            }
-                            else if (freePct < 10.0)
-                            {
-                                perfScore -= 9;
-                                perfReasons.Add("⚠ Dung lượng trống thấp (" + freePct.ToString("0.0") + "%) — Bộ đệm SLC Cache bị thu hẹp khi chép file lớn (-9%)");
-                            }
-                            else if (freePct < 15.0)
-                            {
-                                perfScore -= 4;
-                                perfReasons.Add("⚠ Dung lượng trống dưới 15% (" + freePct.ToString("0.0") + "%) — Nên giữ trống >=15% để tối ưu SLC Cache (-4%)");
-                            }
-                            else
-                            {
-                                perfReasons.Add("✔ Vùng trống dồi dào (" + freePct.ToString("0.0") + "% trống) — Bộ đệm Dynamic SLC Cache đạt tốc độ tối đa");
-                            }
-                        }
-
-                        // Pillar 6: Live Thermal State & Historical Thermal Throttling
-                        if (temp >= warnTemp)
-                        {
-                            perfScore -= 15;
-                            perfReasons.Add("✖ Nhiệt độ hiện tại quá cao (" + temp + "°C >= " + warnTemp + "°C) — Controller đang giảm xung bảo vệ! (-15%)");
-                        }
-                        else if ((isSsd && temp >= 66) || (!isSsd && temp >= 52))
-                        {
-                            perfScore -= 6;
-                            perfReasons.Add("⚠ Nhiệt độ vận hành khá nóng (" + temp + "°C) (-6%)");
-                        }
-                        if (isNvme && (nvmeWarnTempMin > 0 || nvmeThrottleSec > 30))
-                        {
-                            int tPen = nvmeWarnTempMin > 10 ? 6 : 3;
-                            perfScore -= tPen;
-                            perfReasons.Add("⚠ Từng bị bóp băng thông do nóng trong quá khứ (" + nvmeThrottleCount + " lần · " + nvmeThrottleSec + "s) (-" + tPen + "%)");
-                        }
-
-                        int perfPct = Math.Max(35, Math.Min(100, (int)Math.Round(perfScore)));
-
-                        // Partitions letters
-                        var letters = new List<string>();
-                        if (st.Partitions != null)
-                        {
-                            foreach (var pt in st.Partitions)
-                            {
-                                try
-                                {
-                                    var prop = pt.GetType().GetProperty("DriveLetter");
-                                    if (prop != null)
-                                    {
-                                        object dl = prop.GetValue(pt, null);
-                                        if (dl != null)
-                                        {
-                                            string dls = dl.ToString().Trim('\0', ' ');
-                                            if (!string.IsNullOrEmpty(dls) && char.IsLetter(dls[0]))
-                                                letters.Add(char.ToUpperInvariant(dls[0]) + ":");
-                                        }
+                                        int dNum = BitConverter.ToInt32(sdnBuf, 4);
+                                        if (dNum >= 0) diskNums.Add(dNum);
                                     }
                                 }
-                                catch { }
                             }
                         }
 
-                        // Usage rate & remaining life projection
-                        double daysUsed = Math.Round(hours / 24.0, 1);
-                        double dailyWriteGb = (writtenTb > 0 && daysUsed >= 0.5) ? Math.Round((writtenTb * 1024.0) / Math.Max(1.0, daysUsed), 1) : 0;
-                        string lifeEstText = "Ổn định lâu dài";
-                        int wearUsed = Math.Max(0, 100 - healthPct);
-                        if (isSsd && daysUsed >= 5)
+                        foreach (int dn in diskNums)
                         {
-                            if (wearUsed == 0)
-                                lifeEstText = "> 8 năm (Chưa hao mòn % nào)";
-                            else
+                            DiskVolumeSummary sum;
+                            if (!map.TryGetValue(dn, out sum))
                             {
-                                double daysPerPct = daysUsed / wearUsed;
-                                double remYears = (healthPct * daysPerPct) / 365.0;
-                                lifeEstText = remYears >= 8.0 ? "> 8 năm (Theo mức ghi hiện tại)"
-                                            : remYears >= 1.0 ? ("≈ " + remYears.ToString("F1", CultureInfo.InvariantCulture) + " năm (Theo tốc độ ghi " + dailyWriteGb.ToString("F1", CultureInfo.InvariantCulture) + " GB/ngày)")
-                                            : ("≈ " + Math.Max(1, (int)Math.Round(remYears * 12)) + " tháng (Nên lên kế hoạch sao lưu)");
+                                sum = new DiskVolumeSummary();
+                                map[dn] = sum;
                             }
+                            if (!sum.Letters.Contains(letter))
+                                sum.Letters.Add(letter);
+                            sum.SumTotalBytes += vTotal;
+                            sum.SumFreeBytes += vFree;
                         }
-
-                        string sectorFormat = deep.LogicalSectorBytes == 512 && deep.PhysicalSectorBytes == 4096
-                            ? "512B logic / 4096B vật lý (512e)"
-                            : (deep.LogicalSectorBytes == 4096 ? "4096B Native (4Kn)" : (deep.LogicalSectorBytes + "B Native (512n)"));
-
-                        string trimText = isSsd
-                            ? (st.IsTrimSupported ? (deep.OsTrimEnabled ? "Hỗ trợ · Windows đang Bật TRIM" : "Ổ hỗ trợ · Windows đang Tắt TRIM!") : "Không báo cáo")
-                            : "Không áp dụng (HDD cơ)";
-
-                        result.Add(new Dictionary<string, object>
-                        {
-                            { "idx", idx },
-                            { "driveNum", st.DriveNumber },
-                            { "name", model },
-                            { "kind", kind },
-                            { "isNvme", isNvme },
-                            { "isSsd", isSsd },
-                            { "health", healthPct },
-                            { "perf", perfPct },
-                            { "perfReasons", perfReasons },
-                            { "temp", temp },
-                            { "tempLimits", "Cảnh báo " + warnTemp + "°C · Tới hạn " + critTemp + "°C" },
-                            { "hours", hours },
-                            { "days", daysUsed },
-                            { "cycles", cycles },
-                            { "writtenTb", writtenTb },
-                            { "readTb", readTb },
-                            { "dailyWriteGb", dailyWriteGb },
-                            { "lifeEst", lifeEstText },
-                            { "iface", ifaceStr },
-                            { "cap", capStr },
-                            { "totalGb", totalGb },
-                            { "freeGb", freeGb },
-                            { "freePct", freePct },
-                            { "sectorInfo", sectorFormat },
-                            { "alignInfo", deep.Is4KAligned ? ("Chuẩn 4K (" + (deep.FirstPartitionOffsetBytes / 1024) + " KB · " + deep.PartitionStyle + ")") : ("Lệch 4K! (" + deep.PartitionStyle + ")") },
-                            { "cacheInfo", vwc ? "Đã bật (Write-Back Cache)" : "Đang tắt" },
-                            { "rpmInfo", isSsd ? "NAND Flash (Không cơ học)" : (deep.RotationRpm > 0 ? (deep.RotationRpm + " vòng/phút (RPM)") : "HDD Từ tính") },
-                            { "trim", trimText },
-                            { "fw", string.IsNullOrWhiteSpace(st.Firmware) ? "—" : st.Firmware.Trim('\0', ' ') },
-                            { "serial", string.IsNullOrWhiteSpace(st.SerialNumber) ? "—" : st.SerialNumber.Trim('\0', ' ') },
-                            { "letters", letters.Count > 0 ? string.Join(", ", letters) : ("Disk " + st.DriveNumber) },
-                            { "benchLetter", letters.Count > 0 ? letters[0] : "" },
-                            { "realloc", realloc + pending + uncorr + mediaErr },
-                            { "smart", smartRows }
-                        });
-                        idx++;
                     }
-                    return result;
+                    catch { }
                 }
             }
             catch { }
+            return map;
+        }
 
-            // Fallback via WMI Win32_DiskDrive if non-admin restricted DiskInfoToolkit
+        private static Dictionary<int, WmiDiskMeta> QueryWmiDiskMeta()
+        {
+            var map = new Dictionary<int, WmiDiskMeta>();
             try
             {
-                using (var s = new ManagementObjectSearcher("SELECT Index, Model, InterfaceType, MediaType, Size, SerialNumber, FirmwareRevision, Status FROM Win32_DiskDrive"))
+                using (var s = new ManagementObjectSearcher("SELECT Index, PNPDeviceID, Size, Model, SerialNumber, FirmwareRevision, InterfaceType FROM Win32_DiskDrive"))
                 {
-                    int idx = 0;
                     foreach (ManagementObject mo in s.Get())
                     {
-                        double gb = Math.Round(LowLevelHardware.ToULong(mo["Size"]) / 1073741824.0, 1);
-                        result.Add(new Dictionary<string, object>
+                        using (mo)
                         {
-                            { "idx", idx++ },
-                            { "driveNum", LowLevelHardware.ToULong(mo["Index"]) },
-                            { "name", Clean(mo["Model"]) },
-                            { "kind", Clean(mo["MediaType"]) },
-                            { "health", Clean(mo["Status"]) == "OK" ? 95 : 65 },
-                            { "perf", 95 },
-                            { "temp", 38 },
-                            { "hours", 0 },
-                            { "days", 0 },
-                            { "cycles", 0 },
-                            { "writtenTb", 0 },
-                            { "readTb", 0 },
-                            { "iface", Clean(mo["InterfaceType"]) },
-                            { "cap", gb + " GB" },
-                            { "trim", "Cần quyền Admin để đọc SMART chi tiết" },
-                            { "fw", Clean(mo["FirmwareRevision"]) },
-                            { "serial", Clean(mo["SerialNumber"]) },
-                            { "letters", "" },
-                            { "realloc", 0 },
-                            { "smart", new List<object[]>() }
-                        });
+                            int idx = (int)LowLevelHardware.ToULong(mo["Index"]);
+                            map[idx] = new WmiDiskMeta
+                            {
+                                PnpDeviceId = Convert.ToString(mo["PNPDeviceID"] ?? "").Trim(),
+                                SizeBytes = (long)LowLevelHardware.ToULong(mo["Size"]),
+                                Model = Clean(mo["Model"]),
+                                Serial = Clean(mo["SerialNumber"]),
+                                Firmware = Clean(mo["FirmwareRevision"]),
+                                InterfaceType = Clean(mo["InterfaceType"])
+                            };
+                        }
                     }
                 }
+            }
+            catch { }
+            return map;
+        }
+
+        private static string FormatConfidenceLabel(string conf)
+        {
+            switch (conf ?? "")
+            {
+                case "drive-reported": return "Chuẩn ổ tự báo (NVMe)";
+                case "model-verified": return "Chuẩn Model đã kiểm chứng";
+                case "model-unverified": return "Theo quy tắc dòng ổ (Quirk)";
+                case "generic": return "Thuộc tính hao mòn SSD";
+                case "error-attributes": return "Theo bộ đếm lỗi SMART";
+                default: return "Chưa xác định";
+            }
+        }
+
+        private List<Dictionary<string, object>> ReadStorageSpecs(bool reload)
+        {
+            var result = new List<Dictionary<string, object>>();
+            var vi = CultureInfo.GetCultureInfo("vi-VN");
+
+            try
+            {
+                DiskHealthLib.QuirkTable.EnsureDefaultOverridesLoaded();
+                var volMap = QueryVolumeExtentsByDisk();
+                var wmiMap = QueryWmiDiskMeta();
+                var detected = DiskHealthLib.DriveDetector.Enumerate();
+
+                bool hasNonVirtual = detected.Any(x => x.Kind != DiskHealthLib.DriveKind.Virtual);
+                var newTemps = new List<int>();
+                int idx = 0;
+
+                foreach (var pd in detected)
+                {
+                    // Skip Windows file-backed VHD/VHDX virtual mounts when real physical drives exist
+                    if (hasNonVirtual && pd.Kind == DiskHealthLib.DriveKind.Virtual)
+                        continue;
+
+                    DiskVolumeSummary volSum;
+                    volMap.TryGetValue(pd.Index, out volSum);
+                    WmiDiskMeta wmi;
+                    wmiMap.TryGetValue(pd.Index, out wmi);
+
+                    long totalBytes = pd.TotalBytes > 0 ? pd.TotalBytes
+                        : (wmi != null && wmi.SizeBytes > 0 ? wmi.SizeBytes
+                        : (volSum != null ? volSum.SumTotalBytes : 0));
+
+                    // Skip empty removable SD/MMC card-reader slots (0 bytes and no mounted volume)
+                    if (pd.Removable && totalBytes <= 0 && (volSum == null || volSum.Letters.Count == 0))
+                        continue;
+
+                    // Core SMART & HD Sentinel Health % engine (from approved DiskHealthLib)
+                    DiskHealthLib.DiskReport rep = DiskHealthLib.DiskService.Read(pd);
+
+                    bool isNvme = (rep.NvmeDetail != null) || (pd.Kind == DiskHealthLib.DriveKind.NvmeSsd);
+                    bool isSsd = rep.IsSsd ?? pd.IsSsd ?? isNvme;
+                    bool hasSmart = string.IsNullOrEmpty(rep.Error)
+                        && (rep.NvmeDetail != null || (rep.AtaAttrs != null && rep.AtaAttrs.Count > 0));
+
+                    string model = !string.IsNullOrWhiteSpace(rep.Model) ? rep.Model.Trim()
+                        : (!string.IsNullOrWhiteSpace(pd.Model) ? pd.Model.Trim()
+                        : (wmi != null && wmi.Model != "—" ? wmi.Model : ("PhysicalDrive" + pd.Index)));
+                    string fw = !string.IsNullOrWhiteSpace(rep.Firmware) ? rep.Firmware.Trim()
+                        : (!string.IsNullOrWhiteSpace(pd.Firmware) ? pd.Firmware.Trim()
+                        : (wmi != null ? wmi.Firmware : "—"));
+                    string serial = !string.IsNullOrWhiteSpace(rep.Serial) ? rep.Serial.Trim()
+                        : (!string.IsNullOrWhiteSpace(pd.Serial) ? pd.Serial.Trim()
+                        : (wmi != null ? wmi.Serial : "—"));
+                    string pnpId = wmi != null ? wmi.PnpDeviceId : "";
+
+                    // Deep low-level inspection: PCIe Gen/Lanes, 4K Alignment, Write Cache, OS TRIM, Sector Size
+                    var deep = StorageDeepInspector.InspectPhysicalDrive(pd.Index, pnpId, model, isNvme, isSsd);
+                    int rpm = pd.RotationRpm > 0 ? pd.RotationRpm : deep.RotationRpm;
+
+                    string kind;
+                    if (isNvme)
+                    {
+                        if (pd.Bus == DiskHealthLib.StorageBus.Usb)
+                            kind = "USB NVMe SSD";
+                        else
+                            kind = deep.Pcie.Found ? ("NVMe SSD · " + deep.Pcie.FormattedCurrent) : "NVMe SSD";
+                    }
+                    else if (pd.Kind == DiskHealthLib.DriveKind.M2Sata || string.Equals(rep.Kind, "M2Sata", StringComparison.OrdinalIgnoreCase))
+                    {
+                        kind = "M.2 SATA SSD";
+                    }
+                    else if (pd.Bus == DiskHealthLib.StorageBus.Usb)
+                    {
+                        kind = isSsd ? "USB SSD" : (rpm > 0 ? ("USB HDD " + rpm + " RPM") : "USB Storage");
+                    }
+                    else if (isSsd)
+                    {
+                        kind = "SATA SSD";
+                    }
+                    else
+                    {
+                        kind = rpm > 0 ? ("HDD " + rpm + " RPM") : "HDD cơ học";
+                    }
+
+                    double totalGb = totalBytes > 0 ? Math.Round(totalBytes / 1073741824.0, 1) : 0;
+                    double freeGb = (volSum != null && volSum.SumFreeBytes > 0) ? Math.Round(volSum.SumFreeBytes / 1073741824.0, 1) : 0;
+                    double freePct = (totalGb > 0 && freeGb > 0) ? Math.Min(100.0, Math.Round(freeGb * 100.0 / totalGb, 1)) : 50.0;
+                    string capStr = totalGb >= 950
+                        ? (Math.Round(totalGb / 1024.0, 2) + " TB (" + totalGb.ToString("0.0", CultureInfo.InvariantCulture) + " GB)")
+                        : (totalGb > 0 ? (totalGb.ToString("0.0", CultureInfo.InvariantCulture) + " GB") : "—");
+
+                    ulong hours = rep.PowerOnHours.HasValue && rep.PowerOnHours.Value > 0 ? (ulong)rep.PowerOnHours.Value : 0UL;
+                    ulong cycles = rep.PowerCycles.HasValue && rep.PowerCycles.Value > 0 ? (ulong)rep.PowerCycles.Value : 0UL;
+                    double writtenTb = rep.TbWritten.HasValue && rep.TbWritten.Value > 0 ? Math.Round(rep.TbWritten.Value, 2) : 0;
+                    double readTb = rep.TbRead.HasValue && rep.TbRead.Value > 0 ? Math.Round(rep.TbRead.Value, 2) : 0;
+                    int temp = rep.TempC.HasValue ? (int)Math.Round(rep.TempC.Value) : 0;
+                    int warnTemp = isNvme ? 82 : (isSsd ? 70 : 55);
+                    int critTemp = isNvme ? 85 : (isSsd ? 78 : 60);
+
+                    int healthPct = hasSmart ? (int)Math.Round(rep.Health) : 100;
+                    var smartRows = new List<object[]>();
+
+                    ulong realloc = 0, pending = 0, uncorr = 0, crcErr = 0, cmdTimeout = 0, mediaErr = 0;
+                    ulong nvmeWarnTempMin = 0, nvmeThrottleCount = 0, nvmeThrottleSec = 0;
+                    ulong nvmeSpare = (ulong)(rep.AvailableSpare ?? 100);
+                    ulong nvmeSpareThr = (ulong)(rep.AvailableSpareThreshold ?? 10);
+
+                    if (rep.NvmeDetail != null)
+                    {
+                        var n = rep.NvmeDetail;
+                        mediaErr = (ulong)DiskHealthLib.DiskService.ToLong(n.MediaErrors);
+                        nvmeWarnTempMin = n.WarningTempMinutes;
+                        nvmeThrottleCount = (ulong)n.ThermalT1Count + n.ThermalT2Count;
+                        nvmeThrottleSec = (ulong)n.ThermalT1Seconds + n.ThermalT2Seconds;
+
+                        BuildNvmeSmartRows(n, warnTemp, critTemp, vi, smartRows);
+                    }
+                    else if (rep.AtaAttrs != null && rep.AtaAttrs.Count > 0)
+                    {
+                        DiskHealthLib.Quirk quirk = DiskHealthLib.QuirkTable.Match(model);
+                        foreach (var a in rep.AtaAttrs)
+                        {
+                            byte thr = a.Threshold;
+                            byte ioctlThr;
+                            if (thr == 0 && deep.AtaThresholds.TryGetValue(a.Id, out ioctlThr))
+                                thr = ioctlThr;
+
+                            if (a.Id == 5) realloc = (ulong)Math.Max(0L, a.Raw32);
+                            else if (a.Id == 197) pending = (ulong)Math.Max(0L, a.Raw32);
+                            else if (a.Id == 198) uncorr = (ulong)Math.Max(0L, a.Raw32);
+                            else if (a.Id == 199) crcErr = (ulong)Math.Max(0L, a.Raw32);
+                            else if (a.Id == 188) cmdTimeout = (ulong)Math.Max(0L, a.Raw16);
+
+                            string attrName = TranslateAtaSmartName(a.Id, isSsd, quirk);
+                            string rawDisp = FormatAtaSmartRaw(a, isSsd, quirk, vi);
+                            string status = EvaluateAtaRowStatus(a, thr, isSsd, rep);
+
+                            // 7-element structure for SATA/ATA: [HexID, Name, Current, Worst, Threshold, Decoded Raw, Status]
+                            smartRows.Add(new object[]
+                            {
+                                a.Id.ToString("X2"),
+                                attrName,
+                                a.Current.ToString(),
+                                a.Worst.ToString(),
+                                thr.ToString(),
+                                rawDisp,
+                                status
+                            });
+                        }
+                    }
+
+                    if (temp > 0) newTemps.Add(temp);
+
+                    // ===================== 6-PILLAR TRANSPARENT PERFORMANCE % ENGINE =====================
+                    double perfScore = 100.0;
+                    var perfReasons = new List<string>();
+
+                    // Pillar 1: Bus Interface Negotiation (PCIe Gen/Lanes or SATA Generation from IDENTIFY Words 76/77)
+                    string ifaceStr;
+                    if (isNvme && deep.Pcie.Found)
+                    {
+                        ifaceStr = deep.Pcie.FormattedCurrent + " | Tối đa " + deep.Pcie.FormattedMax + " (" + deep.Pcie.TheoreticalMaxGBs.ToString("0.00", CultureInfo.InvariantCulture) + " GB/s)";
+                        if (deep.Pcie.CurWidth < deep.Pcie.MaxWidth)
+                        {
+                            perfScore -= 18;
+                            perfReasons.Add("⚠ Nghẽn số làn PCIe: Đang chạy x" + deep.Pcie.CurWidth + " thay vì tối đa x" + deep.Pcie.MaxWidth + " (-18%)");
+                        }
+                        else if (deep.Pcie.CurGen < deep.Pcie.MaxGen)
+                        {
+                            perfScore -= 12;
+                            perfReasons.Add("⚠ Giới hạn khe M.2: Ổ hỗ trợ PCIe " + deep.Pcie.MaxGen + ".0 nhưng khe đang chạy PCIe " + deep.Pcie.CurGen + ".0 (-12%)");
+                        }
+                        else
+                        {
+                            perfReasons.Add("✔ Băng thông Bus tối đa: " + deep.Pcie.FormattedCurrent + " (" + deep.Pcie.TheoreticalMaxGBs.ToString("0.00", CultureInfo.InvariantCulture) + " GB/s)");
+                        }
+                    }
+                    else
+                    {
+                        ifaceStr = FormatDetectedBusAndSataGen(pd, isNvme);
+                        if (isSsd && pd.SataCurGen == 2 && pd.SataMaxGen >= 3)
+                        {
+                            perfScore -= 20;
+                            perfReasons.Add("⚠ Nghẽn cổng SATA II (3.0 Gb/s): SSD hỗ trợ SATA III nhưng cổng chỉ chạy ~270 MB/s (-20%)");
+                        }
+                        else if (isSsd && pd.SataCurGen == 1)
+                        {
+                            perfScore -= 30;
+                            perfReasons.Add("⚠ Nghẽn cổng SATA I (1.5 Gb/s): Băng thông bị giới hạn ~135 MB/s (-30%)");
+                        }
+                        else
+                        {
+                            perfReasons.Add("✔ Giao tiếp chuẩn: " + ifaceStr);
+                        }
+                    }
+
+                    // Pillar 2: Signal Integrity & CRC / Command Timeout Errors
+                    if (crcErr > 0)
+                    {
+                        // Theo chuan HD Sentinel: UDMA CRC (0xC7) la bo dem lich su cap SATA khong reset -> chi canh bao, khong tru % Performance
+                        perfReasons.Add("⚠ Lịch sử " + crcErr.ToString("N0", vi) + " lỗi tín hiệu cáp SATA (UDMA CRC 0xC7 · Chỉ cảnh báo)");
+                    }
+                    if (cmdTimeout > 20)
+                    {
+                        perfScore -= 5;
+                        perfReasons.Add("⚠ Ghi nhận " + cmdTimeout.ToString("N0", vi) + " lần trễ lệnh giao tiếp (Command Timeout 0xBC) (-5%)");
+                    }
+
+                    // Pillar 3: 4K Physical Sector Alignment
+                    if (!deep.Is4KAligned)
+                    {
+                        perfScore -= 15;
+                        perfReasons.Add("✖ Phân vùng lệch chuẩn 4K Sector (gây ghi đúp Read-Modify-Write) (-15%)");
+                    }
+                    else
+                    {
+                        perfReasons.Add("✔ Phân vùng căn chỉnh chuẩn 4K Aligned (Offset " + (deep.FirstPartitionOffsetBytes / 1024) + " KB · " + deep.PartitionStyle + ")");
+                    }
+
+                    // Pillar 4: Write-Back Cache & OS TRIM (Chi hien canh bao nhu HD Sentinel, khong tru % Performance)
+                    bool vwc = deep.WriteCacheEnabled;
+                    bool trimSup = pd.TrimSupported ?? isSsd;
+                    if (!vwc)
+                    {
+                        perfReasons.Add("⚠ Bộ đệm ghi (Write-Back Cache) đang tắt (Chỉ cảnh báo)");
+                    }
+                    if (isSsd)
+                    {
+                        if (!trimSup || !deep.OsTrimEnabled)
+                        {
+                            perfReasons.Add("⚠ Lệnh TRIM dọn rác NAND chưa kích hoạt đầy đủ (Chỉ cảnh báo)");
+                        }
+                        else if (vwc)
+                        {
+                            perfReasons.Add("✔ Lệnh TRIM & Bộ đệm ghi tốc độ cao (Write-Back Cache) đều đang Bật");
+                        }
+                    }
+
+                    // Pillar 5: Dynamic SLC Cache Free-Space Headroom on SSDs
+                    if (isSsd && totalGb > 0 && freeGb > 0)
+                    {
+                        if (freePct < 4.0)
+                        {
+                            perfScore -= 18;
+                            perfReasons.Add("✖ Ổ SSD quá đầy (chỉ còn trống " + freePct.ToString("0.0") + "%) — Cạn vùng đệm SLC Cache, tốc độ ghi giảm mạnh (-18%)");
+                        }
+                        else if (freePct < 10.0)
+                        {
+                            perfScore -= 9;
+                            perfReasons.Add("⚠ Dung lượng trống thấp (" + freePct.ToString("0.0") + "%) — Bộ đệm SLC Cache bị thu hẹp khi chép file lớn (-9%)");
+                        }
+                        else if (freePct < 15.0)
+                        {
+                            perfScore -= 4;
+                            perfReasons.Add("⚠ Dung lượng trống dưới 15% (" + freePct.ToString("0.0") + "%) — Nên giữ trống >=15% để tối ưu SLC Cache (-4%)");
+                        }
+                        else
+                        {
+                            perfReasons.Add("✔ Vùng trống dồi dào (" + freePct.ToString("0.0") + "% trống) — Bộ đệm Dynamic SLC Cache đạt tốc độ tối đa");
+                        }
+                    }
+
+                    // Pillar 6: Live Thermal State & Historical Thermal Throttling
+                    if (temp >= warnTemp)
+                    {
+                        perfScore -= 15;
+                        perfReasons.Add("✖ Nhiệt độ hiện tại quá cao (" + temp + "°C >= " + warnTemp + "°C) — Controller đang giảm xung bảo vệ! (-15%)");
+                    }
+                    else if ((isSsd && temp >= 66) || (!isSsd && temp >= 52))
+                    {
+                        perfScore -= 6;
+                        perfReasons.Add("⚠ Nhiệt độ vận hành khá nóng (" + temp + "°C) (-6%)");
+                    }
+                    if (isNvme && (nvmeWarnTempMin > 0 || nvmeThrottleSec > 30))
+                    {
+                        int tPen = nvmeWarnTempMin > 10 ? 6 : 3;
+                        perfScore -= tPen;
+                        perfReasons.Add("⚠ Từng bị bóp băng thông do nóng trong quá khứ (" + nvmeThrottleCount + " lần · " + nvmeThrottleSec + "s) (-" + tPen + "%)");
+                    }
+
+                    int perfPct = Math.Max(35, Math.Min(100, (int)Math.Round(perfScore)));
+                    var letters = volSum != null ? volSum.Letters : new List<string>();
+
+                    // Usage rate & remaining life projection (powered by DiskHealthLib.LifeDaysLeftByWear)
+                    double daysUsed = Math.Round(hours / 24.0, 1);
+                    double dailyWriteGb = (writtenTb > 0 && daysUsed >= 0.5) ? Math.Round((writtenTb * 1000.0) / Math.Max(1.0, daysUsed), 1) : 0;
+                    string lifeEstText = "Ổn định lâu dài";
+                    if (!hasSmart)
+                    {
+                        lifeEstText = "Cần đọc SMART để dự phóng";
+                    }
+                    else if (rep.LifeDaysLeftByWear.HasValue && rep.LifeDaysLeftByWear.Value > 0)
+                    {
+                        double remDays = rep.LifeDaysLeftByWear.Value;
+                        double remYears = remDays / 365.0;
+                        lifeEstText = remYears >= 8.0 ? "> 8 năm (Theo tốc độ hao mòn thực tế)"
+                                    : remYears >= 1.0 ? ("≈ " + remYears.ToString("F1", CultureInfo.InvariantCulture) + " năm (~" + Math.Round(remDays).ToString("N0", vi) + " ngày còn lại)")
+                                    : ("≈ " + Math.Max(1, (int)Math.Round(remDays)) + " ngày (Nên lên kế hoạch sao lưu)");
+                    }
+                    else if (isSsd && healthPct <= 0)
+                    {
+                        lifeEstText = "Đã chạm ngưỡng hết tuổi thọ thiết kế!";
+                    }
+                    else if (isSsd && daysUsed >= 5 && healthPct >= 100)
+                    {
+                        lifeEstText = "> 8 năm (Chưa hao mòn % nào)";
+                    }
+
+                    string sectorFormat = deep.LogicalSectorBytes == 512 && deep.PhysicalSectorBytes == 4096
+                        ? "512B logic / 4096B vật lý (512e)"
+                        : (deep.LogicalSectorBytes == 4096 ? "4096B Native (4Kn)" : (deep.LogicalSectorBytes + "B Native (512n)"));
+
+                    string trimText = isSsd
+                        ? (trimSup ? (deep.OsTrimEnabled ? "Hỗ trợ · Windows đang Bật TRIM" : "Ổ hỗ trợ · Windows đang Tắt TRIM!") : "Không báo cáo")
+                        : "Không áp dụng (HDD cơ)";
+
+                    result.Add(new Dictionary<string, object>
+                    {
+                        { "idx", idx },
+                        { "driveNum", pd.Index },
+                        { "name", model },
+                        { "kind", kind },
+                        { "bus", pd.Bus.ToString() },
+                        { "isNvme", isNvme },
+                        { "isSsd", isSsd },
+                        { "hasSmart", hasSmart },
+                        { "health", healthPct },
+                        { "healthSource", hasSmart ? (rep.HealthSource ?? "") : "" },
+                        { "healthConfidence", hasSmart ? (rep.HealthConfidence ?? "") : "" },
+                        { "healthConfLabel", hasSmart ? FormatConfidenceLabel(rep.HealthConfidence) : "Chưa đọc được SMART" },
+                        { "dataSource", rep.DataSource ?? "native" },
+                        { "smartError", rep.Error ?? "" },
+                        { "diagnostics", rep.Diagnostics ?? "" },
+                        { "perf", perfPct },
+                        { "perfReasons", perfReasons },
+                        { "temp", temp },
+                        { "tempLimits", "Cảnh báo " + warnTemp + "°C · Tới hạn " + critTemp + "°C" },
+                        { "hours", hours },
+                        { "days", daysUsed },
+                        { "cycles", cycles },
+                        { "writtenTb", writtenTb },
+                        { "tbwApprox", rep.TbwApprox },
+                        { "readTb", readTb },
+                        { "dailyWriteGb", dailyWriteGb },
+                        { "lifeDaysLeft", rep.LifeDaysLeftByWear ?? 0.0 },
+                        { "lifeEst", lifeEstText },
+                        { "iface", ifaceStr },
+                        { "cap", capStr },
+                        { "totalGb", totalGb },
+                        { "freeGb", freeGb },
+                        { "freePct", freePct },
+                        { "sectorInfo", sectorFormat },
+                        { "alignInfo", deep.Is4KAligned ? ("Chuẩn 4K (" + (deep.FirstPartitionOffsetBytes / 1024) + " KB · " + deep.PartitionStyle + ")") : ("Lệch 4K! (" + deep.PartitionStyle + ")") },
+                        { "cacheInfo", vwc ? "Đã bật (Write-Back Cache)" : "Đang tắt" },
+                        { "rpmInfo", isSsd ? "NAND Flash (Không cơ học)" : (rpm > 0 ? (rpm + " vòng/phút (RPM)") : "HDD Từ tính") },
+                        { "trim", trimText },
+                        { "fw", string.IsNullOrWhiteSpace(fw) ? "—" : fw },
+                        { "serial", string.IsNullOrWhiteSpace(serial) ? "—" : serial },
+                        { "letters", letters.Count > 0 ? string.Join(", ", letters) : ("Disk " + pd.Index) },
+                        { "benchLetter", letters.Count > 0 ? letters[0] : "" },
+                        { "realloc", realloc + pending + uncorr + mediaErr },
+                        { "nvmeCritWarn", rep.CriticalWarning ?? -1 },
+                        { "nvmeSpare", (int)nvmeSpare },
+                        { "nvmeSpareThr", (int)nvmeSpareThr },
+                        { "nvmePctUsed", rep.PercentUsed ?? -1 },
+                        { "nvmeMediaErr", rep.MediaErrors ?? 0L },
+                        { "nvmeUnsafeShut", rep.UnsafeShutdowns ?? 0L },
+                        { "smart", smartRows }
+                    });
+                    idx++;
+                }
+
+                // Prioritize the OS drive (C:) as disk #1 (idx = 0) for Overview, Burn-In & Inspection Report, keeping physical driveNum intact
+                result.Sort((a, b) =>
+                {
+                    string la = Convert.ToString(a["letters"] ?? "");
+                    string lb = Convert.ToString(b["letters"] ?? "");
+                    bool aOs = la.IndexOf("C:", StringComparison.OrdinalIgnoreCase) >= 0;
+                    bool bOs = lb.IndexOf("C:", StringComparison.OrdinalIgnoreCase) >= 0;
+                    if (aOs != bOs) return aOs ? -1 : 1;
+                    return Convert.ToInt32(a["driveNum"]).CompareTo(Convert.ToInt32(b["driveNum"]));
+                });
+                for (int i = 0; i < result.Count; i++)
+                    result[i]["idx"] = i;
+
+                lock (_lock)
+                {
+                    _diskTemps.Clear();
+                    _diskTemps.AddRange(newTemps);
+                }
+
+                if (result.Count > 0)
+                    return result;
             }
             catch { }
 
             return result;
         }
 
-        private static int? ComputeAtaSsdWearHealth(Dictionary<byte, Tuple<byte, ulong, string>> attrs, string model)
-        {
-            if (attrs == null || attrs.Count == 0) return null;
-            string mUp = (model ?? "").ToUpperInvariant();
-            bool isWdSanDisk = mUp.Contains("WD") || mUp.Contains("WDC") || mUp.Contains("SANDISK");
-            var candidates = new List<int>();
-            Tuple<byte, ulong, string> t;
-
-            // 0xCA (202): Crucial / Micron Percent Lifetime Used / Remaining
-            if (attrs.TryGetValue(0xCA, out t))
-            {
-                int cur = t.Item1;
-                ulong raw = t.Item2 & 0xFFFFUL;
-                if (cur >= 1 && cur <= 100 && !(cur == 100 && raw > 0 && raw <= 100))
-                    candidates.Add(cur);
-                else if (raw <= 100)
-                    candidates.Add(Math.Max(1, 100 - (int)raw));
-            }
-
-            // 0xE7 (231): SSD Life Left (Kingston / Phison / Intel / Transcend / ADATA)
-            if (attrs.TryGetValue(0xE7, out t))
-            {
-                string nm = (t.Item3 ?? "").ToUpperInvariant();
-                if (!nm.Contains("TEMP"))
-                {
-                    int cur = t.Item1;
-                    if (cur >= 1 && cur <= 100) candidates.Add(cur);
-                }
-            }
-
-            // 0xE9 (233): Media Wearout Indicator (Intel / Micron / SK Hynix / LiteOn / WD)
-            if (attrs.TryGetValue(0xE9, out t))
-            {
-                string nm = (t.Item3 ?? "").ToUpperInvariant();
-                int cur = t.Item1;
-                if (cur >= 1 && cur <= 100 && (!nm.Contains("NAND WRITE") || cur < 100))
-                    candidates.Add(cur);
-            }
-
-            // 0xA9 (169): Remaining Life Percentage (Kingston A400/UV500 / Phison / Realtek / SMI / Maxio)
-            if (attrs.TryGetValue(0xA9, out t))
-            {
-                int cur = t.Item1;
-                ulong raw = t.Item2 & 0xFFFFUL;
-                if (cur >= 1 && cur < 100) candidates.Add(cur);
-                else if (raw >= 1 && raw <= 100) candidates.Add((int)raw);
-                else if (cur == 100) candidates.Add(100);
-            }
-
-            // 0xB1 (177): Wear Leveling Count (Samsung 850/860/870 EVO / PM871 / SK Hynix)
-            if (attrs.TryGetValue(0xB1, out t))
-            {
-                int cur = t.Item1;
-                if (cur >= 1 && cur <= 100) candidates.Add(cur);
-            }
-
-            // 0xE6 (230): WD Blue/Green & SanDisk M.2 SATA Media Wearout Indicator
-            if (attrs.TryGetValue(0xE6, out t))
-            {
-                string nm = (t.Item3 ?? "").ToUpperInvariant();
-                int cur = t.Item1;
-                ulong raw16 = t.Item2 & 0xFFFFUL;
-                if (isWdSanDisk || nm.Contains("WEAR") || nm.Contains("LIFE"))
-                {
-                    if (cur >= 1 && cur < 100) candidates.Add(cur);
-                    else if (raw16 >= 100 && raw16 <= 10000)
-                        candidates.Add(Math.Max(1, Math.Min(100, 100 - (int)Math.Round(raw16 / 100.0))));
-                    else if (raw16 >= 1 && raw16 < 100)
-                        candidates.Add(Math.Max(1, 100 - (int)raw16));
-                }
-            }
-
-            // 0xAD (173): Average Erase / Wear Leveling Count (only trust when < 100)
-            if (attrs.TryGetValue(0xAD, out t) && t.Item1 >= 1 && t.Item1 < 100)
-                candidates.Add(t.Item1);
-
-            // 0xF5 (245): Remaining Drive Life (only trust when < 100)
-            if (attrs.TryGetValue(0xF5, out t) && t.Item1 >= 1 && t.Item1 < 100)
-                candidates.Add(t.Item1);
-
-            // 0xE8 (232): Available Reserved Space / Endurance Remaining (fallback when < 100)
-            if (candidates.Count == 0 && attrs.TryGetValue(0xE8, out t) && t.Item1 >= 1 && t.Item1 < 100)
-                candidates.Add(t.Item1);
-
-            if (candidates.Count == 0) return null;
-            return Math.Max(1, Math.Min(100, candidates.Min()));
-        }
-
-        private static string TranslateSmartName(byte id, string origName, bool isNvme)
+        private static string FormatDetectedBusAndSataGen(DiskHealthLib.PhysicalDriveInfo pd, bool isNvme)
         {
             if (isNvme)
+                return pd.Bus == DiskHealthLib.StorageBus.Usb ? "USB Bridge -> NVMe" : "NVMe PCIe";
+
+            if (pd.SataCurGen > 0 || pd.SataMaxGen > 0)
             {
-                string u = (origName ?? "").Trim();
-                switch (u)
-                {
-                    case "Critical Warning": return "Critical Warning (Cảnh báo lỗi nghiêm trọng)";
-                    case "Composite Temperature": return "Composite Temperature (Nhiệt độ tổng hợp SSD)";
-                    case "Available Spare": return "Available Spare (Khối chip nhớ dự phòng còn lại)";
-                    case "Available Spare Threshold": return "Available Spare Threshold (Ngưỡng dự phòng tối thiểu)";
-                    case "Percentage Used": return "Percentage Used (Mức hao mòn tuổi thọ NAND)";
-                    case "Data Units Read": return "Data Units Read (Tổng lượng dữ liệu đã đọc)";
-                    case "Data Units Written": return "Data Units Written (Tổng lượng dữ liệu đã ghi TBW)";
-                    case "Host Read Commands": return "Host Read Commands (Tổng số lệnh đọc từ máy chủ)";
-                    case "Host Write Commands": return "Host Write Commands (Tổng số lệnh ghi từ máy chủ)";
-                    case "Controller Busy Time": return "Controller Busy Time (Thời gian bận của Controller)";
-                    case "Power Cycles": return "Power Cycles (Tổng số lần bật nguồn)";
-                    case "Power On Hours": return "Power On Hours (Tổng thời gian hoạt động)";
-                    case "Unsafe Shutdowns": return "Unsafe Shutdowns (Số lần mất điện / tắt đột ngột)";
-                    case "Media and Data Integrity Errors": return "Media & Data Integrity Errors (Lỗi hỏng dữ liệu NAND)";
-                    case "Number of Error Information Log Entries": return "Error Info Log Entries (Bản ghi nhật ký lỗi Controller)";
-                    case "Warning Composite Temperature Time": return "Warning Temperature Time (Thời gian vượt ngưỡng nóng)";
-                    case "Critical Composite Temperature Time": return "Critical Temperature Time (Thời gian quá nhiệt nguy hiểm)";
-                    case "Thermal Management Temperature 1 Transition Count": return "Thermal Throttle T1 Count (Số lần giảm xung nhiệt mức 1)";
-                    case "Thermal Management Temperature 2 Transition Count": return "Thermal Throttle T2 Count (Số lần giảm xung nhiệt mức 2)";
-                    case "Total Time For Thermal Management Temperature 1": return "Thermal Throttle T1 Time (Tổng thời gian giảm xung mức 1)";
-                    case "Total Time For Thermal Management Temperature 2": return "Thermal Throttle T2 Time (Tổng thời gian giảm xung mức 2)";
-                }
-                if (u.StartsWith("Temperature Sensor", StringComparison.OrdinalIgnoreCase))
-                {
-                    string num = u.Substring("Temperature Sensor".Length).Trim();
-                    return "Temperature Sensor " + num + " (Cảm biến nhiệt độ phụ #" + num + ")";
-                }
-                return !string.IsNullOrEmpty(u) ? u : "Thuộc tính NVMe";
+                string cur = pd.SataCurGen == 3 ? "SATA III 6.0 Gb/s"
+                           : pd.SataCurGen == 2 ? "SATA II 3.0 Gb/s"
+                           : pd.SataCurGen == 1 ? "SATA I 1.5 Gb/s" : "";
+                string max = pd.SataMaxGen == 3 ? "SATA III 6.0 Gb/s"
+                           : pd.SataMaxGen == 2 ? "SATA II 3.0 Gb/s"
+                           : pd.SataMaxGen == 1 ? "SATA I 1.5 Gb/s" : "";
+                string prefix = pd.Bus == DiskHealthLib.StorageBus.Usb ? "USB Bridge · " : "";
+                if (!string.IsNullOrEmpty(cur) && !string.IsNullOrEmpty(max))
+                    return prefix + cur + " | Tối đa " + max;
+                if (!string.IsNullOrEmpty(max))
+                    return prefix + max;
+                if (!string.IsNullOrEmpty(cur))
+                    return prefix + cur;
             }
+
+            switch (pd.Bus)
+            {
+                case DiskHealthLib.StorageBus.Sata:
+                case DiskHealthLib.StorageBus.Ata: return "SATA / ATA";
+                case DiskHealthLib.StorageBus.Usb: return "USB Bridge (SAT)";
+                case DiskHealthLib.StorageBus.Raid: return "RAID / Intel VMD";
+                case DiskHealthLib.StorageBus.Scsi: return "SCSI / HBA";
+                case DiskHealthLib.StorageBus.Sas: return "SAS";
+                default: return pd.Bus.ToString();
+            }
+        }
+
+        private static string FormatBigIntVi(BigInteger v, CultureInfo vi)
+        {
+            if (v <= 0) return "0";
+            if (v <= ulong.MaxValue) return ((ulong)v).ToString("N0", vi);
+            return v.ToString();
+        }
+
+        private static string FormatNvmeDataUnits(BigInteger units, CultureInfo vi)
+        {
+            if (units <= 0) return "0 (0 GB)";
+            double bytes = (double)units * 512000.0;
+            double tb = bytes / 1e12;
+            double gb = bytes / 1e9;
+            string sz = tb >= 1.0 ? (tb.ToString("F2", vi) + " TB") : (gb.ToString("F1", vi) + " GB");
+            return FormatBigIntVi(units, vi) + " (" + sz + ")";
+        }
+
+        private static void BuildNvmeSmartRows(DiskHealthLib.NvmeLog n, int warnTemp, int critTemp, CultureInfo vi, List<object[]> rows)
+        {
+            int idx = 1;
+            Action<string, string, string, string> add = delegate(string origName, string val, string guide, string st)
+            {
+                rows.Add(new object[]
+                {
+                    (idx++).ToString("X2"),
+                    TranslateNvmeSmartName(origName),
+                    val,
+                    guide,
+                    st
+                });
+            };
+
+            string cwDisp = n.CriticalWarning == 0 ? "0 (An toàn)" : string.Format("0x{0:X2}", n.CriticalWarning);
+            add("Critical Warning", cwDisp, ExplainNvmeSmartSpec("Critical Warning", warnTemp, critTemp, (ulong)n.SpareThreshold),
+                n.CriticalWarning != 0 ? "bad" : "good");
+
+            string tDisp = n.TempC.HasValue ? (n.TempC.Value.ToString("0.#", vi) + " °C") : "—";
+            string tSt = (n.TempC.HasValue && n.TempC.Value >= critTemp) ? "bad"
+                       : (n.TempC.HasValue && n.TempC.Value >= warnTemp) ? "warn" : "good";
+            add("Composite Temperature", tDisp, ExplainNvmeSmartSpec("Composite Temperature", warnTemp, critTemp, (ulong)n.SpareThreshold), tSt);
+
+            string spSt = n.AvailableSpare < n.SpareThreshold ? "bad"
+                        : (n.AvailableSpare <= n.SpareThreshold + 5 ? "warn" : "good");
+            add("Available Spare", n.AvailableSpare + "%", ExplainNvmeSmartSpec("Available Spare", warnTemp, critTemp, (ulong)n.SpareThreshold), spSt);
+            add("Available Spare Threshold", n.SpareThreshold + "%", ExplainNvmeSmartSpec("Available Spare Threshold", warnTemp, critTemp, (ulong)n.SpareThreshold), "good");
+
+            string puSt = n.PercentUsed > 35 ? "bad" : (n.PercentUsed > 15 ? "warn" : "good");
+            add("Percentage Used", n.PercentUsed + "%", ExplainNvmeSmartSpec("Percentage Used", warnTemp, critTemp, (ulong)n.SpareThreshold), puSt);
+
+            add("Data Units Read", FormatNvmeDataUnits(n.DataUnitsRead, vi), ExplainNvmeSmartSpec("Data Units Read", warnTemp, critTemp, (ulong)n.SpareThreshold), "good");
+            add("Data Units Written", FormatNvmeDataUnits(n.DataUnitsWritten, vi), ExplainNvmeSmartSpec("Data Units Written", warnTemp, critTemp, (ulong)n.SpareThreshold), "good");
+
+            if (n.HostReadCommands > 0 || n.HostWriteCommands > 0)
+            {
+                add("Host Read Commands", FormatBigIntVi(n.HostReadCommands, vi), ExplainNvmeSmartSpec("Host Read Commands", warnTemp, critTemp, (ulong)n.SpareThreshold), "good");
+                add("Host Write Commands", FormatBigIntVi(n.HostWriteCommands, vi), ExplainNvmeSmartSpec("Host Write Commands", warnTemp, critTemp, (ulong)n.SpareThreshold), "good");
+            }
+            if (n.ControllerBusyTime > 0)
+                add("Controller Busy Time", FormatBigIntVi(n.ControllerBusyTime, vi) + " phút", ExplainNvmeSmartSpec("Controller Busy Time", warnTemp, critTemp, (ulong)n.SpareThreshold), "good");
+
+            add("Power Cycles", FormatBigIntVi(n.PowerCycles, vi) + " lần", ExplainNvmeSmartSpec("Power Cycles", warnTemp, critTemp, (ulong)n.SpareThreshold), "good");
+
+            long poh = DiskHealthLib.DiskService.ToLong(n.PowerOnHours);
+            add("Power On Hours", FormatBigIntVi(n.PowerOnHours, vi) + " giờ (" + (poh / 24.0).ToString("F1", vi) + " ngày)",
+                ExplainNvmeSmartSpec("Power On Hours", warnTemp, critTemp, (ulong)n.SpareThreshold), "good");
+
+            add("Unsafe Shutdowns", FormatBigIntVi(n.UnsafeShutdowns, vi) + " lần", ExplainNvmeSmartSpec("Unsafe Shutdowns", warnTemp, critTemp, (ulong)n.SpareThreshold), "good");
+            add("Media and Data Integrity Errors", FormatBigIntVi(n.MediaErrors, vi),
+                ExplainNvmeSmartSpec("Media and Data Integrity Errors", warnTemp, critTemp, (ulong)n.SpareThreshold), n.MediaErrors > 0 ? "bad" : "good");
+            add("Number of Error Information Log Entries", FormatBigIntVi(n.ErrorLogEntries, vi),
+                ExplainNvmeSmartSpec("Number of Error Information Log Entries", warnTemp, critTemp, (ulong)n.SpareThreshold), "good");
+
+            add("Warning Composite Temperature Time", n.WarningTempMinutes.ToString("N0", vi) + " phút",
+                ExplainNvmeSmartSpec("Warning Composite Temperature Time", warnTemp, critTemp, (ulong)n.SpareThreshold), n.WarningTempMinutes > 0 ? "warn" : "good");
+            add("Critical Composite Temperature Time", n.CriticalTempMinutes.ToString("N0", vi) + " phút",
+                ExplainNvmeSmartSpec("Critical Composite Temperature Time", warnTemp, critTemp, (ulong)n.SpareThreshold), n.CriticalTempMinutes > 0 ? "bad" : "good");
+
+            if (n.TempSensorsC != null)
+            {
+                for (int s = 0; s < n.TempSensorsC.Length; s++)
+                {
+                    if (n.TempSensorsC[s].HasValue)
+                    {
+                        string sName = "Temperature Sensor " + (s + 1);
+                        add(sName, n.TempSensorsC[s].Value.ToString("0.#", vi) + " °C", "Cảm biến nhiệt độ phụ trên bo mạch NVMe (ASIC / NAND)", "good");
+                    }
+                }
+            }
+
+            if (n.ThermalT1Count > 0 || n.ThermalT1Seconds > 0)
+            {
+                add("Thermal Management Temperature 1 Transition Count", n.ThermalT1Count.ToString("N0", vi) + " lần",
+                    ExplainNvmeSmartSpec("Thermal Management Temperature 1 Transition Count", warnTemp, critTemp, (ulong)n.SpareThreshold), n.ThermalT1Count > 20 ? "warn" : "good");
+                add("Total Time For Thermal Management Temperature 1", n.ThermalT1Seconds.ToString("N0", vi) + " giây",
+                    ExplainNvmeSmartSpec("Total Time For Thermal Management Temperature 1", warnTemp, critTemp, (ulong)n.SpareThreshold), "good");
+            }
+            if (n.ThermalT2Count > 0 || n.ThermalT2Seconds > 0)
+            {
+                add("Thermal Management Temperature 2 Transition Count", n.ThermalT2Count.ToString("N0", vi) + " lần",
+                    ExplainNvmeSmartSpec("Thermal Management Temperature 2 Transition Count", warnTemp, critTemp, (ulong)n.SpareThreshold), n.ThermalT2Count > 5 ? "warn" : "good");
+                add("Total Time For Thermal Management Temperature 2", n.ThermalT2Seconds.ToString("N0", vi) + " giây",
+                    ExplainNvmeSmartSpec("Total Time For Thermal Management Temperature 2", warnTemp, critTemp, (ulong)n.SpareThreshold), "good");
+            }
+        }
+
+        private static string EvaluateAtaRowStatus(DiskHealthLib.AtaAttr a, byte thr, bool isSsd, DiskHealthLib.DiskReport rep)
+        {
+            long cnt = a.Id == 188 ? a.Raw16 : a.Raw32;
+            if (DiskHealthLib.HealthCalc.IsErrorAttr(a.Id) && thr > 0 && (a.Current > 0 || a.Worst == 0))
+            {
+                if (a.Worst < thr) return "bad";
+                if (a.Worst == thr && a.Worst < 100) return "warn";
+            }
+
+            switch (a.Id)
+            {
+                case 5:   return cnt > 50 ? "bad" : (cnt > 0 ? "warn" : "good");
+                case 196: return cnt > 0 ? "warn" : "good";
+                case 197: return cnt > 10 ? "bad" : (cnt > 0 ? "warn" : "good");
+                case 198: return cnt > 0 ? "bad" : "good";
+                case 184:
+                case 187: return cnt > 20 ? "bad" : (cnt > 0 ? "warn" : "good");
+                case 188: return cnt > 20 ? "warn" : "good";
+                case 199: return cnt >= 15 ? "warn" : "good";
+                case 10:  return cnt > 0 ? "warn" : "good";
+            }
+
+            if (isSsd && rep != null && !string.IsNullOrEmpty(rep.HealthSource) && rep.HealthSource.StartsWith("#" + a.Id + " "))
+            {
+                if (rep.Health < 60) return "bad";
+                if (rep.Health < 80) return "warn";
+            }
+            return "good";
+        }
+
+        private static string TranslateNvmeSmartName(string origName)
+        {
+            string u = (origName ?? "").Trim();
+            switch (u)
+            {
+                case "Critical Warning": return "Critical Warning (Cảnh báo lỗi nghiêm trọng)";
+                case "Composite Temperature": return "Composite Temperature (Nhiệt độ tổng hợp SSD)";
+                case "Available Spare": return "Available Spare (Khối chip nhớ dự phòng còn lại)";
+                case "Available Spare Threshold": return "Available Spare Threshold (Ngưỡng dự phòng tối thiểu)";
+                case "Percentage Used": return "Percentage Used (Mức hao mòn tuổi thọ NAND)";
+                case "Data Units Read": return "Data Units Read (Tổng lượng dữ liệu đã đọc)";
+                case "Data Units Written": return "Data Units Written (Tổng lượng dữ liệu đã ghi TBW)";
+                case "Host Read Commands": return "Host Read Commands (Tổng số lệnh đọc từ máy chủ)";
+                case "Host Write Commands": return "Host Write Commands (Tổng số lệnh ghi từ máy chủ)";
+                case "Controller Busy Time": return "Controller Busy Time (Thời gian bận của Controller)";
+                case "Power Cycles": return "Power Cycles (Tổng số lần bật nguồn)";
+                case "Power On Hours": return "Power On Hours (Tổng thời gian hoạt động)";
+                case "Unsafe Shutdowns": return "Unsafe Shutdowns (Số lần mất điện / tắt đột ngột)";
+                case "Media and Data Integrity Errors": return "Media & Data Integrity Errors (Lỗi hỏng dữ liệu NAND)";
+                case "Number of Error Information Log Entries": return "Error Info Log Entries (Bản ghi nhật ký lỗi Controller)";
+                case "Warning Composite Temperature Time": return "Warning Temperature Time (Thời gian vượt ngưỡng nóng)";
+                case "Critical Composite Temperature Time": return "Critical Temperature Time (Thời gian quá nhiệt nguy hiểm)";
+                case "Thermal Management Temperature 1 Transition Count": return "Thermal Throttle T1 Count (Số lần giảm xung nhiệt mức 1)";
+                case "Thermal Management Temperature 2 Transition Count": return "Thermal Throttle T2 Count (Số lần giảm xung nhiệt mức 2)";
+                case "Total Time For Thermal Management Temperature 1": return "Thermal Throttle T1 Time (Tổng thời gian giảm xung mức 1)";
+                case "Total Time For Thermal Management Temperature 2": return "Thermal Throttle T2 Time (Tổng thời gian giảm xung mức 2)";
+            }
+            if (u.StartsWith("Temperature Sensor", StringComparison.OrdinalIgnoreCase))
+            {
+                string num = u.Substring("Temperature Sensor".Length).Trim();
+                return "Temperature Sensor " + num + " (Cảm biến nhiệt độ phụ #" + num + ")";
+            }
+            return !string.IsNullOrEmpty(u) ? u : "Thuộc tính NVMe";
+        }
+
+        private static string TranslateAtaSmartName(byte id, bool isSsd, DiskHealthLib.Quirk quirk)
+        {
+            if (quirk != null)
+            {
+                if (quirk.WearRules != null)
+                {
+                    var wr = quirk.WearRules.FirstOrDefault(r => r.AttrId == id);
+                    if (wr != null && !string.IsNullOrEmpty(wr.Name))
+                        return wr.Name + " (Tuổi thọ NAND theo chuẩn Model)";
+                }
+                if (quirk.Written != null && quirk.Written.AttrId == id && !string.IsNullOrEmpty(quirk.Written.Name))
+                    return quirk.Written.Name + " (Tổng dữ liệu đã ghi TBW)";
+            }
+
             switch (id)
             {
                 case 0x01: return "Raw Read Error Rate (Tỷ lệ lỗi đọc bề mặt)";
@@ -1773,36 +1981,79 @@ namespace LapDoctor
                 case 0x0A: return "Spin Retry Count (Số lần thử khởi động lại mâm)";
                 case 0x0B: return "Recalibration Retries (Số lần hiệu chuẩn lại cơ học)";
                 case 0x0C: return "Power Cycle Count (Số lần bật nguồn)";
-                case 0xA9:
-                case 0xAD:
-                case 0xB1:
-                case 0xCA:
-                case 0xE7:
-                case 0xE8: return (!string.IsNullOrWhiteSpace(origName) ? origName : "SSD Wear Leveling") + " (Độ đồng đều / Tuổi thọ NAND)";
+                case 0xA9: return "Remaining Lifetime Percentage (Tuổi thọ NAND còn lại)";
+                case 0xAD: return "Wear Leveling / Erase Count (Số chu kỳ xóa/ghi NAND)";
+                case 0xAE:
+                case 0xAF:
+                case 0xC0:
+                case 0xEB: return "Unsafe Shutdown / POR Recovery (Tắt nguồn đột ngột)";
+                case 0xB1: return "Wear Leveling Count (Độ đồng đều / Tuổi thọ P/E)";
                 case 0xB3: return "Used Reserved Block Count (Khối dự phòng đã dùng)";
                 case 0xB5: return "Program Fail Count (Số lỗi ghi trang NAND)";
                 case 0xB6: return "Erase Fail Count (Số lỗi xóa khối NAND)";
                 case 0xB7: return "Runtime Bad Block (Khối lỗi phát sinh khi chạy)";
-                case 0xAF:
-                case 0xAE:
-                case 0xC0:
-                case 0xEB: return "Unsafe Shutdown / POR Recovery (Tắt nguồn đột ngột)";
+                case 0xB8: return "End-to-End Error (Lỗi toàn vẹn bộ đệm đường truyền)";
                 case 0xBB: return "Reported Uncorrectable Errors (Lỗi ECC không thể sửa)";
                 case 0xBC: return "Command Timeout (Quá hạn lệnh giao tiếp)";
                 case 0xBE:
                 case 0xC2: return "Temperature (Nhiệt độ ổ cứng)";
                 case 0xBF: return "G-Sense Error Rate (Cảm biến chấn động / va đập)";
                 case 0xC1: return "Load/Unload Cycle Count (Chu kỳ gác đầu từ)";
-                case 0xC3: return "Hardware ECC Recovered ( Sửa lỗi ECC phần cứng)";
+                case 0xC3: return "Hardware ECC Recovered (Sửa lỗi ECC phần cứng)";
                 case 0xC4: return "Reallocation Event Count (Sự kiện chuyển dời Sector lỗi)";
                 case 0xC5: return "Current Pending Sector Count (Sector yếu chờ xử lý)";
                 case 0xC6: return "Uncorrectable Sector Count (Sector hỏng không thể khôi phục)";
                 case 0xC7: return "UltraDMA CRC Error Count (Lỗi nhiễu cáp / tín hiệu SATA)";
+                case 0xCA: return "Percent Lifetime Used (Phần trăm tuổi thọ đã dùng)";
+                case 0xD1: return "Remaining Drive Life (Tuổi thọ ổ SSD còn lại)";
+                case 0xE6: return "Media Wearout / Life Protection (Bảo vệ tuổi thọ NAND)";
+                case 0xE7: return isSsd ? "SSD Life Left (Tuổi thọ SSD còn lại)" : "Temperature / Drive Status (Nhiệt độ phụ #231)";
+                case 0xE8: return "Available Reserved Space (Không gian dự phòng còn lại)";
+                case 0xE9: return "Media Wearout Indicator (Chỉ số hao mòn NAND)";
                 case 0xF0: return "Head Flying Hours (Số giờ bay đầu từ)";
-                case 0xF1: return "Total LBAs Written (Tổng dữ liệu đã ghi)";
-                case 0xF2: return "Total LBAs Read (Tổng dữ liệu đã đọc)";
-                default: return !string.IsNullOrWhiteSpace(origName) ? origName : ("Thuộc tính 0x" + id.ToString("X2"));
+                case 0xF1: return "Total Host Writes (Tổng dữ liệu đã ghi)";
+                case 0xF2: return "Total Host Reads (Tổng dữ liệu đã đọc)";
+                case 0xF5: return "Remaining Drive Life (Tuổi thọ SSD còn lại)";
+                case 0xF6: return "Total LBAs Written (Tổng số LBA đã ghi)";
+                case 0xF7: return "Host Program Page Count (Số trang NAND máy chủ ghi)";
+                case 0xF8: return "FTL Program Page Count (Số trang NAND FTL ghi nền)";
+                default: return "Thuộc tính SMART #" + id + " (0x" + id.ToString("X2") + ")";
             }
+        }
+
+        private static string FormatAtaSmartRaw(DiskHealthLib.AtaAttr a, bool isSsd, DiskHealthLib.Quirk quirk, CultureInfo vi)
+        {
+            if (a.Id == 194 || a.Id == 190)
+            {
+                double? tc = DiskHealthLib.DiskService.AtaTemp(new List<DiskHealthLib.AtaAttr> { a });
+                if (tc.HasValue) return tc.Value.ToString("0.#", vi) + " °C";
+            }
+            if (a.Id == 0x09 || a.Id == 0xF0)
+            {
+                long hrs = a.Raw48 & 0xFFFFFFL;
+                return hrs.ToString("N0", vi) + " giờ";
+            }
+            if (quirk != null && quirk.Written != null && quirk.Written.AttrId == a.Id && quirk.Written.BytesPerUnit > 0)
+            {
+                double bytes = a.Raw48 * quirk.Written.BytesPerUnit;
+                double tb = bytes / 1e12;
+                double gb = bytes / 1e9;
+                if (tb >= 1.0) return a.Raw48.ToString("N0", vi) + " (" + tb.ToString("F2", vi) + " TB)";
+                if (gb >= 0.5) return a.Raw48.ToString("N0", vi) + " (" + gb.ToString("F1", vi) + " GB)";
+            }
+            if (quirk != null && quirk.WearRules != null)
+            {
+                var wr = quirk.WearRules.FirstOrDefault(r => r.AttrId == a.Id);
+                if (wr != null && wr.Mode == DiskHealthLib.WearMode.RawUsedPercent)
+                    return a.Raw16.ToString("N0", vi) + "% đã dùng (Còn " + Math.Max(0, 100 - a.Raw16) + "%)";
+                if (wr != null && wr.Mode == DiskHealthLib.WearMode.RawRemainingPercent)
+                    return a.Raw16.ToString("N0", vi) + "% còn lại";
+            }
+            if (a.Id == 188)
+                return a.Raw16.ToString("N0", vi);
+            if (a.Id == 0x0C || a.Id == 0x04 || a.Id == 0x05 || a.Id == 0xC4 || a.Id == 0xC5 || a.Id == 0xC6 || a.Id == 0xC7 || a.Id == 184 || a.Id == 187 || a.Id == 10)
+                return a.Raw32.ToString("N0", vi);
+            return a.Raw48.ToString("N0", vi);
         }
 
         private static string ExplainNvmeSmartSpec(string origName, int warnTemp, int critTemp, ulong spareThr)
@@ -1832,78 +2083,6 @@ namespace LapDoctor
                 case "Total Time For Thermal Management Temperature 2": return "Tổng số giây chạy ở trạng thái giảm xung mức 2";
                 default: return "Cảm biến trên bo mạch NVMe (ASIC / NAND)";
             }
-        }
-
-        private static string FormatBusAndMode(string bus, string mode)
-        {
-            string b = (bus ?? "").Replace("BusType", "");
-            if (b.Equals("Nvme", StringComparison.OrdinalIgnoreCase)) b = "NVMe PCIe";
-            else if (b.Equals("Sata", StringComparison.OrdinalIgnoreCase)) b = "SATA";
-            else if (b.Equals("Usb", StringComparison.OrdinalIgnoreCase)) b = "USB";
-
-            string m = (mode ?? "").Replace("TransferMode", "");
-            if (m.Equals("Sata600", StringComparison.OrdinalIgnoreCase)) m = "SATA III 6.0 Gb/s | Tối đa SATA III 6.0 Gb/s";
-            else if (m.Equals("Sata300", StringComparison.OrdinalIgnoreCase)) m = "SATA II 3.0 Gb/s";
-            else if (m.Equals("Unknown", StringComparison.OrdinalIgnoreCase)) m = "";
-
-            if (!string.IsNullOrEmpty(m))
-                return b == "SATA" ? m : (b + " (" + m + ")");
-            return string.IsNullOrEmpty(b) ? "—" : b;
-        }
-
-        private static string FormatSmartRaw(byte id, ulong raw, bool isNvme, bool isSsd, string origName)
-        {
-            var vi = CultureInfo.GetCultureInfo("vi-VN");
-            if (isNvme)
-            {
-                string u = (origName ?? "").Trim();
-                if ((u == "Composite Temperature" || u.StartsWith("Temperature Sensor", StringComparison.OrdinalIgnoreCase)))
-                {
-                    if (raw >= 250 && raw <= 400) return (raw - 273) + " °C";
-                    if (raw > 0 && raw < 130) return raw + " °C";
-                    return "—";
-                }
-                if (u == "Available Spare" || u == "Available Spare Threshold" || u == "Percentage Used")
-                    return raw + "%";
-                if (u == "Data Units Read" || u == "Data Units Written")
-                {
-                    double tb = (raw * 512000.0) / 1099511627776.0;
-                    double gb = (raw * 512000.0) / 1073741824.0;
-                    string sz = tb >= 1.0 ? (tb.ToString("F2", vi) + " TB") : (gb.ToString("F1", vi) + " GB");
-                    return raw.ToString("N0", vi) + " (" + sz + ")";
-                }
-                if (u == "Controller Busy Time" || u == "Warning Composite Temperature Time" || u == "Critical Composite Temperature Time")
-                    return raw.ToString("N0", vi) + " phút";
-                if (u.StartsWith("Total Time For Thermal Management", StringComparison.OrdinalIgnoreCase))
-                    return raw.ToString("N0", vi) + " giây";
-                if (u == "Power On Hours")
-                    return raw.ToString("N0", vi) + " giờ (" + (raw / 24.0).ToString("F1", vi) + " ngày)";
-                if (u == "Power Cycles" || u == "Unsafe Shutdowns" || u.EndsWith("Transition Count", StringComparison.OrdinalIgnoreCase))
-                    return raw.ToString("N0", vi) + " lần";
-                return raw.ToString("N0", vi);
-            }
-
-            if (id == 0xC2 || id == 0xBE)
-            {
-                ulong curC = raw & 0xFF;
-                return curC + " °C";
-            }
-            if (id == 0x09 || id == 0xF0)
-            {
-                ulong hrs = raw & 0xFFFFFFUL; // Mask vendor upper-word sub-minute counters (e.g. Seagate Head Flying Hours)
-                return hrs.ToString("N0", vi) + " giờ";
-            }
-            if (id == 0xF1 || id == 0xF2)
-            {
-                double gb = (raw * 512.0) / 1073741824.0;
-                if (gb >= 1024.0)
-                    return raw.ToString("N0", vi) + " LBA (" + (gb / 1024.0).ToString("F2", vi) + " TB)";
-                if (gb >= 1.0)
-                    return raw.ToString("N0", vi) + " LBA (" + gb.ToString("F1", vi) + " GB)";
-            }
-            if (id == 0x0C || id == 0x04 || id == 0x05 || id == 0xC4 || id == 0xC5 || id == 0xC6 || id == 0xC7 || id == 0xBC)
-                return (raw & 0xFFFFFFFFUL).ToString("N0", vi);
-            return raw.ToString("N0", vi);
         }
 
         private static Dictionary<string, object> BuildBatteryDict(BatteryDetail b)
@@ -1957,15 +2136,18 @@ namespace LapDoctor
             {
                 foreach (var d in disks)
                 {
+                    bool hasSm = !d.ContainsKey("hasSmart") || Convert.ToBoolean(d["hasSmart"]);
+                    if (!hasSm) continue;
                     int h = Convert.ToInt32(d["health"]);
                     ulong badSec = Convert.ToUInt64(d["realloc"]);
                     if (h < 80 || badSec > 0)
                     {
+                        string hSrc = d.ContainsKey("healthSource") ? Convert.ToString(d["healthSource"] ?? "") : "";
                         alerts.Add(new Dictionary<string, object>
                         {
                             { "level", h < 60 ? "bad" : "warn" },
-                            { "title", "Ổ " + d["name"] + " sức khỏe " + h + "%" + (badSec > 0 ? (" (" + badSec + " sector lỗi)") : "") },
-                            { "desc", "Nên sao lưu dữ liệu quan trọng và kiểm tra chi tiết bảng SMART." },
+                            { "title", "Ổ " + d["name"] + " sức khỏe " + h + "%" + (badSec > 0 ? (" (" + badSec + " lỗi bề mặt/NAND)") : "") },
+                            { "desc", (!string.IsNullOrEmpty(hSrc) ? ("Căn cứ: " + hSrc + " · ") : "") + "Nên sao lưu dữ liệu quan trọng và kiểm tra chi tiết bảng SMART." },
                             { "act", "specgo" },
                             { "arg", "storage" },
                             { "btn", "Xem SMART" }
@@ -2366,7 +2548,7 @@ namespace LapDoctor
                     { "fan2", Math.Round(fan2, 0) },
                     { "fans", fansList },
                     { "fanSource", fanSource },
-                    { "diskTemp", maxDiskTemp > 0 ? maxDiskTemp : (_diskTemps.Count > 0 ? _diskTemps.Max() : 0) },
+                    { "diskTemp", maxDiskTemp > 0 ? maxDiskTemp : GetFallbackMaxDiskTemp(diskTempList) },
                     { "diskTemps", diskTempList },
                     { "batW", sysWatts },
                     { "batSignedW", batSignedW },
@@ -2392,6 +2574,19 @@ namespace LapDoctor
                 }
             }
             catch { }
+        }
+
+        private double GetFallbackMaxDiskTemp(List<double> diskTempList)
+        {
+            lock (_lock)
+            {
+                if (_diskTemps.Count == 0) return 0;
+                if (diskTempList != null && diskTempList.Count == 0)
+                {
+                    foreach (int t in _diskTemps) diskTempList.Add(t);
+                }
+                return _diskTemps.Max();
+            }
         }
 
         private int EstimateSystemFullLoadWatts()

@@ -34,7 +34,13 @@ namespace LapDoctor
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
+        [DllImport("shell32.dll")]
+        internal static extern void SHChangeNotify(int wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);
+
         private static string _tempNativeDir;
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool AttachConsole(int dwProcessId);
 
         [STAThread]
         private static int Main(string[] args)
@@ -42,6 +48,57 @@ namespace LapDoctor
             // 1. Hook AssemblyResolve BEFORE touching any type from embedded DLLs!
             AppDomain.CurrentDomain.AssemblyResolve += OnResolveEmbeddedAssembly;
             PrepareNativeWebView2Loader();
+
+            // CLI modes from DiskHealth engine: --disk-health, --disk-compare, --disk-calibrate <dir> [--strict]
+            if (args != null && args.Length > 0)
+            {
+                string a0 = args[0] ?? "";
+                if (string.Equals(a0, "--disk-health", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(a0, "--disk-compare", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(a0, "--disk-calibrate", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(a0, "--specs-disks", StringComparison.OrdinalIgnoreCase))
+                {
+                    try { AttachConsole(-1); } catch { }
+                    try { Console.OutputEncoding = Encoding.UTF8; } catch { }
+                    string quirkErr = DiskHealthLib.QuirkTable.LoadOverrides(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "quirks.json"));
+                    if (quirkErr != null) { try { Console.Error.WriteLine(quirkErr); } catch { } }
+
+                    if (string.Equals(a0, "--specs-disks", StringComparison.OrdinalIgnoreCase))
+                    {
+                        using (var hw = new HardwareService())
+                        {
+                            for (int i = 0; i < 40; i++)
+                            {
+                                var sp = hw.GetSpecsSnapshot(false);
+                                var rdy = sp.ContainsKey("ready") ? sp["ready"] as Dictionary<string, object> : null;
+                                if (rdy != null && rdy.ContainsKey("disks") && Convert.ToBoolean(rdy["disks"]))
+                                {
+                                    Console.WriteLine(JsonLite.Serialize(sp["disks"]));
+                                    return 0;
+                                }
+                                Thread.Sleep(250);
+                            }
+                        }
+                        return 1;
+                    }
+
+                    if (string.Equals(a0, "--disk-calibrate", StringComparison.OrdinalIgnoreCase) && args.Length >= 2)
+                    {
+                        bool strictCal = args.Length > 2 && string.Equals(args[2], "--strict", StringComparison.OrdinalIgnoreCase);
+                        Console.WriteLine(DiskHealthLib.Smartctl.Calibrate(args[1], strictCal));
+                        return 0;
+                    }
+                    if (string.Equals(a0, "--disk-compare", StringComparison.OrdinalIgnoreCase))
+                    {
+                        foreach (var d in DiskHealthLib.DriveDetector.Enumerate())
+                            Console.WriteLine(DiskHealthLib.Smartctl.CompareLive(d));
+                        return 0;
+                    }
+                    bool strictRead = args.Length > 1 && string.Equals(args[1], "--strict", StringComparison.OrdinalIgnoreCase);
+                    Console.WriteLine(DiskHealthLib.DiskService.ToJson(DiskHealthLib.DiskService.ReadAll(strictRead)));
+                    return 0;
+                }
+            }
 
             try { SetProcessDPIAware(); } catch { }
 
@@ -225,6 +282,7 @@ namespace LapDoctor
 
                     using (var mainForm = new MainHostForm(url, server, hw, hw.IsAdmin))
                     {
+                        ThreadPool.QueueUserWorkItem(_ => EnsureDesktopShortcutIfWebBootstrapped());
                         Application.Run(mainForm);
                     }
                 }
@@ -232,28 +290,128 @@ namespace LapDoctor
             return 0;
         }
 
+        internal static string CreateDesktopShortcut(string targetExePath)
+        {
+            if (string.IsNullOrWhiteSpace(targetExePath) || !File.Exists(targetExePath))
+                targetExePath = Application.ExecutablePath;
+
+            string desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            if (string.IsNullOrWhiteSpace(desk) || !Directory.Exists(desk))
+                throw new InvalidOperationException("Không tìm thấy thư mục Desktop của người dùng.");
+
+            string lnkPath = Path.Combine(desk, "LapTool.lnk");
+            Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+            if (shellType == null)
+                throw new InvalidOperationException("Không khởi tạo được WScript.Shell để tạo Shortcut.");
+
+            object shell = Activator.CreateInstance(shellType);
+            object sc = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { lnkPath });
+            Type scType = sc.GetType();
+            scType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, sc, new object[] { targetExePath });
+            scType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, sc, new object[] { Path.GetDirectoryName(targetExePath) ?? desk });
+            scType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, sc, new object[] { targetExePath + ",0" });
+            scType.InvokeMember("Description", BindingFlags.SetProperty, null, sc, new object[] { "LapTool — Bộ Công Cụ Kiểm Tra & Tối Ưu Laptop / PC (LapLapCanTho.store)" });
+            scType.InvokeMember("Save", BindingFlags.InvokeMethod, null, sc, null);
+
+            // Lam moi bo nho dem Icon cua Windows Explorer ngay lap tuc
+            try { SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); } catch { }
+            return lnkPath;
+        }
+
+        private static void EnsureDesktopShortcutIfWebBootstrapped()
+        {
+            try
+            {
+                // Luon bao Explorer cap nhat icon moi cua file .exe
+                try { SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); } catch { }
+
+                string curExe = Application.ExecutablePath;
+                if (string.IsNullOrWhiteSpace(curExe) || !File.Exists(curExe)) return;
+
+                string curDir = (Path.GetDirectoryName(curExe) ?? "").TrimEnd('\\', '/');
+                string tempLapTool = Path.Combine(Path.GetTempPath(), "LapTool").TrimEnd('\\', '/');
+                string localLapTool = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LapTool").TrimEnd('\\', '/');
+
+                bool fromTemp = string.Equals(curDir, tempLapTool, StringComparison.OrdinalIgnoreCase);
+                bool fromLocal = string.Equals(curDir, localLapTool, StringComparison.OrdinalIgnoreCase);
+                if (!fromTemp && !fromLocal) return;
+
+                string persistentExe = Path.Combine(localLapTool, "LapTool.exe");
+                if (fromTemp)
+                {
+                    try
+                    {
+                        Directory.CreateDirectory(localLapTool);
+                        File.Copy(curExe, persistentExe, true);
+                    }
+                    catch
+                    {
+                        persistentExe = curExe;
+                    }
+                }
+                else
+                {
+                    persistentExe = curExe;
+                }
+
+                CreateDesktopShortcut(persistentExe);
+            }
+            catch { }
+        }
+
         internal static Icon BuildAppIcon()
         {
+            try
+            {
+                using (var st = Assembly.GetExecutingAssembly().GetManifestResourceStream("app.ico"))
+                {
+                    if (st != null) return new Icon(st, new Size(64, 64));
+                }
+            }
+            catch { }
+
+            try
+            {
+                Icon assoc = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+                if (assoc != null) return assoc;
+            }
+            catch { }
+
             using (var bmp = new Bitmap(64, 64))
             using (var g = Graphics.FromImage(bmp))
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
-                using (var bg = new LinearGradientBrush(new Rectangle(0, 0, 64, 64), Color.FromArgb(26, 128, 240), Color.FromArgb(12, 74, 166), 45f))
-                using (var path = RoundedRect(new Rectangle(2, 2, 60, 60), 14))
+                using (var bg = new LinearGradientBrush(new Rectangle(0, 0, 64, 64), Color.FromArgb(11, 22, 46), Color.FromArgb(14, 165, 233), 45f))
+                using (var path = RoundedRect(new Rectangle(3, 3, 58, 58), 14))
                 {
                     g.FillPath(bg, path);
                 }
-                using (var pen = new Pen(Color.White, 5.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                using (var bezel = RoundedRect(new Rectangle(12, 14, 40, 27), 4))
+                using (var bBrush = new SolidBrush(Color.FromArgb(241, 245, 249)))
+                {
+                    g.FillPath(bBrush, bezel);
+                }
+                using (var scr = RoundedRect(new Rectangle(15, 17, 34, 21), 3))
+                using (var sBrush = new SolidBrush(Color.FromArgb(8, 16, 32)))
+                {
+                    g.FillPath(sBrush, scr);
+                }
+                using (var pen = new Pen(Color.FromArgb(56, 189, 248), 3.0f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                 {
                     g.DrawLines(pen, new[]
                     {
-                        new PointF(10, 35),
-                        new PointF(20, 35),
-                        new PointF(26, 17),
-                        new PointF(37, 48),
-                        new PointF(44, 32),
-                        new PointF(54, 32)
+                        new PointF(18, 28),
+                        new PointF(24, 28),
+                        new PointF(28, 20),
+                        new PointF(34, 34),
+                        new PointF(38, 25),
+                        new PointF(46, 28)
                     });
+                }
+                using (var baseBrush = new SolidBrush(Color.FromArgb(203, 213, 225)))
+                using (var basePath = RoundedRect(new Rectangle(8, 43, 48, 5), 2))
+                {
+                    g.FillPath(baseBrush, basePath);
                 }
                 IntPtr hIcon = bmp.GetHicon();
                 return Icon.FromHandle(hIcon);

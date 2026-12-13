@@ -127,6 +127,52 @@ namespace LapDoctor
                     bool force = query.IndexOf("refresh=1", StringComparison.OrdinalIgnoreCase) >= 0;
                     return _hw.GetSpecsSnapshot(force);
                 }
+                if (path == "/api/disk-health")
+                {
+                    bool strict = query.IndexOf("strict=1", StringComparison.OrdinalIgnoreCase) >= 0;
+                    var reports = DiskHealthLib.DiskService.ReadAll(strict);
+                    var items = new List<Dictionary<string, object>>();
+                    foreach (var r in reports)
+                    {
+                        items.Add(new Dictionary<string, object>
+                        {
+                            { "index", r.Index },
+                            { "model", r.Model },
+                            { "serial", r.Serial },
+                            { "firmware", r.Firmware },
+                            { "bus", r.Bus },
+                            { "kind", r.Kind },
+                            { "isSsd", r.IsSsd },
+                            { "health", r.Health },
+                            { "healthSource", r.HealthSource },
+                            { "healthConfidence", r.HealthConfidence },
+                            { "tempC", r.TempC },
+                            { "tbWritten", r.TbWritten },
+                            { "tbwApprox", r.TbwApprox },
+                            { "tbRead", r.TbRead },
+                            { "powerOnHours", r.PowerOnHours },
+                            { "powerCycles", r.PowerCycles },
+                            { "lifeDaysLeftByWear", r.LifeDaysLeftByWear },
+                            { "criticalWarning", r.CriticalWarning },
+                            { "availableSpare", r.AvailableSpare },
+                            { "availableSpareThreshold", r.AvailableSpareThreshold },
+                            { "percentUsed", r.PercentUsed },
+                            { "mediaErrors", r.MediaErrors },
+                            { "unsafeShutdowns", r.UnsafeShutdowns },
+                            { "errorLogEntries", r.ErrorLogEntries },
+                            { "dataSource", r.DataSource },
+                            { "diagnostics", r.Diagnostics },
+                            { "error", r.Error },
+                            { "attributes", r.Attributes }
+                        });
+                    }
+                    return new Dictionary<string, object>
+                    {
+                        { "ok", true },
+                        { "strict", strict },
+                        { "disks", items }
+                    };
+                }
                 if (path == "/api/wifi-profiles")
                 {
                     return new Dictionary<string, object>
