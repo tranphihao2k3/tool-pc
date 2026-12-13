@@ -427,6 +427,16 @@ namespace LapDoctor
                     FileName = "CrystalDiskInfo.exe", SilentArgs = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART", WingetId = "CrystalDewWorld.CrystalDiskInfo", DetectKeywords = new[] { "CrystalDiskInfo" }
                 },
                 new AppCatalogItem {
+                    Id = "hdsentinel", Name = "Hard Disk Sentinel Pro", Category = "util",
+                    Description = "Kiểm tra % sức khỏe, nhiệt độ, SMART và test bề mặt ổ cứng SSD/HDD chuyên sâu.",
+                    FileName = "HDSentinel_Pro_Setup.exe", SilentArgs = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART", WingetId = "JanosMathe.HardDiskSentinel.Professional", DetectKeywords = new[] { "Hard Disk Sentinel" }
+                },
+                new AppCatalogItem {
+                    Id = "batterymon", Name = "BatteryMon (PassMark)", Category = "util",
+                    Description = "Theo dõi biểu đồ xả/sạc Pin Laptop, dung lượng thực tế (mWh) và tốc độ chai pin theo giây.",
+                    FileName = "batmon.exe", SilentArgs = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART", WingetId = "PassMark.BatteryMon", DetectKeywords = new[] { "BatteryMon" }
+                },
+                new AppCatalogItem {
                     Id = "everything", Name = "Everything Search", Category = "util",
                     Description = "Tìm kiếm mọi file trên ổ cứng tức thì trong 0,1 giây.",
                     FileName = "Everything-Setup.exe", SilentArgs = "/S", WingetId = "voidtools.Everything", DetectKeywords = new[] { "Everything" }
