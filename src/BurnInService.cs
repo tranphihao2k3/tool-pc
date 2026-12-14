@@ -4,6 +4,9 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -51,7 +54,20 @@ namespace LapDoctor
         private int _gpuTempLimit = 88;
         private bool _preventSleep = true;
         private bool _checkStuckKey = true;
+        private bool _checkNetwork = true;
         private bool _soundAlert = true;
+
+        // Network Drop Monitoring
+        private bool _netOnline;
+        private bool _netArmed;
+        private string _netAdapterName = "";
+        private string _netLastAdapter = "";
+        private int _netDownStreak = 0;
+        private int _netDropCount = 0;
+        private string _netLastDropTime = "";
+        private bool _netAlertDismissedWhileOffline = false;
+        private DateTime _lastStatePolledUtc = DateTime.UtcNow;
+        private Thread _nativeAlarmThread;
 
         // Progress & Timing
         private DateTime _startedAt;
@@ -106,10 +122,16 @@ namespace LapDoctor
             _hw = hw;
         }
 
+        public bool IsAlertActive
+        {
+            get { lock (_lock) { return _alertActive; } }
+        }
+
         public Dictionary<string, object> GetState()
         {
             lock (_lock)
             {
+                _lastStatePolledUtc = DateTime.UtcNow;
                 int rem = Math.Max(0, _durationSec - _elapsedSec);
                 return new Dictionary<string, object>
                 {
@@ -121,7 +143,13 @@ namespace LapDoctor
                     { "gpuLimit", _gpuTempLimit },
                     { "preventSleep", _preventSleep },
                     { "checkStuckKey", _checkStuckKey },
+                    { "checkNetwork", _checkNetwork },
                     { "soundAlert", _soundAlert },
+                    { "netOnline", _netOnline },
+                    { "netArmed", _netArmed },
+                    { "netName", _netAdapterName },
+                    { "netDropCount", _netDropCount },
+                    { "netLastDrop", _netLastDropTime },
                     { "hasBattery", _hasBattery },
                     { "startBatHealth", Math.Round(_startBatHealth, 1) },
                     { "curBatHealth", Math.Round(_curBatHealth, 1) },
@@ -163,6 +191,7 @@ namespace LapDoctor
                 if (args.ContainsKey("gpuLimit") && int.TryParse(args["gpuLimit"], out gl) && gl >= 60 && gl <= 100) _gpuTempLimit = gl;
                 if (args.ContainsKey("preventSleep")) _preventSleep = args["preventSleep"] != "0" && args["preventSleep"] != "false";
                 if (args.ContainsKey("checkStuckKey")) _checkStuckKey = args["checkStuckKey"] != "0" && args["checkStuckKey"] != "false";
+                if (args.ContainsKey("checkNetwork")) _checkNetwork = args["checkNetwork"] != "0" && args["checkNetwork"] != "false";
                 if (args.ContainsKey("soundAlert")) _soundAlert = args["soundAlert"] != "0" && args["soundAlert"] != "false";
 
                 // Capture initial hardware snapshots
@@ -203,6 +232,13 @@ namespace LapDoctor
                 _gpuMinT = 999; _gpuMaxT = 0; _gpuSumT = 0; _gpuTempSamples = 0;
                 Array.Clear(_keyHoldTicks, 0, _keyHoldTicks.Length);
                 _stuckKeyName = "";
+                _netOnline = ProbeActiveNetwork(out _netAdapterName);
+                _netArmed = _netOnline;
+                _netLastAdapter = _netOnline ? _netAdapterName : "";
+                _netDownStreak = 0;
+                _netDropCount = 0;
+                _netLastDropTime = "";
+                _netAlertDismissedWhileOffline = false;
                 _alertActive = false;
                 _faultType = ""; _faultTitle = ""; _faultDetail = ""; _faultTime = "";
                 _lastReportPath = "";
@@ -212,8 +248,9 @@ namespace LapDoctor
                 Directory.CreateDirectory(logDir);
                 _checkpointPath = Path.Combine(logDir, "burnin_checkpoint_" + _startedAt.ToString("yyyyMMdd_HHmmss") + ".log");
 
-                LogEvent(string.Format("Bắt đầu Treo Test ({0}) · SSD đầu: {1}% · Pin đầu: {2}",
-                    FormatHms(_durationSec), _startDiskHealth, _hasBattery ? (_startBatHealth.ToString("0.0") + "%") : "Máy bàn"));
+                string netStartTxt = !_checkNetwork ? "Tắt giám sát" : (_netOnline ? ("Online (" + _netAdapterName + ")") : "Chờ kết nối");
+                LogEvent(string.Format("Bắt đầu Treo Test ({0}) · SSD đầu: {1}% · Pin đầu: {2} · Mạng: {3}",
+                    FormatHms(_durationSec), _startDiskHealth, _hasBattery ? (_startBatHealth.ToString("0.0") + "%") : "Máy bàn", netStartTxt));
 
                 if (_preventSleep)
                     SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED);
@@ -238,6 +275,7 @@ namespace LapDoctor
         {
             lock (_lock)
             {
+                _alertActive = false;
                 if (_running) StopInternal(string.IsNullOrEmpty(reason) ? "Dừng thủ công" : reason, true);
             }
             return new Dictionary<string, object> { { "ok", true }, { "state", GetState() } };
@@ -245,7 +283,13 @@ namespace LapDoctor
 
         public Dictionary<string, object> AcknowledgeAlert()
         {
-            lock (_lock) { _alertActive = false; }
+            lock (_lock)
+            {
+                _alertActive = false;
+                // Neu user bam "Tat coi & Tiep tuc Treo Test" khi dang mat mang, cho toi khi co mang tro lai moi kich hoat lai bao dong lan tiep theo
+                if (_faultType == "network" && !_netOnline)
+                    _netAlertDismissedWhileOffline = true;
+            }
             return new Dictionary<string, object> { { "ok", true }, { "state", GetState() } };
         }
 
@@ -448,6 +492,55 @@ namespace LapDoctor
                     return;
                 }
 
+                // Live Network Connection Monitor (every 1s when armed or checking)
+                string curNetName;
+                bool nowOnline = ProbeActiveNetwork(out curNetName);
+                _netOnline = nowOnline;
+                if (nowOnline)
+                {
+                    _netAdapterName = curNetName;
+                    _netLastAdapter = curNetName;
+                    _netDownStreak = 0;
+                    if (_netAlertDismissedWhileOffline)
+                    {
+                        _netAlertDismissedWhileOffline = false;
+                        if (_faultType == "network" && !_alertActive)
+                        {
+                            _faultType = ""; _faultTitle = ""; _faultDetail = "";
+                        }
+                        LogEvent("✔ Kết nối mạng đã khôi phục (" + curNetName + ") — tự động bật lại giám sát rớt mạng.");
+                    }
+                    if (!_netArmed)
+                    {
+                        _netArmed = true;
+                        if (_checkNetwork)
+                            LogEvent("📡 Đã nhận kết nối mạng (" + curNetName + ") — kích hoạt giám sát rớt mạng.");
+                    }
+                }
+                else
+                {
+                    _netAdapterName = "";
+                    if (_checkNetwork && _netArmed && !_netAlertDismissedWhileOffline && !_alertActive)
+                    {
+                        _netDownStreak++;
+                        if (_netDownStreak >= 3) // Mat mang lien tuc >= 3 giay -> Hu coi bao dong!
+                        {
+                            _netDropCount++;
+                            _netLastDropTime = DateTime.Now.ToString("HH:mm:ss dd/MM/yyyy");
+                            string lostAdapter = string.IsNullOrEmpty(_netLastAdapter) ? "Wi-Fi / LAN" : _netLastAdapter;
+                            _alertActive = true;
+                            _faultType = "network";
+                            _faultTitle = "MẤT KẾT NỐI MẠNG (" + lostAdapter + ")";
+                            _faultDetail = string.Format("Kết nối mạng [{0}] đã bị tắt hoặc rớt kết nối trong lúc đang Treo Test (lần #{1} tại mốc {2}) — kiểm tra card Wi-Fi/cáp mạng hoặc Router!",
+                                lostAdapter, _netDropCount, FormatHms(_elapsedSec));
+                            _faultTime = _netLastDropTime;
+                            LogEvent("[BÁO ĐỘNG MẠNG] " + _faultTitle + " — " + _faultDetail);
+                            WriteCheckpointLocked();
+                            EnsureNativeFallbackAlarmLocked();
+                        }
+                    }
+                }
+
                 // Battery poll every 30s
                 if (_hasBattery && (_elapsedSec % 30 == 0))
                 {
@@ -501,7 +594,126 @@ namespace LapDoctor
             _faultTime = DateTime.Now.ToString("HH:mm:ss dd/MM/yyyy");
             if (type == "key") _stuckKeyName = title;
             LogEvent("[LỖI] " + title + " — " + detail);
+            EnsureNativeFallbackAlarmLocked();
             StopInternal("Dừng khẩn cấp do phát hiện lỗi: " + title, true);
+        }
+
+        private void EnsureNativeFallbackAlarmLocked()
+        {
+            if (!_soundAlert) return;
+            if (_nativeAlarmThread != null && _nativeAlarmThread.IsAlive) return;
+            _nativeAlarmThread = new Thread(() =>
+            {
+                try
+                {
+                    while (true)
+                    {
+                        bool active, snd;
+                        double idleSec;
+                        lock (_lock)
+                        {
+                            active = _alertActive;
+                            snd = _soundAlert;
+                            idleSec = (DateTime.UtcNow - _lastStatePolledUtc).TotalSeconds;
+                        }
+                        if (!active || !snd) break;
+                        // Chi phat Beep he thong C# du phong neu giao dien WebView2 dang an/tam ngung poll > 3.5s
+                        if (idleSec > 3.5)
+                        {
+                            try { Console.Beep(1100, 220); Console.Beep(1560, 260); } catch { }
+                        }
+                        Thread.Sleep(900);
+                    }
+                }
+                catch { }
+            }) { IsBackground = true, Name = "LapTool_BurnIn_NativeAlarm" };
+            _nativeAlarmThread.Start();
+        }
+
+        private static bool ProbeActiveNetwork(out string adapterSummary)
+        {
+            adapterSummary = "";
+            try
+            {
+                if (!NetworkInterface.GetIsNetworkAvailable())
+                    return false;
+
+                string fallbackNoGw = "";
+                foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (ni == null || ni.OperationalStatus != OperationalStatus.Up) continue;
+                    var t = ni.NetworkInterfaceType;
+                    if (t == NetworkInterfaceType.Loopback || t == NetworkInterfaceType.Tunnel) continue;
+
+                    string desc = ((ni.Description ?? "") + " " + (ni.Name ?? "")).ToUpperInvariant();
+                    bool isVirtual = desc.Contains("VIRTUAL") || desc.Contains("HYPER-V") || desc.Contains("VETHERNET")
+                                  || desc.Contains("VMWARE") || desc.Contains("VBOX") || desc.Contains("LOOPBACK")
+                                  || desc.Contains("NPCAP") || desc.Contains("WSL");
+
+                    IPInterfaceProperties ipProps;
+                    try { ipProps = ni.GetIPProperties(); } catch { continue; }
+                    if (ipProps == null) continue;
+
+                    bool hasValidIp = false;
+                    foreach (var ua in ipProps.UnicastAddresses)
+                    {
+                        if (ua == null || ua.Address == null) continue;
+                        if (ua.Address.AddressFamily == AddressFamily.InterNetwork)
+                        {
+                            byte[] b = ua.Address.GetAddressBytes();
+                            if (b.Length == 4 && b[0] != 127 && !(b[0] == 169 && b[1] == 254))
+                            {
+                                hasValidIp = true;
+                                break;
+                            }
+                        }
+                        else if (ua.Address.AddressFamily == AddressFamily.InterNetworkV6 && !ua.Address.IsIPv6LinkLocal && !IPAddress.IsLoopback(ua.Address))
+                        {
+                            hasValidIp = true;
+                            break;
+                        }
+                    }
+                    if (!hasValidIp) continue;
+
+                    bool hasGateway = false;
+                    foreach (var gw in ipProps.GatewayAddresses)
+                    {
+                        if (gw == null || gw.Address == null) continue;
+                        string gs = gw.Address.ToString();
+                        if (gs != "0.0.0.0" && gs != "::")
+                        {
+                            hasGateway = true;
+                            break;
+                        }
+                    }
+
+                    string kind = t == NetworkInterfaceType.Wireless80211 ? "Wi-Fi"
+                                : (t == NetworkInterfaceType.Ethernet || t == NetworkInterfaceType.GigabitEthernet || t == NetworkInterfaceType.FastEthernetT) ? "LAN"
+                                : "Mạng";
+                    string cleanDesc = (ni.Description ?? ni.Name ?? kind).Trim();
+                    if (cleanDesc.Length > 34) cleanDesc = cleanDesc.Substring(0, 34).Trim() + "…";
+                    long mbps = ni.Speed > 0 ? (ni.Speed / 1000000L) : 0;
+                    string label = mbps > 0 && mbps <= 100000 ? string.Format("{0} ({1} · {2} Mbps)", kind, cleanDesc, mbps) : string.Format("{0} ({1})", kind, cleanDesc);
+
+                    if (hasGateway && !isVirtual)
+                    {
+                        adapterSummary = label;
+                        return true;
+                    }
+                    if (hasGateway && string.IsNullOrEmpty(fallbackNoGw))
+                        fallbackNoGw = label;
+                    else if (!isVirtual && string.IsNullOrEmpty(fallbackNoGw) && (t == NetworkInterfaceType.Wireless80211 || t == NetworkInterfaceType.Ethernet))
+                        fallbackNoGw = label;
+                }
+
+                if (!string.IsNullOrEmpty(fallbackNoGw))
+                {
+                    adapterSummary = fallbackNoGw;
+                    return true;
+                }
+            }
+            catch { }
+            return false;
         }
 
         private void StopInternal(string why, bool generateReport)
@@ -542,8 +754,9 @@ namespace LapDoctor
             {
                 if (string.IsNullOrEmpty(_checkpointPath)) return;
                 string line = string.Format(CultureInfo.InvariantCulture,
-                    "[{0:yyyy-MM-dd HH:mm:ss}] Elapsed={1} | CPU_Max={2:0.0}C | GPU_Max={3:0.0}C | SSD={4}% (Err={5}) | RAM_Err={6} | Bat={7:0.1}% ({8:0}%)",
-                    DateTime.Now, FormatHms(_elapsedSec), _cpuMaxT, _gpuMaxT, _curDiskHealth, _diskReadErrors, _ramBitErrors, _curBatHealth, _curBatCharge);
+                    "[{0:yyyy-MM-dd HH:mm:ss}] Elapsed={1} | CPU_Max={2:0.0}C | GPU_Max={3:0.0}C | SSD={4}% (Err={5}) | RAM_Err={6} | Bat={7:0.1}% ({8:0}%) | Net={9} (Drops={10})",
+                    DateTime.Now, FormatHms(_elapsedSec), _cpuMaxT, _gpuMaxT, _curDiskHealth, _diskReadErrors, _ramBitErrors, _curBatHealth, _curBatCharge,
+                    _netOnline ? "Online" : "Offline", _netDropCount);
                 File.AppendAllText(_checkpointPath, line + Environment.NewLine, Encoding.UTF8);
             }
             catch { }
@@ -602,6 +815,10 @@ namespace LapDoctor
                 sb.AppendFormat("<tr><td><b>Kiểm tra Kẹt phím</b></td><td>Giám sát 255 mã phím</td><td>{0}</td><td>{1}</td></tr>",
                     string.IsNullOrEmpty(_stuckKeyName) ? "0 phím kẹt" : Html(_stuckKeyName),
                     string.IsNullOrEmpty(_stuckKeyName) ? "Bình thường" : "Phát hiện kẹt phím!");
+                sb.AppendFormat("<tr><td><b>Giám sát Mạng / Wi-Fi</b></td><td>{0}</td><td>{1}</td><td>{2}</td></tr>",
+                    !_checkNetwork ? "Tắt giám sát" : (string.IsNullOrEmpty(_netLastAdapter) ? "Chưa kết nối" : Html(_netLastAdapter)),
+                    !_checkNetwork ? "—" : (_netDropCount == 0 ? (_netOnline ? "Giữ kết nối liên tục (0 lần rớt)" : "Chưa kết nối mạng") : ("Rớt mạng " + _netDropCount + " lần (Lần cuối: " + Html(_netLastDropTime) + ")")),
+                    !_checkNetwork ? "Không áp dụng" : (_netDropCount == 0 ? "Ổn định" : "Cảnh báo rớt mạng!"));
                 sb.AppendLine("</table>");
 
                 sb.AppendLine("<h3>Nhật ký phiên Treo Test</h3><pre>" + Html(string.Join("\n", _events)) + "</pre>");

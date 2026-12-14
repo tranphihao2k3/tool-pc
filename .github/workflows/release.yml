@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag phiên bản cần phát hành (ví dụ: v1.2.17)'
+        description: 'Tag phiên bản cần phát hành (ví dụ: v1.2.18)'
         required: true
-        default: 'v1.2.17'
+        default: 'v1.2.18'
 
 permissions:
   contents: write
@@ -42,17 +42,17 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: "LapTool ${{ steps.meta.outputs.tag }} — Fix chuẩn xác % sức khỏe NVMe Intel VMD/RST & SATA SSD (khớp HD Sentinel)"
+          name: "LapTool ${{ steps.meta.outputs.tag }} — Báo động mất mạng khi Treo Test 24H & Fix tải/cài nhanh Foxit PDF Reader, LibreOffice"
           generate_release_notes: true
           body: |
             ## 🚀 Điểm mới & Sửa lỗi trong LapTool ${{ steps.meta.outputs.tag }}
 
-            - **🩺 Chuẩn hóa % Sức khỏe NVMe Intel VMD / RST (`iaStorVD.sys` / CSMI RAID):**
-              - Bổ sung truy vấn `StorageDeviceProtocolSpecificProperty (50)` với cả `SubValue = 0` & `0xFFFFFFFF`, giao thức miniport `IntelNvm` (`0xF0002808`), `NvmeRAID` (Intel VMD/VROC Gen 11–14) và fallback qua `\\.\Scsi{Port}:`.
-              - Thêm kiểm tra hợp lệ `NvmeSmart.IsValid()` chặn hoàn toàn buffer CSMI lỗi (`SpareThreshold = 255%`, `Percentage Used = 255%`) gây báo sai `0%` sức khỏe.
-            - **💾 Hiệu chỉnh chuẩn xác % Sức khỏe & TBW cho SATA / M.2 SATA SSD (khớp Hard Disk Sentinel):**
-              - Giải mã đầy đủ các thuộc tính mòn trên SSD Silicon Motion (`SM2258XT/SM2259XT`), Phison, Maxio, Realtek, Yeestor, WD/SanDisk, Kingston, Samsung, Crucial (`#169`, `#173`, `#177`, `#202`, `#209`, `#230`, `#231`, `#232`, `#233`, `#245` & tỷ lệ P/E `#167/#168`), kể cả khi firmware giữ `Current = 100` và lưu `%` thực ở `Raw`.
-              - Không trừ oan `% Sức khỏe` vì lỗi cáp lịch sử `#199 (UDMA CRC)` và `#188 (Command Timeout)` theo đúng chuẩn HD Sentinel; khôi phục đọc TBW cho các SSD OEM ngoài bảng Quirk.
+            - **📡 Giám sát rớt mạng / tắt Wi-Fi & Còi báo động trong Treo Test 24H (`Stress Test` → `Treo Test 24H`):**
+              - Tự nhận diện card Wi-Fi / LAN thực đang kết nối Internet/Gateway và hú còi báo động khẩn cấp 3 nốt + bung màn hình Báo Đỏ (tự khôi phục cửa sổ từ System Tray) ngay khi mạng bị ngắt >= 3 giây.
+              - Cho phép chọn **Tắt còi & Tiếp tục Treo Test** (không làm mất tiến độ 24H và tự kích hoạt lại giám sát khi có mạng trở lại) hoặc **Dừng Test & Mở Báo Cáo HTML**.
+            - **⚡ Sửa lỗi & tăng tốc tải/cài Foxit PDF Reader và LibreOffice (`Cài ứng dụng`):**
+              - **Foxit PDF Reader:** chuyển sang CDN77 POP Hong Kong tốc độ cao (thay cho `cdn01` bị timeout tại VN), tự cập nhật link mới qua Store Manifest API & hỗ trợ tương thích ngược tham số Inno Setup.
+              - **LibreOffice:** chuyển sang mirror chính thức Đài Loan NCHC tốc độ cao kèm thanh tiến trình MB/s, tự động cài trước `Visual C++ 2015–2022 (x64)` trên máy mới, chống xung đột khóa Windows Installer `1618` và nâng timeout cài cho gói lớn lên 15 phút.
 
             ### ⚡ Chạy nhanh 1 lệnh PowerShell
             ```powershell

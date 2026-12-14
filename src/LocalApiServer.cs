@@ -35,6 +35,7 @@ namespace LapDoctor
         public Action<string> CopyClipboardCallback { get; set; }
         public Action<bool> ToggleTaskbarWidgetCallback { get; set; }
         public Action ToggleLunarWidgetCallback { get; set; }
+        public bool IsBurnInAlertActive { get { return _burnIn != null && _burnIn.IsAlertActive; } }
 
         public LocalApiServer(HardwareService hw, StressService stress, ToolsService tools, AppInstallerService apps, string uiHtml)
         {

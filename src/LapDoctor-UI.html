@@ -593,7 +593,8 @@ const SC = {
 };
 const BI = {
   running:false, dur:86400, elapsed:0, remaining:86400,
-  cpuLimit:95, gpuLimit:88, preventSleep:true, checkStuckKey:true, soundAlert:true,
+  cpuLimit:95, gpuLimit:88, preventSleep:true, checkStuckKey:true, checkNetwork:true, soundAlert:true,
+  netOnline:false, netArmed:false, netName:'', netDropCount:0, netLastDrop:'',
   hasBattery:false, startBatHealth:100, curBatHealth:100, startBatWh:0, curBatWh:0, curBatCharge:100,
   startDiskHealth:100, curDiskHealth:100, diskName:'', diskReadGb:0, diskErrors:0,
   ramErrors:0, ramScannedGb:0, cpuMaxT:0, gpuMaxT:0, stuckKey:'',
@@ -4049,7 +4050,7 @@ function renderStress(){
     <header style="margin-bottom:10px">
       <div>
         <h2 style="font-size:16.5px">⏱ Treo Test Máy 24H (Burn-In · Giả lập người dùng thật)</h2>
-        <div class="hint">Chống ngủ màn hình · Tải hỗn hợp CPU/RAM/SSD (0 ghi)/GPU nhẹ · Giám sát chai Pin, SMART ổ cứng &amp; Kẹt phím · Báo đỏ + Còi riêng khi lỗi.</div>
+        <div class="hint">Chống ngủ màn hình · Tải hỗn hợp CPU/RAM/SSD (0 ghi)/GPU nhẹ · Giám sát chai Pin, SMART ổ cứng, Kẹt phím &amp; Rớt mạng Wi-Fi/LAN · Báo đỏ + Còi riêng khi lỗi.</div>
       </div>
       <div class="row" style="gap:6px">
         ${BI.reportPath ? `<button class="btn sm good" data-act="biOpenRep">📄 Mở Báo Cáo</button>` : ''}
@@ -4064,6 +4065,7 @@ function renderStress(){
       <div class="fld"><label>Ngắt GPU (°C)</label><input type="number" min="60" max="100" value="${BI.gpuLimit}" data-chg="biGpuLim" ${BI.running?'disabled':''} style="width:74px"></div>
       <label class="row" style="font-size:12.5px;color:var(--muted);cursor:pointer"><input type="checkbox" data-chg="biSleep" ${BI.preventSleep?'checked':''} ${BI.running?'disabled':''}> Chống ngủ</label>
       <label class="row" style="font-size:12.5px;color:var(--muted);cursor:pointer"><input type="checkbox" data-chg="biKey" ${BI.checkStuckKey?'checked':''} ${BI.running?'disabled':''}> Check kẹt phím</label>
+      <label class="row" style="font-size:12.5px;color:var(--muted);cursor:pointer" title="Hú còi báo động ngay nếu Wi-Fi hoặc dây mạng LAN bị ngắt kết nối trong lúc đang Treo Test"><input type="checkbox" data-chg="biNet" ${BI.checkNetwork?'checked':''} ${BI.running?'disabled':''}> Báo mất mạng</label>
       <label class="row" style="font-size:12.5px;color:var(--muted);cursor:pointer"><input type="checkbox" data-chg="biSound" ${BI.soundAlert?'checked':''} ${BI.running?'disabled':''}> Còi báo lỗi</label>
       ${BI.running
         ? `<button class="btn sm" data-act="biOpenFs" style="margin-left:auto">⛶ Màn hình Full-Screen</button><button class="btn bad sm" data-act="biStop">■ Dừng &amp; Xuất báo cáo</button>`
@@ -4079,6 +4081,7 @@ function renderStress(){
           <div><span class="lbl">SSD SMART / Lỗi</span><div class="mono" style="font-weight:700" id="biDisk">${BI.startDiskHealth}% → ${BI.curDiskHealth}% (${BI.diskErrors} lỗi)</div></div>
           <div><span class="lbl">RAM Lỗi</span><div class="mono" style="font-weight:700;color:var(--${BI.ramErrors>0?'bad':'good'})" id="biRam">${BI.ramErrors}</div></div>
           <div><span class="lbl">Pin (Đầu → Nay)</span><div class="mono" style="font-weight:700" id="biBat">${BI.hasBattery?(BI.startBatHealth+'% → '+BI.curBatHealth+'% ('+BI.curBatCharge+'%)'):'Máy bàn AC'}</div></div>
+          <div><span class="lbl">Mạng / Wi-Fi</span><div class="mono" style="font-weight:700;color:var(--${!BI.checkNetwork?'muted':(BI.netOnline?'good':(BI.netDropCount>0?'bad':'warn'))})" id="biNetSt">${!BI.checkNetwork?'Tắt giám sát':(BI.netOnline?('Online ('+(BI.netDropCount||0)+' rớt)'):(BI.netDropCount>0?('MẤT MẠNG ('+BI.netDropCount+' lần)'):'Chờ kết nối…'))}</div></div>
           <div><span class="lbl">Kẹt phím</span><div class="mono" style="font-weight:700;color:var(--${BI.stuckKey?'bad':'good'})" id="biKeySt">${BI.stuckKey?esc(BI.stuckKey):'0 phím kẹt'}</div></div>
         </div>
       </div>
@@ -4187,6 +4190,11 @@ function startBurnInAlarm(faultType){
     } else if(faultType === 'key'){
       // Rapid staccato ticks
       playToneBeep(960, 110, 'triangle', 0.25);
+    } else if(faultType === 'network'){
+      // Loud 3-tone emergency ascending alarm siren for Wi-Fi / LAN disconnect
+      const freqs = [880, 1260, 1680, 0];
+      const f = freqs[step % 4];
+      if(f > 0) playToneBeep(f, 210, 'sawtooth', 0.32);
     } else {
       // Battery / general slow pulse
       if(step % 2 === 0) playToneBeep(520, 340, 'sine', 0.25);
@@ -4194,7 +4202,7 @@ function startBurnInAlarm(faultType){
     step++;
   };
   tick();
-  _biAlarmTimer = setInterval(tick, faultType === 'key' ? 240 : 420);
+  _biAlarmTimer = setInterval(tick, faultType === 'key' ? 240 : (faultType === 'network' ? 250 : 420));
 }
 
 function stopBurnInAlarm(){
@@ -4203,8 +4211,9 @@ function stopBurnInAlarm(){
 
 function showBurnInRedAlert(){
   if($('#biRedAlert')) return;
-  const icons = { temp:'🔥', disk:'💾', ram:'🧠', key:'⌨️', battery:'🔋' };
+  const icons = { temp:'🔥', disk:'💾', ram:'🧠', key:'⌨️', battery:'🔋', network:'📡' };
   const ic = icons[BI.faultType] || '⚠️';
+  const isNetLive = (BI.faultType === 'network' && BI.running);
   const ov = document.createElement('div');
   ov.id = 'biRedAlert';
   ov.className = 'red-alert-ov';
@@ -4212,27 +4221,55 @@ function showBurnInRedAlert(){
     <div style="font-size:56px;line-height:1">${ic}</div>
     <h1>${esc(BI.faultTitle || 'PHÁT HIỆN LỖI PHẦN CỨNG')}</h1>
     <p>${esc(BI.faultDetail || 'Hệ thống đã tự động ngắt tải an toàn.')}</p>
-    <div class="mono" style="font-size:13px;opacity:.85;margin-bottom:22px">Thời điểm phát hiện: ${esc(BI.faultTime || '—')} · Báo cáo đã tự động lưu!</div>
-    <div class="row" style="justify-content:center;gap:12px">
-      <button class="btn good" id="biAckRep">🔇 Tắt còi &amp; Mở Báo Cáo</button>
-      <button class="btn" id="biAckClose" style="background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.4)">Đóng cảnh báo</button>
+    <div class="mono" style="font-size:13px;opacity:.85;margin-bottom:22px">Thời điểm phát hiện: ${esc(BI.faultTime || '—')} · ${isNetLive ? 'Phiên Treo Test vẫn đang giữ tiến độ!' : 'Báo cáo đã tự động lưu!'}</div>
+    <div class="row" style="justify-content:center;gap:12px;flex-wrap:wrap">
+      ${isNetLive
+        ? `<button class="btn good" id="biAckKeep">🔇 Tắt còi &amp; Tiếp tục Treo Test</button>
+           <button class="btn bad" id="biAckStopRep">■ Dừng Test &amp; Mở Báo Cáo</button>`
+        : `<button class="btn good" id="biAckRep">🔇 Tắt còi &amp; Mở Báo Cáo</button>
+           <button class="btn" id="biAckClose" style="background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.4)">Đóng cảnh báo</button>`}
     </div>
   </div>`;
   document.body.appendChild(ov);
   startBurnInAlarm(BI.faultType);
 
-  const dismiss = async openRep => {
-    stopBurnInAlarm();
-    ov.remove();
-    BI.alertActive = false;
-    closeBurnInFullscreen();
-    if(API.isReal){
-      await API.post('/api/burnin/ack-alert');
-      if(openRep) await API.post('/api/burnin/open-report');
-    }
-  };
-  $('#biAckRep', ov).onclick = () => dismiss(true);
-  $('#biAckClose', ov).onclick = () => dismiss(false);
+  if(isNetLive){
+    $('#biAckKeep', ov).onclick = async () => {
+      stopBurnInAlarm();
+      ov.remove();
+      BI.alertActive = false;
+      if(API.isReal){
+        const r = await API.post('/api/burnin/ack-alert');
+        if(r && r.state) syncBurnInState(r.state);
+      }
+      toast('Đã tắt còi — hệ thống sẽ tự kích hoạt lại báo động ngay khi có mạng trở lại!', 3800);
+    };
+    $('#biAckStopRep', ov).onclick = async () => {
+      stopBurnInAlarm();
+      ov.remove();
+      BI.alertActive = false;
+      closeBurnInFullscreen();
+      if(API.isReal){
+        const r = await API.post('/api/burnin/stop', {why:'Dừng kiểm tra do mất kết nối mạng / Wi-Fi trong lúc Treo Test'});
+        if(r && r.state) syncBurnInState(r.state);
+        renderStress();
+        await API.post('/api/burnin/open-report');
+      }
+    };
+  } else {
+    const dismiss = async openRep => {
+      stopBurnInAlarm();
+      ov.remove();
+      BI.alertActive = false;
+      closeBurnInFullscreen();
+      if(API.isReal){
+        await API.post('/api/burnin/ack-alert');
+        if(openRep) await API.post('/api/burnin/open-report');
+      }
+    };
+    $('#biAckRep', ov).onclick = () => dismiss(true);
+    $('#biAckClose', ov).onclick = () => dismiss(false);
+  }
 }
 
 function updateBurnInDom(){
@@ -4246,6 +4283,11 @@ function updateBurnInDom(){
   const dk = $('#biDisk'); if(dk) dk.textContent = `${BI.startDiskHealth}% → ${BI.curDiskHealth}% (${BI.diskErrors} lỗi)`;
   const rm = $('#biRam'); if(rm) rm.textContent = BI.ramErrors || 0;
   const bt = $('#biBat'); if(bt) bt.textContent = BI.hasBattery ? `${BI.startBatHealth}% → ${BI.curBatHealth}% (${BI.curBatCharge}%)` : 'Máy bàn AC';
+  const ns = $('#biNetSt');
+  if(ns){
+    ns.textContent = !BI.checkNetwork ? 'Tắt giám sát' : (BI.netOnline ? `Online (${BI.netDropCount||0} rớt)` : (BI.netDropCount > 0 ? `MẤT MẠNG (${BI.netDropCount} lần)` : 'Chờ kết nối…'));
+    ns.style.color = !BI.checkNetwork ? 'var(--muted)' : (BI.netOnline ? 'var(--good)' : (BI.netDropCount > 0 ? 'var(--bad)' : 'var(--warn)'));
+  }
   const ks = $('#biKeySt'); if(ks) ks.textContent = BI.stuckKey || '0 phím kẹt';
   updateBurnInFsDom(hms, pct);
 }
@@ -4433,7 +4475,39 @@ function updateBurnInFsDom(hms, pct){
     set('biFsBat', 'Nguồn AC (Máy bàn)', `Chống ngủ: ${BI.preventSleep ? 'ĐANG BẬT' : 'Tắt'} · Ổn định điện áp`, '#9cc9ff');
   }
 
-  set('biFsKey', BI.stuckKey ? `Kẹt: ${BI.stuckKey}` : '0 phím kẹt', BI.checkStuckKey ? 'Giám sát 255 phím realtime · Checkpoint 5 phút' : 'Tắt giám sát kẹt phím', BI.stuckKey ? '#ff5c72' : '#3ecf8e');
+  const netHeadline = !BI.checkNetwork
+    ? (BI.stuckKey ? `Kẹt: ${BI.stuckKey}` : '0 phím kẹt · Tắt báo mạng')
+    : (BI.stuckKey
+        ? `Kẹt: ${BI.stuckKey}`
+        : (BI.netOnline
+            ? `📡 Online · ${BI.netDropCount||0} rớt · 0 kẹt`
+            : (BI.netDropCount > 0 ? `🚨 MẤT MẠNG (${BI.netDropCount} lần)` : '⏳ Chờ mạng · 0 phím kẹt')));
+  const netMeta = !BI.checkNetwork
+    ? (BI.checkStuckKey ? 'Giám sát 255 phím · Đã tắt báo động mất mạng' : 'Tắt giám sát phím & mạng')
+    : (BI.netOnline
+        ? `${BI.netName || 'Wi-Fi / LAN'} · Báo động rớt mạng & 255 phím`
+        : (BI.netDropCount > 0 ? `Rớt lúc ${BI.netLastDrop || 'vừa xong'} · Giám sát 255 phím` : 'Chưa kết nối Wi-Fi/LAN (Tự kích hoạt khi có mạng)'));
+  const netClr = (BI.stuckKey || (BI.checkNetwork && !BI.netOnline && BI.netDropCount > 0))
+    ? '#ff5c72'
+    : (BI.checkNetwork && !BI.netOnline ? '#f59e0b' : '#3ecf8e');
+  set('biFsKey', netHeadline, netMeta, netClr);
+
+  const fsNetPill = $('#biFsNetPill', ov);
+  if(fsNetPill){
+    if(!BI.checkNetwork){
+      fsNetPill.textContent = '📡 Mạng: Tắt báo động';
+      fsNetPill.style.color = 'rgba(225,236,255,.65)';
+    } else if(BI.netOnline){
+      fsNetPill.textContent = '📡 Mạng: Đang kết nối' + (BI.netDropCount > 0 ? ` (${BI.netDropCount} rớt)` : '');
+      fsNetPill.style.color = '#3ecf8e';
+    } else if(BI.netDropCount > 0){
+      fsNetPill.textContent = `🚨 MẤT KẾT NỐI MẠNG (${BI.netDropCount})`;
+      fsNetPill.style.color = '#ff5c72';
+    } else {
+      fsNetPill.textContent = '📡 Mạng: Chờ kết nối…';
+      fsNetPill.style.color = '#f59e0b';
+    }
+  }
 }
 
 function openBurnInFullscreen(){
@@ -4455,7 +4529,9 @@ function openBurnInFullscreen(){
           <span style="opacity:.45">|</span>
           <span id="biFsStateTxt" style="font-size:12.5px;font-weight:700;color:#3ecf8e">ĐANG CHẠY AN TOÀN</span>
           <span style="opacity:.45">·</span>
-          <span style="font-size:12.5px;opacity:.82;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(mach)}</span>
+          <span id="biFsNetPill" style="font-size:12.5px;font-weight:700;color:#3ecf8e">📡 Mạng: Đang kiểm tra…</span>
+          <span style="opacity:.45">·</span>
+          <span style="font-size:12.5px;opacity:.82;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(mach)}</span>
         </div>
         <div class="bi-fs-actions">
           <button class="bi-fs-btn" id="biFsSceneBtn">🎨 Nền: ${BI_SCENES[biFsScene].name}</button>
@@ -4475,7 +4551,7 @@ function openBurnInFullscreen(){
         <div class="bi-fs-card"><div class="k"><span>RAM</span><span>KIỂM TRA LỖI BIT</span></div><div class="v" id="biFsRamV">—</div><div class="m" id="biFsRamM">Đang quét...</div></div>
         <div class="bi-fs-card"><div class="k"><span>Ổ CỨNG (SSD/HDD)</span><span>S.M.A.R.T &amp; ĐỌC 0 GHI</span></div><div class="v" id="biFsDiskV">—</div><div class="m" id="biFsDiskM">Đang giám sát...</div></div>
         <div class="bi-fs-card"><div class="k"><span>PIN (BATTERY)</span><span>ĐỘ CHAI &amp; MỨC SẠC</span></div><div class="v" id="biFsBatV">—</div><div class="m" id="biFsBatM">Đang theo dõi...</div></div>
-        <div class="bi-fs-card"><div class="k"><span>BÀN PHÍM &amp; HỆ THỐNG</span><span>CHỐNG KẸT PHÍM</span></div><div class="v" id="biFsKeyV">0 phím kẹt</div><div class="m" id="biFsKeyM">Giám sát 255 phím realtime</div></div>
+        <div class="bi-fs-card"><div class="k"><span>MẠNG &amp; BÀN PHÍM</span><span>RỚT MẠNG &amp; KẸT PHÍM</span></div><div class="v" id="biFsKeyV">0 phím kẹt</div><div class="m" id="biFsKeyM">Giám sát rớt mạng &amp; 255 phím realtime</div></div>
       </div>
     </div>`;
   document.body.appendChild(ov);
@@ -4574,11 +4650,11 @@ function ensureBurnInGpuRunning(shouldRun){
 function syncBurnInState(b){
   if(!b) return;
   const wasRun = BI.running;
-  const wasAlert = BI.alertActive;
   Object.assign(BI, b);
   // Only run hidden GPU canvas if Burn-In is running AND fullscreen cinema is minimized
   ensureBurnInGpuRunning(BI.running && !$('#biFullscreenOv'));
-  if(BI.alertActive && !wasAlert) showBurnInRedAlert();
+  if(BI.alertActive && !$('#biRedAlert')) showBurnInRedAlert();
+  else if(!BI.alertActive && $('#biRedAlert')){ stopBurnInAlarm(); $('#biRedAlert').remove(); }
   if(wasRun !== BI.running && location.hash === '#stress') renderStress();
   updateBurnInDom();
 }
@@ -5779,7 +5855,7 @@ function renderSettings(){
     <div class="set-top">
       <div class="row" style="gap:8px">
         <span class="chip ${APP_SET.isAdmin?'good':'warn'}">${APP_SET.isAdmin?'✔ Quyền Administrator':'⚠ Chế độ thường'}</span>
-        <span class="chip acc">Portable v1.2.17</span>
+        <span class="chip acc">Portable v1.2.18</span>
         <span class="hint">${esc(APP_SET.exePath || 'LapTool.exe')}</span>
       </div>
       <div class="row" style="gap:6px">
@@ -6225,13 +6301,19 @@ const ACT = {
     openBurnInFullscreen();
     const r = await API.post('/api/burnin/start', {
       dur: String(BI.dur), cpuLimit: String(BI.cpuLimit), gpuLimit: String(BI.gpuLimit),
-      preventSleep: BI.preventSleep?'1':'0', checkStuckKey: BI.checkStuckKey?'1':'0', soundAlert: BI.soundAlert?'1':'0'
+      preventSleep: BI.preventSleep?'1':'0', checkStuckKey: BI.checkStuckKey?'1':'0',
+      checkNetwork: BI.checkNetwork?'1':'0', soundAlert: BI.soundAlert?'1':'0'
     });
     if(!r.ok){
       closeBurnInFullscreen();
       return toast(r.message || 'Không thể bắt đầu Treo Test!', 4000);
     }
-    if(r.state) syncBurnInState(r.state);
+    if(r.state){
+      syncBurnInState(r.state);
+      if(BI.checkNetwork && !r.state.netOnline){
+        toast('⚠ Máy hiện chưa có Wi-Fi / LAN — tính năng Báo mất mạng sẽ tự kích hoạt ngay khi kết nối mạng!', 4200);
+      }
+    }
     renderStress();
   },
   biOpenFs: () => {
@@ -7645,6 +7727,7 @@ document.addEventListener('change', async e => {
   else if(c==='biGpuLim') BI.gpuLimit = +t.value;
   else if(c==='biSleep') BI.preventSleep = t.checked;
   else if(c==='biKey') BI.checkStuckKey = t.checked;
+  else if(c==='biNet') BI.checkNetwork = t.checked;
   else if(c==='biSound') BI.soundAlert = t.checked;
   else if(c==='pletter'){ plan.letter = t.value; renderTools(); }
   else if(c==='pfs'){ plan.fs = t.value; renderTools(); }

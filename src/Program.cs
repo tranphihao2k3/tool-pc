@@ -18,8 +18,8 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyDescription("Cong cu kiem tra thong so, test phan cung, stress test & toi uu Laptop/PC Portable - Tran Phi Hao")]
 [assembly: AssemblyCompany("LapLapCanTho.store - Tran Phi Hao")]
 [assembly: AssemblyProduct("LapLapCanTho.store")]
-[assembly: AssemblyVersion("1.2.17.0")]
-[assembly: AssemblyFileVersion("1.2.17.0")]
+[assembly: AssemblyVersion("1.2.18.0")]
+[assembly: AssemblyFileVersion("1.2.18.0")]
 
 namespace LapDoctor
 {
@@ -446,6 +446,7 @@ namespace LapDoctor
     internal class MainHostForm : Form
     {
         private readonly string _url;
+        private readonly LocalApiServer _server;
         private readonly HardwareService _hw;
         private WebView2 _webView;
         private NotifyIcon _trayIcon;
@@ -460,6 +461,7 @@ namespace LapDoctor
         public MainHostForm(string url, LocalApiServer server, HardwareService hw, bool isAdmin)
         {
             _url = url;
+            _server = server;
             _hw = hw;
             Text = "LapLapCanTho.store — Bộ Công Cụ Kiểm Tra, Test Chức Năng & Tối Ưu Laptop / PC" + (isAdmin ? " (Administrator)" : " (Chế độ thường)");
             StartPosition = FormStartPosition.CenterScreen;
@@ -716,6 +718,10 @@ namespace LapDoctor
             {
                 try
                 {
+                    if (_server != null && _server.IsBurnInAlertActive && (!Visible || WindowState == FormWindowState.Minimized))
+                    {
+                        RestoreFromTray();
+                    }
                     if (_trayIcon == null || !_trayIcon.Visible) return;
                     var lv = _hw.GetLiveSnapshot();
                     if (lv == null || lv.Count == 0) return;

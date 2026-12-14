@@ -199,12 +199,14 @@ namespace LapDoctor
                 new AppCatalogItem {
                     Id = "libreoffice", Name = "LibreOffice (Bộ Office miễn phí)", Category = "office", DefaultOfficePack = true,
                     Description = "Bộ soạn thảo Word, Excel, PowerPoint miễn phí mã nguồn mở, đọc chuẩn file .docx / .xlsx / .pptx.",
-                    FileName = "LibreOffice-x64.msi", SilentArgs = "/qn /norestart",
+                    DirectUrl = "https://free.nchc.org.tw/tdf/libreoffice/stable/26.8.3/win/x86_64/LibreOffice_26.8.3_Win_x86-64.msi",
+                    FileName = "LibreOffice-x64.msi", SilentArgs = "/qn /norestart ALLUSERS=1 CREATEDESKTOPLINK=1 REBOOT=ReallySuppress",
                     WingetId = "TheDocumentFoundation.LibreOffice", DetectKeywords = new[] { "LibreOffice" }
                 },
                 new AppCatalogItem {
                     Id = "foxit", Name = "Foxit PDF Reader", Category = "office", DefaultOfficePack = true,
                     Description = "Đọc, ghi chú và ký file PDF nhẹ và nhanh hơn Adobe Reader.",
+                    DirectUrl = "https://cdn99.foxitsoftware.com/ms-store/reader/win/2026.x/FoxitPDFReader202621_L10N_Setup_MSStore_x64.exe",
                     FileName = "FoxitPDFReader.exe", SilentArgs = "/quiet", WingetId = "Foxit.FoxitReader",
                     DetectKeywords = new[] { "Foxit PDF", "Foxit Reader" }
                 },
@@ -231,7 +233,8 @@ namespace LapDoctor
                 new AppCatalogItem {
                     Id = "firefox", Name = "Mozilla Firefox", Category = "office", DefaultOfficePack = false,
                     Description = "Trình duyệt web nhanh, bảo mật cao và tiết kiệm RAM.",
-                    FileName = "FirefoxSetup.exe", SilentArgs = "/S", WingetId = "Mozilla.Firefox",
+                    DirectUrl = "https://download.mozilla.org/?product=firefox-msi-latest-ssl&os=win64&lang=vi",
+                    FileName = "FirefoxSetup-x64.msi", SilentArgs = "/qn /norestart", WingetId = "Mozilla.Firefox",
                     DetectKeywords = new[] { "Mozilla Firefox" }
                 },
                 new AppCatalogItem {
@@ -1054,6 +1057,14 @@ namespace LapDoctor
             try { Directory.CreateDirectory(saveDir); } catch { }
             AddLog("Thư mục lưu bộ cài: " + saveDir);
 
+            // Uu tien cai dat cac thu vien nen (Visual C++ / .NET / DirectX) TRUOC cac phan mem van phong (vd LibreOffice can VC++ x64)
+            if (!downloadOnly && queue.Count > 1)
+            {
+                queue = queue
+                    .OrderBy(a => string.Equals(a.Category, "runtime", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+                    .ToList();
+            }
+
             foreach (var app in queue)
             {
                 if (_cancelFlag)
@@ -1095,20 +1106,30 @@ namespace LapDoctor
                         {
                             SetItemState(app.Id, "downloading");
                             SetPhase("Đang tải " + app.Name + "…");
-                            AddLog("⬇ Đang tải " + app.Name + " từ nguồn chính chủ…");
                             string targetPath = Path.Combine(saveDir, app.FileName);
-                            string dlErr;
-                            if (DownloadFileWithProgress(app.DirectUrl, targetPath, out dlErr))
+                            List<string> candidateUrls = GetCandidateDownloadUrls(app);
+                            string dlErr = "";
+                            for (int uIdx = 0; uIdx < candidateUrls.Count; uIdx++)
                             {
-                                localFile = targetPath;
-                                AddLog("✔ Đã lưu " + app.FileName + " vào thư mục lưu.");
+                                string tryUrl = candidateUrls[uIdx];
+                                AddLog(uIdx == 0
+                                    ? ("⬇ Đang tải " + app.Name + " từ máy chủ tốc độ cao…")
+                                    : ("🔄 Đang chuyển sang mirror dự phòng #" + (uIdx + 1) + " cho " + app.Name + "…"));
+                                if (DownloadFileWithProgress(tryUrl, targetPath, out dlErr))
+                                {
+                                    localFile = targetPath;
+                                    AddLog("✔ Đã lưu " + app.FileName + " vào thư mục lưu.");
+                                    break;
+                                }
+                                if (_cancelFlag) break;
                             }
-                            else if (_cancelFlag)
+
+                            if (_cancelFlag)
                             {
                                 SetItemState(app.Id, "stopped");
                                 continue;
                             }
-                            else
+                            if (string.IsNullOrEmpty(localFile))
                             {
                                 AddLog("⚠ Tải trực tiếp " + app.Name + " thất bại (" + dlErr + ")" + (_hasWinget && !string.IsNullOrEmpty(app.WingetId) ? " — tự chuyển sang Winget…" : ""));
                             }
@@ -1127,9 +1148,9 @@ namespace LapDoctor
                                 lock (_lock) { _prog.CurrentPct = 30; }
                                 string subDir = Path.Combine(saveDir, app.Id);
                                 Directory.CreateDirectory(subDir);
-                                string wArgs = "download --id \"" + app.WingetId + "\" --exact -d \"" + subDir + "\" --accept-package-agreements --accept-source-agreements --disable-interactivity";
+                                string wArgs = "download --id \"" + app.WingetId + "\" --exact --skip-dependencies -d \"" + subDir + "\" --accept-package-agreements --accept-source-agreements --disable-interactivity";
                                 string wOut;
-                                int ec = RunTrackedProcess("winget.exe", wArgs, out wOut);
+                                int ec = RunTrackedProcess("winget.exe", wArgs, out wOut, 900000);
                                 if (_cancelFlag) { SetItemState(app.Id, "stopped"); continue; }
                                 localFile = FindCachedInstaller(saveDir, app);
                                 if (ec == 0 && !string.IsNullOrEmpty(localFile))
@@ -1244,8 +1265,8 @@ namespace LapDoctor
                 var req = (HttpWebRequest)WebRequest.Create(url);
                 req.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LapDoctor/1.0";
                 req.AllowAutoRedirect = true;
-                req.Timeout = 20000;
-                req.ReadWriteTimeout = 30000;
+                req.Timeout = 30000;
+                req.ReadWriteTimeout = 60000;
                 _activeWebReq = req;
 
                 using (var resp = (HttpWebResponse)req.GetResponse())
@@ -1378,13 +1399,146 @@ namespace LapDoctor
             return info;
         }
 
+        private List<string> GetCandidateDownloadUrls(AppCatalogItem app)
+        {
+            var urls = new List<string>();
+            if (!string.IsNullOrEmpty(app.DirectUrl))
+                urls.Add(app.DirectUrl);
+
+            // Foxit PDF Reader: cdn01.foxitsoftware.com thuong bi timeout tai VN -> tu dong lay link CDN99 Hong Kong moi nhat tu MS Store API
+            if (string.Equals(app.Id, "foxit", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    var req = (HttpWebRequest)WebRequest.Create("https://storeedgefd.dsx.mp.microsoft.com/v9.0/packageManifests/XPFCG5NRKXQPKT");
+                    req.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LapDoctor/1.0";
+                    req.Timeout = 10000;
+                    using (var resp = (HttpWebResponse)req.GetResponse())
+                    using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
+                    {
+                        string json = sr.ReadToEnd();
+                        var matches = System.Text.RegularExpressions.Regex.Matches(json, @"https://cdn99\.foxitsoftware\.com/[^""'\\\s]+_x64\.exe", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                        foreach (System.Text.RegularExpressions.Match m in matches)
+                        {
+                            if (!urls.Contains(m.Value, StringComparer.OrdinalIgnoreCase))
+                                urls.Add(m.Value);
+                        }
+                    }
+                }
+                catch { }
+            }
+            // LibreOffice: neu ban stable cu chuyen sang archive hoac co ban moi, tu dong anh xa sang mirror Dai Loan NCHC toc do cao + archive TDF vinh vien
+            else if (string.Equals(app.Id, "libreoffice", StringComparison.OrdinalIgnoreCase))
+            {
+                if (_hasWinget)
+                {
+                    try
+                    {
+                        string wOut;
+                        int ec = RunTrackedProcess("winget.exe", "show --id \"TheDocumentFoundation.LibreOffice\" --exact --accept-source-agreements", out wOut, 15000);
+                        if (ec == 0 && !string.IsNullOrEmpty(wOut))
+                        {
+                            var m = System.Text.RegularExpressions.Regex.Match(wOut, @"Installer Url:\s*(https://download\.documentfoundation\.org/[^\r\n\s]+\.msi)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                            if (m.Success)
+                            {
+                                string origUrl = m.Groups[1].Value.Trim();
+                                string twMirror = origUrl.Replace("https://download.documentfoundation.org/", "https://free.nchc.org.tw/tdf/");
+                                if (!urls.Contains(twMirror, StringComparer.OrdinalIgnoreCase)) urls.Add(twMirror);
+                                if (!urls.Contains(origUrl, StringComparer.OrdinalIgnoreCase)) urls.Add(origUrl);
+                            }
+                        }
+                    }
+                    catch { }
+                }
+                string archiveFallback = "https://downloadarchive.documentfoundation.org/libreoffice/old/26.8.3.1/win/x86_64/LibreOffice_26.8.3.1_Win_x86-64.msi";
+                if (!urls.Contains(archiveFallback, StringComparer.OrdinalIgnoreCase))
+                    urls.Add(archiveFallback);
+            }
+
+            return urls;
+        }
+
+        private void WaitForMsiInstallerIdle(int maxWaitSeconds)
+        {
+            // Cho Windows Installer (_MSIExecute mutex) ranh truoc khi chay goi MSI moi de tranh ma loi 1618
+            var sw = Stopwatch.StartNew();
+            while (!_cancelFlag && sw.Elapsed.TotalSeconds < maxWaitSeconds)
+            {
+                Mutex m = null;
+                try
+                {
+                    if (!Mutex.TryOpenExisting(@"Global\_MSIExecute", out m))
+                        break; // Khong co giao dich MSI nao dang giu khoa
+                }
+                catch
+                {
+                    break;
+                }
+                finally
+                {
+                    if (m != null) { try { m.Dispose(); } catch { } }
+                }
+                Thread.Sleep(1500);
+            }
+        }
+
+        private int RunInstallerWithMsiRetry(string exe, string args, out string outTxt, int timeoutMs)
+        {
+            outTxt = "";
+            WaitForMsiInstallerIdle(45);
+            int ec = -1;
+            for (int attempt = 1; attempt <= 4 && !_cancelFlag; attempt++)
+            {
+                ec = RunTrackedProcess(exe, args, out outTxt, timeoutMs);
+                if (ec != 1618) break; // 1618 = ERROR_INSTALL_ALREADY_RUNNING
+                AddLog("⏳ Windows Installer đang bận hoàn tất gói trước (mã 1618) — tự động đợi và thử lại (" + attempt + "/3)…");
+                Thread.Sleep(4000);
+                WaitForMsiInstallerIdle(45);
+            }
+            return ec;
+        }
+
+        private void EnsureVcRedistX64ForLibreOffice()
+        {
+            try
+            {
+                string vcDll = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "vcruntime140_1.dll");
+                if (File.Exists(vcDll) || _cancelFlag) return;
+
+                var vcApp = _catalog.FirstOrDefault(a => string.Equals(a.Id, "vcredist64", StringComparison.OrdinalIgnoreCase));
+                if (vcApp == null) return;
+
+                AddLog("ℹ Máy mới chưa có Visual C++ 2015–2022 (x64) — tự động cài trước để LibreOffice không bị lỗi thiếu DLL…");
+                string saveDir = SaveDirectory;
+                string vcFile = FindCachedInstaller(saveDir, vcApp);
+                if (string.IsNullOrEmpty(vcFile) && !string.IsNullOrEmpty(vcApp.DirectUrl))
+                {
+                    string target = Path.Combine(saveDir, vcApp.FileName);
+                    string dlErr;
+                    if (DownloadFileWithProgress(vcApp.DirectUrl, target, out dlErr))
+                        vcFile = target;
+                }
+                if (!string.IsNullOrEmpty(vcFile) && File.Exists(vcFile))
+                {
+                    string vcOut;
+                    RunInstallerWithMsiRetry(vcFile, "/install /quiet /norestart", out vcOut, 300000);
+                }
+            }
+            catch { }
+        }
+
+        private static bool IsInstallerSuccessCode(int code)
+        {
+            return code == 0 || code == 3010 || code == 1638 || code == 1641;
+        }
+
         private bool TryWingetInstallFallback(AppCatalogItem app)
         {
             if (!_hasWinget || string.IsNullOrEmpty(app.WingetId) || _cancelFlag) return false;
             string wArgs = "install --id \"" + app.WingetId + "\" --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity";
             if (!string.IsNullOrEmpty(app.WingetSource)) wArgs += " --source " + app.WingetSource;
             string wOut;
-            int wec = RunTrackedProcess("winget.exe", wArgs, out wOut, 360000);
+            int wec = RunTrackedProcess("winget.exe", wArgs, out wOut, 900000);
             if (wec == 0 || wec == -1978335189 || wec == -1978335188) return true;
             AddLog("✖ Winget fallback trả lỗi: " + ExtractLastLine(wOut, wec));
             return false;
@@ -1397,12 +1551,49 @@ namespace LapDoctor
             YamlManifestInfo yaml = ParseYamlManifest(filePath);
             string outTxt;
 
+            long fileSizeBytes = 0;
+            try { fileSizeBytes = new FileInfo(filePath).Length; } catch { }
+            // Cac bo cai lon (>= 100 MB nhu LibreOffice 359MB, Foxit 298MB) can toi da 15 phut tren o HDD/SATA khi Defender quet
+            int instTimeoutMs = fileSizeBytes >= 100L * 1024L * 1024L ? 900000 : 420000;
+
+            if (string.Equals(app.Id, "libreoffice", StringComparison.OrdinalIgnoreCase))
+                EnsureVcRedistX64ForLibreOffice();
+
             // 1. MSI package
             if (ext == ".msi")
             {
-                string msiArgs = "/i \"" + filePath + "\" /qn /norestart";
-                int ec = RunTrackedProcess("msiexec.exe", msiArgs, out outTxt, 300000);
-                if (ec == 0 || ec == 3010 || ec == 1638) return true;
+                string msiTail = (!string.IsNullOrEmpty(app.SilentArgs) && app.SilentArgs.IndexOf("/q", StringComparison.OrdinalIgnoreCase) >= 0)
+                    ? app.SilentArgs
+                    : "/qn /norestart";
+                string msiArgs = "/i \"" + filePath + "\" " + msiTail;
+                int ec = RunInstallerWithMsiRetry("msiexec.exe", msiArgs, out outTxt, instTimeoutMs);
+                if (IsInstallerSuccessCode(ec)) return true;
+
+                // Ma 1620 = file MSI trong cache bi loi/dut nua chung -> xoa cache va tai lai tu mirror
+                if (ec == 1620)
+                {
+                    AddLog("⚠ Tệp MSI đã lưu bị hỏng (mã 1620) — đang xóa tệp lỗi và tải lại…");
+                    try { File.Delete(filePath); } catch { }
+                    if (!string.IsNullOrEmpty(app.DirectUrl))
+                    {
+                        string dlErr;
+                        foreach (string retryUrl in GetCandidateDownloadUrls(app))
+                        {
+                            if (_cancelFlag) return false;
+                            if (DownloadFileWithProgress(retryUrl, filePath, out dlErr))
+                            {
+                                ec = RunInstallerWithMsiRetry("msiexec.exe", msiArgs, out outTxt, instTimeoutMs);
+                                if (IsInstallerSuccessCode(ec)) return true;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                // Kiem tra lai Registry phong truong hop MSI da cai thanh cong nhung tra ma canh bao phu
+                if (CheckAppInstalled(app, ReadInstalledDisplayNames(), ReadInstalledAppxPackageFolders()))
+                    return true;
+
                 AddLog("⚠ msiexec trả mã " + ec + " cho " + app.Name + " (" + ExtractLastLine(outTxt, ec) + ")");
                 return TryWingetInstallFallback(app);
             }
@@ -1573,8 +1764,22 @@ namespace LapDoctor
             // 5. Standard .exe installer: resolve exact silent switch from Winget .yaml -> filename marker -> catalog -> fallback
             string silent = ResolveSilentSwitchForExe(app, filePath, yaml);
             AddLog("▶ Chạy bộ cài: " + Path.GetFileName(filePath) + " " + silent);
-            int code = RunTrackedProcess(filePath, silent, out outTxt, 300000);
-            if (code == 0 || code == 3010 || code == 1638) return true;
+            int code = RunInstallerWithMsiRetry(filePath, silent, out outTxt, instTimeoutMs);
+            if (IsInstallerSuccessCode(code)) return true;
+
+            // Neu la Foxit hoac bo cai cu trong USB dung Inno Setup (/VERYSILENT) thay vi /quiet, tu thu lai tham so Inno!
+            if (!_cancelFlag && string.Equals(app.Id, "foxit", StringComparison.OrdinalIgnoreCase) && silent.IndexOf("VERYSILENT", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                if (CheckAppInstalled(app, ReadInstalledDisplayNames(), ReadInstalledAppxPackageFolders()))
+                    return true;
+                string innoSw = "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART";
+                AddLog("🔄 Thử lại Foxit với tham số bộ cài Inno Setup: " + innoSw);
+                int code2 = RunInstallerWithMsiRetry(filePath, innoSw, out outTxt, instTimeoutMs);
+                if (IsInstallerSuccessCode(code2)) return true;
+            }
+
+            if (CheckAppInstalled(app, ReadInstalledDisplayNames(), ReadInstalledAppxPackageFolders()))
+                return true;
 
             AddLog("⚠ Bộ cài trả mã " + code + " với tham số [" + silent + "]" + (_hasWinget && !string.IsNullOrEmpty(app.WingetId) ? " — thử tự động cài qua Winget…" : ""));
             return TryWingetInstallFallback(app);
