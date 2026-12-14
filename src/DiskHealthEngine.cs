@@ -42,6 +42,8 @@ namespace DiskHealthLib
 
         public const uint IOCTL_STORAGE_QUERY_PROPERTY = 0x002D1400;
         public const uint IOCTL_ATA_PASS_THROUGH = 0x0004D02C;
+        public const uint IOCTL_SCSI_MINIPORT = 0x0004D008;
+        public const uint IOCTL_SCSI_GET_ADDRESS = 0x00041018;
         public const uint IOCTL_DISK_GET_LENGTH_INFO = 0x0007405C;
         public const uint SMART_RCV_DRIVE_DATA = 0x0007C088;
 
@@ -137,12 +139,32 @@ namespace DiskHealthLib
         private const int ProtoSize = 40;        // STORAGE_PROTOCOL_SPECIFIC_DATA (Win10 SDK)
         private const int LogLen = 512;
 
+        public static bool IsValid(NvmeLog l)
+        {
+            if (l == null) return false;
+            // Theo dac ta NVMe 5.14.1.2: AvailableSpare va SpareThreshold nam trong 0..100%.
+            // Gia tri > 100 (vd 255 / 0xFF tu buffer CSMI RAID bi loi) la du lieu rac, khong duoc tinh 0% health!
+            if (l.AvailableSpare < 0 || l.AvailableSpare > 100) return false;
+            if (l.SpareThreshold < 0 || l.SpareThreshold > 100) return false;
+            bool allCountersZero = l.PowerOnHours == 0 && l.PowerCycles == 0
+                                && l.DataUnitsRead == 0 && l.DataUnitsWritten == 0;
+            if (allCountersZero && l.AvailableSpare == 0 && (l.PercentUsed == 0 || l.PercentUsed >= 200))
+                return false;
+            if (l.PercentUsed >= 255 && l.AvailableSpare == 0 && l.PowerOnHours == 0)
+                return false;
+            return true;
+        }
+
         public static NvmeLog Read(int driveIndex)
         {
-            // Thu RW truoc (mot so driver NVMe hang thu ba yeu cau RW), roi moi thu query-only
+            // Thu RW truoc (mot so driver NVMe / Intel VMD yeu cau RW), neu khong doc duoc thu tiep query-only
             using (SafeFileHandle hRw = Native.OpenDrive(driveIndex, true))
             {
-                if (!hRw.IsInvalid) return Read(hRw);
+                if (!hRw.IsInvalid)
+                {
+                    NvmeLog r = Read(hRw);
+                    if (r != null) return r;
+                }
             }
             using (SafeFileHandle hRo = Native.OpenDrive(driveIndex, false))
             {
@@ -155,20 +177,129 @@ namespace DiskHealthLib
             BitConverter.GetBytes(v).CopyTo(buf, off);
         }
 
+        private static bool HasNonZero(byte[] d, int offset, int count)
+        {
+            if (d == null || offset < 0 || offset + count > d.Length) return false;
+            for (int i = 0; i < count; i++)
+                if (d[offset + i] != 0) return true;
+            return false;
+        }
+
         public static NvmeLog Read(SafeFileHandle h)
         {
-            byte[] inBuf = new byte[QueryHdr + ProtoSize + LogLen];
+            // 1. StorageAdapterProtocolSpecificProperty (49) - chuan stornvme.sys
+            // 2. StorageDeviceProtocolSpecificProperty  (50) - chuan Intel VMD (iaStorVD.sys) & driver hang thu ba
+            // Thu ca SubValue = 0 va SubValue = 0xFFFFFFFF (NVME_NAMESPACE_ALL), voi buffer 512B va 4096B (page-aligned)
+            uint[] propIds = new uint[] { 49, 50 };
+            uint[] subVals = new uint[] { 0, 0xFFFFFFFFu };
+            int[] bufLens = new int[] { 512, 4096 };
+            foreach (uint propId in propIds)
+            {
+                foreach (uint subVal in subVals)
+                {
+                    foreach (int reqLen in bufLens)
+                    {
+                        NvmeLog log = QueryProtocolLog(h, propId, subVal, reqLen);
+                        if (IsValid(log))
+                        {
+                            Native.LastError = null;
+                            return log;
+                        }
+                    }
+                }
+            }
+
+            byte portNum = 0, pathId = 0, targetId = 0, lun = 0;
+            bool hasScsiAddr = TryGetScsiAddress(h, out portNum, out pathId, out targetId, out lun);
+
+            // 3. Intel RST NVMe Miniport Passthrough ("IntelNvm", ControlCode = 0xF0002808)
+            NvmeLog intelRst = ReadIntelRstNvmeMiniport(h, pathId, targetId, lun);
+            if (IsValid(intelRst))
+            {
+                Native.LastError = null;
+                return intelRst;
+            }
+
+            // 4. Intel VMD / VROC NVMe RAID Miniport Passthrough ("NvmeRAID", ControlCode = 0xE0002000)
+            if (hasScsiAddr)
+            {
+                NvmeLog intelVroc = ReadIntelVrocNvmeMiniport(h, pathId, targetId, lun);
+                if (IsValid(intelVroc))
+                {
+                    Native.LastError = null;
+                    return intelVroc;
+                }
+            }
+
+            // 5. Fallback qua handle \\.\Scsi{PortNumber}: (mot so ban driver Intel RST/VMD chi nhan IOCTL_SCSI_MINIPORT tren ScsiPort)
+            if (hasScsiAddr)
+            {
+                try
+                {
+                    using (SafeFileHandle hScsi = Native.CreateFile(
+                        @"\\.\Scsi" + portNum + ":",
+                        Native.GENERIC_READ | Native.GENERIC_WRITE,
+                        Native.FILE_SHARE_READ | Native.FILE_SHARE_WRITE,
+                        IntPtr.Zero, Native.OPEN_EXISTING, 0, IntPtr.Zero))
+                    {
+                        if (!hScsi.IsInvalid)
+                        {
+                            NvmeLog scsiRst = ReadIntelRstNvmeMiniport(hScsi, pathId, targetId, lun);
+                            if (IsValid(scsiRst)) { Native.LastError = null; return scsiRst; }
+
+                            NvmeLog scsiVroc = ReadIntelVrocNvmeMiniport(hScsi, pathId, targetId, lun);
+                            if (IsValid(scsiVroc)) { Native.LastError = null; return scsiVroc; }
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            // 6. Generic NVMe Miniport Passthrough ("NvmeMini", ControlCode = 0xE0002000)
+            NvmeLog miniLog = ReadNvmeMiniport(h);
+            if (IsValid(miniLog))
+            {
+                Native.LastError = null;
+                return miniLog;
+            }
+
+            return null;
+        }
+
+        private static bool TryGetScsiAddress(SafeFileHandle h, out byte portNum, out byte pathId, out byte targetId, out byte lun)
+        {
+            portNum = pathId = targetId = lun = 0;
+            try
+            {
+                byte[] addrBuf = new byte[8];
+                int addrRet;
+                if (Native.DeviceIoControl(h, Native.IOCTL_SCSI_GET_ADDRESS, null, 0, addrBuf, addrBuf.Length, out addrRet, IntPtr.Zero) && addrRet >= 8)
+                {
+                    portNum = addrBuf[4];
+                    pathId = addrBuf[5];
+                    targetId = addrBuf[6];
+                    lun = addrBuf[7];
+                    return true;
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        private static NvmeLog QueryProtocolLog(SafeFileHandle h, uint propertyId, uint subValue, int reqLen)
+        {
+            byte[] inBuf = new byte[QueryHdr + ProtoSize + reqLen];
             byte[] outBuf = new byte[inBuf.Length];
 
-            W32(inBuf, 0, 49);                 // StorageDeviceProtocolSpecificProperty
+            W32(inBuf, 0, propertyId);         // 49 = StorageAdapterProtocolSpecificProperty, 50 = StorageDeviceProtocolSpecificProperty
             W32(inBuf, 4, 0);                  // PropertyStandardQuery
             int p = QueryHdr;
             W32(inBuf, p + 0, 3);              // ProtocolTypeNvme
             W32(inBuf, p + 4, 2);              // NVMeDataTypeLogPage
             W32(inBuf, p + 8, 2);              // ProtocolDataRequestValue = log page 02h (SMART/Health)
-            W32(inBuf, p + 12, 0);             // SubValue
+            W32(inBuf, p + 12, subValue);      // SubValue (0 or 0xFFFFFFFF)
             W32(inBuf, p + 16, ProtoSize);     // ProtocolDataOffset
-            W32(inBuf, p + 20, LogLen);        // ProtocolDataLength
+            W32(inBuf, p + 20, (uint)reqLen);  // ProtocolDataLength
 
             int ret;
             if (!Native.DeviceIoControl(h, Native.IOCTL_STORAGE_QUERY_PROPERTY, inBuf, inBuf.Length,
@@ -188,10 +319,136 @@ namespace DiskHealthLib
                 Native.Note("NVMe SMART", string.Format("Offset/Length bất thường (off={0}, len={1}, ret={2})", dataOff, dataLen, ret));
                 return null;
             }
+            if (!HasNonZero(outBuf, start, LogLen)) return null;
 
             byte[] d = new byte[LogLen];
             Array.Copy(outBuf, start, d, 0, LogLen);
             return Parse(d);
+        }
+
+        private static NvmeLog ReadIntelRstNvmeMiniport(SafeFileHandle h, byte pathId, byte targetId, byte lun)
+        {
+            try
+            {
+                // SRB_IO_CONTROL (28B) + INTEL_NVME_PAYLOAD (136B) + DataBuffer (4096B) = 4260B
+                const int srbLen = 28;
+                const int payloadLen = 136;
+                const int dataLen = 4096;
+                byte[] buf = new byte[srbLen + payloadLen + dataLen];
+
+                W32(buf, 0, srbLen);                                       // HeaderLength = 28
+                Encoding.ASCII.GetBytes("IntelNvm").CopyTo(buf, 4);        // Signature = "IntelNvm"
+                W32(buf, 12, 10);                                          // Timeout (s)
+                W32(buf, 16, 0xF0002808u);                                 // IOCTL_INTEL_NVME_PASS_THROUGH
+                W32(buf, 20, 0);                                           // ReturnCode
+                W32(buf, 24, (uint)(payloadLen + dataLen));                // Length = sizeof(struct) - sizeof(SRB)
+
+                buf[28] = 1;                                               // Payload.Version = 1
+                buf[29] = pathId;                                          // Payload.PathId
+                buf[30] = 0;                                               // Payload.TargetID (Intel RST convention)
+                buf[31] = 0;                                               // Payload.Lun
+                W32(buf, 32 + 0, 0x02u);                                   // CDW0: Opcode 0x02 (Get Log Page)
+                W32(buf, 32 + 4, 0xFFFFFFFFu);                             // NSID = NVME_NAMESPACE_ALL
+                W32(buf, 32 + 40, ((512u / 4u - 1u) << 16) | 0x02u);       // CDW10: NUMD=127, LID=02h
+                W32(buf, 28 + 84, 0);                                      // QueueId = 0 (Admin)
+                W32(buf, 28 + 88, (uint)(srbLen + payloadLen));            // ParamBufLen = 164 (SRB + Payload)
+                W32(buf, 28 + 92, dataLen);                                // ReturnBufferLen = 4096
+
+                int ret;
+                if (!Native.DeviceIoControl(h, Native.IOCTL_SCSI_MINIPORT, buf, buf.Length, buf, buf.Length, out ret, IntPtr.Zero))
+                    return null;
+                if (!HasNonZero(buf, srbLen + payloadLen, LogLen))
+                    return null;
+
+                byte[] d = new byte[LogLen];
+                Array.Copy(buf, srbLen + payloadLen, d, 0, LogLen);
+                return Parse(d);
+            }
+            catch { return null; }
+        }
+
+        private static NvmeLog ReadIntelVrocNvmeMiniport(SafeFileHandle h, byte pathId, byte targetId, byte lun)
+        {
+            try
+            {
+                // Intel VMD / VROC ("NvmeRAID"): NVME_PASS_THROUGH_IOCTL (152B header + 4096B DataBuffer = 4248B)
+                const int srbLen = 28;
+                const int hdrLen = 152;
+                const int dataLen = 4096;
+                int totalLen = hdrLen + dataLen;
+                byte[] buf = new byte[totalLen];
+
+                uint vmdAddr = 0x86000000u + ((uint)pathId << 16) + ((uint)targetId << 8) + lun;
+
+                W32(buf, 0, srbLen);                                       // HeaderLength = 28
+                Encoding.ASCII.GetBytes("NvmeRAID").CopyTo(buf, 4);        // Signature = "NvmeRAID"
+                W32(buf, 12, 40);                                          // Timeout = 40s
+                W32(buf, 16, 0xE0002000u);                                 // NVME_PASS_THROUGH_SRB_IO_CODE
+                W32(buf, 20, vmdAddr);                                     // ReturnCode = VMD bus/target/lun tag
+                W32(buf, 24, (uint)(totalLen - srbLen));                   // Length = sizeof(struct) - sizeof(SRB)
+
+                W32(buf, 52 + 0, 0x02u);                                   // NVMeCmd[0]: Opcode 0x02 (Get Log Page)
+                W32(buf, 52 + 4, 0xFFFFFFFFu);                             // NVMeCmd[1]: NSID = -1
+                W32(buf, 52 + 40, ((512u / 4u - 1u) << 16) | 0x02u);       // NVMeCmd[10]: NUMD=127, LID=02h
+                W32(buf, 132, 2);                                          // Direction = NVME_FROM_DEV_TO_HOST
+                W32(buf, 136, 0);                                          // QueueId = 0
+                W32(buf, 140, dataLen);                                    // DataBufferLen = 4096
+                W32(buf, 144, 0);                                          // MetaDataLen = 0
+                W32(buf, 148, (uint)totalLen);                             // ReturnBufferLen = sizeof(NVME_PASS_THROUGH_IOCTL) = 4248
+                buf[hdrLen] = 1;                                           // DataBuffer[0] = 1 (required by Intel VROC/VMD)
+
+                int ret;
+                if (!Native.DeviceIoControl(h, Native.IOCTL_SCSI_MINIPORT, buf, buf.Length, buf, buf.Length, out ret, IntPtr.Zero))
+                    return null;
+                // Kiem tra co du lieu khac ngoai byte DataBuffer[0]=1 ban dau
+                if (!HasNonZero(buf, hdrLen + 1, LogLen - 1))
+                    return null;
+
+                byte[] d = new byte[LogLen];
+                Array.Copy(buf, hdrLen, d, 0, LogLen);
+                return Parse(d);
+            }
+            catch { return null; }
+        }
+
+        private static NvmeLog ReadNvmeMiniport(SafeFileHandle h)
+        {
+            try
+            {
+                // SRB_IO_CONTROL (28B) + VendorSpecific (24B) + NVMeCmd (64B) + CplEntry (16B) + Dir/Q/Lens (20B) = 152B + DataBuffer (4096B)
+                const int srbLen = 28;
+                const int hdrLen = 152;
+                const int dataLen = 4096;
+                int totalLen = hdrLen + dataLen;
+                byte[] buf = new byte[totalLen];
+
+                W32(buf, 0, srbLen);
+                Encoding.ASCII.GetBytes("NvmeMini").CopyTo(buf, 4);
+                W32(buf, 12, 40);
+                W32(buf, 16, 0xE0002000u);                                 // NVME_PASS_THROUGH_SRB_IO_CODE
+                W32(buf, 20, 0);
+                W32(buf, 24, (uint)(totalLen - srbLen));
+
+                W32(buf, 52 + 0, 0x02u);                                   // CDW0: Opcode 0x02 (Get Log Page)
+                W32(buf, 52 + 4, 0xFFFFFFFFu);                             // NSID
+                W32(buf, 52 + 40, ((512u / 4u - 1u) << 16) | 0x02u);       // CDW10: NUMD=127, LID=02h
+                W32(buf, 132, 2);                                          // Direction = NVME_FROM_DEV_TO_HOST
+                W32(buf, 136, 0);                                          // QueueId = 0
+                W32(buf, 140, dataLen);                                    // DataBufferLen = 4096
+                W32(buf, 144, 0);                                          // MetaDataLen = 0
+                W32(buf, 148, (uint)totalLen);                             // ReturnBufferLen = sizeof(NVME_PASS_THROUGH_IOCTL) = 4248
+
+                int ret;
+                if (!Native.DeviceIoControl(h, Native.IOCTL_SCSI_MINIPORT, buf, buf.Length, buf, buf.Length, out ret, IntPtr.Zero))
+                    return null;
+                if (!HasNonZero(buf, hdrLen, LogLen))
+                    return null;
+
+                byte[] d = new byte[LogLen];
+                Array.Copy(buf, hdrLen, d, 0, LogLen);
+                return Parse(d);
+            }
+            catch { return null; }
         }
 
         private static BigInteger U128(byte[] d, int off)
@@ -386,6 +643,13 @@ namespace DiskHealthLib
 
             byte[] data = new byte[512];
             Array.Copy(buf, hdr, data, 0, 512);
+            bool anyNonZero = false;
+            for (int i = 0; i < 512; i++) { if (data[i] != 0) { anyNonZero = true; break; } }
+            if (!anyNonZero)
+            {
+                byte[] legacy = SmartRcvDriveDataFallback(h, command, feature, lbaLow, lbaMid, lbaHigh, driveIndex);
+                if (legacy != null) return legacy;
+            }
             return data;
         }
 
@@ -866,10 +1130,15 @@ namespace DiskHealthLib
                 new Quirk
                 {
                     Name = "WD / SanDisk SATA SSD",
-                    ModelRegex = @"^(WDC WDS|WD Blue SA|WD Green|SanDisk (SD|SSD PLUS|Ultra))",
+                    ModelRegex = @"^(WDC WDS|WD Blue SA|WD Green|SanDisk (SD|SSD PLUS|Ultra|X\d00|Z\d00))",
                     Verified = false,
-                    Notes = "#169 Remaining Lifetime Percentage.",
-                    WearRules = { new WearRule { AttrId = 169, Mode = WearMode.NormalizedRemaining, Name = "Remaining Lifetime Percentage" } },
+                    Notes = "#169/#233 Remaining Lifetime hoac #230 Media Wearout; #241 = Total_GB_Written.",
+                    WearRules =
+                    {
+                        new WearRule { AttrId = 169, Mode = WearMode.NormalizedRemaining, Name = "Remaining Lifetime Percentage" },
+                        new WearRule { AttrId = 233, Mode = WearMode.NormalizedRemaining, Name = "Media Wearout Indicator" },
+                    },
+                    Written = new WriteRule { AttrId = 241, BytesPerUnit = 1073741824, Name = "Total_GB_Written", Verified = false },
                 },
             };
         }
@@ -1079,12 +1348,12 @@ namespace DiskHealthLib
             if (a.Any(x => (x.Id == 3 && x.Raw16 > 0) || x.Id == 2 || x.Id == 220 || x.Id == 222))
                 return false;
             if (a.Any(x => x.Id == 169 || x.Id == 173 || x.Id == 177 || x.Id == 202 || x.Id == 209
-                        || x.Id == 231 || x.Id == 232 || x.Id == 233 || x.Id == 245))
+                        || x.Id == 230 || x.Id == 231 || x.Id == 232 || x.Id == 233 || x.Id == 245))
                 return true;
             return null;
         }
 
-        public static HealthResult Sata(List<AtaAttr> attrs, bool isSsd, bool strict = false, Quirk quirk = null)
+        public static HealthResult Sata(List<AtaAttr> attrs, bool isSsd, bool strict = false, Quirk quirk = null, string model = null)
         {
             double cond = 1.0;
             List<string> errIds = new List<string>();
@@ -1103,12 +1372,14 @@ namespace DiskHealthLib
                         deg = Math.Min(strict ? 100 : 90, cnt * (strict ? 5.0 : 1.0));
                         break;
                     case 187:
-                    case 188:
-                    case 184: // reported uncorrect / command timeout / end-to-end
+                    case 184: // reported uncorrect / end-to-end
                         deg = Math.Min(strict ? 100 : 40, cnt * (strict ? 5.0 : 0.5));
                         break;
-                    case 199: // UDMA CRC (thuong do cap) - nhe
-                        deg = Math.Min(20, cnt * 0.2);
+                    case 188: // Command Timeout (theo chuan HD Sentinel: chi phat Health khi strict, binh thuong canh bao o Performance)
+                        if (strict) deg = Math.Min(100, cnt * 5.0);
+                        break;
+                    case 199: // UDMA CRC (theo chuan HD Sentinel: loi lich su cap SATA khong tru % Health, chi tru khi strict)
+                        if (strict) deg = Math.Min(20, cnt * 0.2);
                         break;
                     case 10:  // Spin retry
                         deg = Math.Min(50, cnt * 5.0);
@@ -1156,10 +1427,18 @@ namespace DiskHealthLib
                     wear = WearFromQuirk(attrs, quirk, out wsrc);
                     conf = quirk.Verified ? "model-verified" : "model-unverified";
                 }
-                if (!wear.HasValue)
+                // Neu Quirk chua xac thuc (model-unverified) ma Current giu co dinh 100%, doi chieu them GenericWear
+                // de khong bo sot % hao mon that nam trong Raw16 hoac thuoc tinh phu (#230/#169/#231/#173)
+                if (!wear.HasValue || ((quirk == null || !quirk.Verified) && wear.Value >= 100))
                 {
-                    wear = GenericWear(attrs, out wsrc);
-                    conf = "generic";
+                    string gwSrc;
+                    double? gw = GenericWear(attrs, out gwSrc, model);
+                    if (gw.HasValue && (!wear.HasValue || gw.Value < wear.Value))
+                    {
+                        wear = gw;
+                        wsrc = gwSrc;
+                        conf = (quirk != null && !quirk.Verified) ? "model-unverified" : "generic";
+                    }
                 }
             }
 
@@ -1203,7 +1482,7 @@ namespace DiskHealthLib
 
         internal static bool IsErrorAttr(byte id)
         {
-            return id == 5 || id == 10 || id == 184 || id == 187 || id == 188 || id == 196 || id == 197 || id == 198;
+            return id == 5 || id == 10 || id == 184 || id == 187 || id == 196 || id == 197 || id == 198;
         }
 
         private static double? WearFromQuirk(List<AtaAttr> a, Quirk q, out string src)
@@ -1231,24 +1510,132 @@ namespace DiskHealthLib
             return best.Key;
         }
 
-        private static double? GenericWear(List<AtaAttr> a, out string src)
+        private static bool RawHighZero(AtaAttr at)
+        {
+            return at.Raw[2] == 0 && at.Raw[3] == 0 && at.Raw[4] == 0 && at.Raw[5] == 0;
+        }
+
+        private static double? GenericWear(List<AtaAttr> a, out string src, string model = null)
         {
             src = "";
+            if (a == null || a.Count == 0) return null;
+            string mUp = (model ?? "").ToUpperInvariant();
+            bool isWdSanDisk = mUp.Contains("WD") || mUp.Contains("WDC") || mUp.Contains("SANDISK");
+            bool isSkHynix = mUp.Contains("HYNIX") || mUp.StartsWith("HFS") || mUp.StartsWith("HFM");
             List<KeyValuePair<double, string>> cands = new List<KeyValuePair<double, string>>();
-            KeyValuePair<int, string>[] genericAttrs = new[]
+
+            // 1. #231 (0xE7) SSD Life Left (Kingston / Phison / Maxio / Realtek / JMicron / Transcend / ADATA / OEM)
+            AtaAttr a231 = a.FirstOrDefault(x => x.Id == 231);
+            if (a231 != null)
             {
-                new KeyValuePair<int, string>(231, "SSD Life Left"),
-                new KeyValuePair<int, string>(233, "Media Wearout Indicator"),
-                new KeyValuePair<int, string>(209, "Remaining Drive Life"),
-                new KeyValuePair<int, string>(169, "Remaining Lifetime Percentage"),
-            };
-            foreach (KeyValuePair<int, string> pair in genericAttrs)
-            {
-                AtaAttr at = a.FirstOrDefault(x => x.Id == pair.Key);
-                // Chap nhan Current == 0 khi Worst == 0 (SSD da mon het tuoi tho)
-                if (at != null && at.Current <= 100 && (at.Current >= 1 || at.Worst == 0))
-                    cands.Add(new KeyValuePair<double, string>(at.Current, "#" + pair.Key + " " + pair.Value));
+                if (a231.Current <= 100 && ((a231.Current >= 1 && a231.Current < 100) || (a231.Current == 0 && a231.Worst == 0)))
+                    cands.Add(new KeyValuePair<double, string>(a231.Current, "#231 SSD Life Left"));
+                else if (a231.Current == 100 && RawHighZero(a231) && a231.Raw16 >= 1 && a231.Raw16 <= 99)
+                    cands.Add(new KeyValuePair<double, string>(a231.Raw16, "#231 SSD Life Left"));
+                else if (a231.Current == 100)
+                    cands.Add(new KeyValuePair<double, string>(100, "#231 SSD Life Left"));
             }
+
+            // 2. #233 (0xE9) Media Wearout Indicator (Intel / Micron / SK Hynix / LiteOn / WD)
+            AtaAttr a233 = a.FirstOrDefault(x => x.Id == 233);
+            if (a233 != null && a233.Current <= 100 && (a233.Current >= 1 || a233.Worst == 0))
+                cands.Add(new KeyValuePair<double, string>(a233.Current, "#233 Media Wearout Indicator"));
+
+            // 3. #209 (0xD1) Remaining Drive Life
+            AtaAttr a209 = a.FirstOrDefault(x => x.Id == 209);
+            if (a209 != null && a209.Current <= 100 && (a209.Current >= 1 || a209.Worst == 0))
+                cands.Add(new KeyValuePair<double, string>(a209.Current, "#209 Remaining Drive Life"));
+
+            // 4. #169 (0xA9) Remaining Lifetime Percentage (Silicon Motion SM2258XT/SM2259XT / Realtek / Phison / Maxio / Eekoo / KingSpec)
+            // Luu y: Tren SK Hynix (#168 = Min Erase <= #169 = Max Erase), #169 khong phai la % Remain Life.
+            // Tren SMI/Realtek/OEM, Current thuong giu 100 co dinh va ghi % con lai thuc te vao Raw16 / Raw[0] (ke ca khi Raw[2..5] != 0)!
+            AtaAttr a169 = a.FirstOrDefault(x => x.Id == 169);
+            if (a169 != null && !isSkHynix)
+            {
+                AtaAttr a168 = a.FirstOrDefault(x => x.Id == 168);
+                bool looksLikeSkHynixMaxErase = (a168 != null && a168.Raw32 > 0 && a168.Raw32 <= a169.Raw32 && a.Any(x => x.Id == 233 || x.Id == 231));
+                if (!looksLikeSkHynixMaxErase)
+                {
+                    if (a169.Current <= 100 && ((a169.Current >= 1 && a169.Current < 100) || (a169.Current == 0 && a169.Worst == 0)))
+                        cands.Add(new KeyValuePair<double, string>(a169.Current, "#169 Remaining Lifetime Percentage"));
+                    else if (a169.Raw16 >= 1 && a169.Raw16 <= 99)
+                        cands.Add(new KeyValuePair<double, string>(a169.Raw16, "#169 Remaining Lifetime Percentage"));
+                    else if (a169.Current == 100 && a169.Raw[0] >= 1 && a169.Raw[0] <= 99)
+                        cands.Add(new KeyValuePair<double, string>(a169.Raw[0], "#169 Remaining Lifetime Percentage"));
+                    else if (a169.Current == 100)
+                        cands.Add(new KeyValuePair<double, string>(100, "#169 Remaining Lifetime Percentage"));
+                }
+            }
+
+            // 5. #202 (0xCA) Percent Lifetime Used / SSD Life Left (Crucial / Micron / SiliconMotionCVC / Maxio / OEM)
+            AtaAttr a202 = a.FirstOrDefault(x => x.Id == 202);
+            if (a202 != null)
+            {
+                if (a202.Current <= 100 && ((a202.Current >= 1 && a202.Current < 100) || (a202.Current == 0 && a202.Worst == 0)))
+                    cands.Add(new KeyValuePair<double, string>(a202.Current, "#202 Percent Lifetime Remaining"));
+                else if (a202.Raw48 >= 1 && a202.Raw48 <= 100)
+                    cands.Add(new KeyValuePair<double, string>(Math.Max(0, 100 - a202.Raw48), "#202 Percent Lifetime Used"));
+                else if (a202.Current == 100 && a202.Raw[1] == 0 && a202.Raw[0] >= 1 && a202.Raw[0] <= 100)
+                    cands.Add(new KeyValuePair<double, string>(Math.Max(0, 100 - a202.Raw[0]), "#202 Percent Lifetime Used"));
+                else if (a202.Current == 100)
+                    cands.Add(new KeyValuePair<double, string>(100, "#202 Percent Lifetime Remaining"));
+            }
+
+            // 6. #177 (0xB1) Wear Leveling Count (Samsung / SK Hynix / LiteOn / OEM)
+            AtaAttr a177 = a.FirstOrDefault(x => x.Id == 177);
+            if (a177 != null && a177.Current <= 100 && ((a177.Current >= 1 && a177.Current < 100) || (a177.Current == 0 && a177.Worst == 0)))
+                cands.Add(new KeyValuePair<double, string>(a177.Current, "#177 Wear Leveling Count"));
+
+            // 7. #173 (0xAD) Average Block Erase / Wear Leveling Count (SMI / Phison / ADATA / Eekoo / Lexar)
+            AtaAttr a173 = a.FirstOrDefault(x => x.Id == 173);
+            if (a173 != null && a173.Current <= 100 && ((a173.Current >= 1 && a173.Current < 100) || (a173.Current == 0 && a173.Worst == 0)))
+                cands.Add(new KeyValuePair<double, string>(a173.Current, "#173 Wear Leveling / Avg Erase Count"));
+
+            // 8. #230 (0xE6) Media Wearout Indicator (WD Green/Blue & SanDisk FlagLifeSanDisk1 [Raw[1]=%used] / FlagLifeSanDisk0_1 [Raw16=0.01%])
+            AtaAttr a230 = a.FirstOrDefault(x => x.Id == 230);
+            if (a230 != null)
+            {
+                bool hasSanDisk1Sig = a.Any(x => x.Id == 238 || (isWdSanDisk && x.Id == 165));
+                if (a230.Current <= 100 && ((a230.Current >= 1 && a230.Current < 100) || (a230.Current == 0 && a230.Worst == 0)))
+                    cands.Add(new KeyValuePair<double, string>(a230.Current, "#230 Media Wearout Indicator"));
+                else if (hasSanDisk1Sig && a230.Raw[1] >= 1 && a230.Raw[1] <= 100)
+                    cands.Add(new KeyValuePair<double, string>(100 - a230.Raw[1], "#230 Media Wearout Indicator"));
+                else if (RawHighZero(a230) && a230.Raw16 >= 100 && a230.Raw16 <= 10000)
+                    cands.Add(new KeyValuePair<double, string>(MathCompat.Clamp(100.0 - Math.Round(a230.Raw16 / 100.0), 0, 100), "#230 Media Wearout Indicator"));
+                else if (isWdSanDisk && a230.Raw[1] >= 1 && a230.Raw[1] <= 100 && !RawHighZero(a230))
+                    cands.Add(new KeyValuePair<double, string>(100 - a230.Raw[1], "#230 Media Wearout Indicator"));
+                else if (isWdSanDisk && RawHighZero(a230) && a230.Raw16 >= 1 && a230.Raw16 <= 99)
+                    cands.Add(new KeyValuePair<double, string>(100 - a230.Raw16, "#230 Media Wearout Indicator"));
+            }
+
+            // 9. #245 (0xF5) Remaining Drive Life (SMI / Maxio / Yeestor / SanDiskCloud - bo qua khi co #231 vi Kingston dung #245 cho Max Erase Count)
+            if (a231 == null)
+            {
+                AtaAttr a245 = a.FirstOrDefault(x => x.Id == 245);
+                if (a245 != null && a245.Current <= 100 && ((a245.Current >= 1 && a245.Current < 100) || (a245.Current == 0 && a245.Worst == 0)))
+                    cands.Add(new KeyValuePair<double, string>(a245.Current, "#245 Remaining Drive Life"));
+            }
+
+            // 10. Silicon Motion (#167 Average Erase Count / #168 Max Erase Count of Spec) fallback khi firmware giu #169 = 100
+            if (!isSkHynix && (cands.Count == 0 || cands.All(c => c.Key >= 100)))
+            {
+                AtaAttr a167 = a.FirstOrDefault(x => x.Id == 167);
+                AtaAttr a168 = a.FirstOrDefault(x => x.Id == 168);
+                if (a167 != null && a168 != null && a168.Raw32 >= 300 && a168.Raw32 <= 100000 && a167.Raw32 > 0 && a167.Raw32 <= a168.Raw32 * 2)
+                {
+                    double smiLife = Math.Round(MathCompat.Clamp(100.0 - (a167.Raw32 * 100.0 / a168.Raw32), 0, 100));
+                    cands.Add(new KeyValuePair<double, string>(smiLife, "#167/#168 Avg/Max P/E Erase Count"));
+                }
+            }
+
+            // 11. #232 (0xE8) Available Reserved Space / Endurance Remaining (fallback khi chua co thuoc tinh nao < 100)
+            if (cands.Count == 0 || cands.All(c => c.Key >= 100))
+            {
+                AtaAttr a232 = a.FirstOrDefault(x => x.Id == 232);
+                if (a232 != null && a232.Current <= 100 && ((a232.Current >= 1 && a232.Current < 100) || (a232.Current == 0 && a232.Worst == 0)))
+                    cands.Add(new KeyValuePair<double, string>(a232.Current, "#232 Available Reserved Space"));
+            }
+
             if (cands.Count == 0) return null;
             KeyValuePair<double, string> best = cands.OrderBy(c => c.Key).First();
             src = best.Value;
@@ -1427,7 +1814,7 @@ namespace DiskHealthLib
                 r.Kind = isSsd ? (d.FormFactorCode == 5 ? DriveKind.M2Sata : DriveKind.SataSsd).ToString() : DriveKind.Hdd.ToString();
 
             Quirk q = QuirkTable.Match(r.Model);
-            HealthResult h = HealthCalc.Sata(attrs, isSsd, strict, q);
+            HealthResult h = HealthCalc.Sata(attrs, isSsd, strict, q, r.Model);
             r.Health = h.Health;
             r.HealthSource = h.Source;
             r.HealthConfidence = h.Confidence;
@@ -1445,12 +1832,41 @@ namespace DiskHealthLib
                 r.TbWritten = Math.Round(bytes.Value / 1e12, 3);
                 r.TbwApprox = !verified;
             }
-            AtaAttr lbaRead = attrs.FirstOrDefault(a => a.Id == 242);
-            if (lbaRead != null && q != null && q.Written != null && q.Written.AttrId == 241 && q.Written.BytesPerUnit > 0)
+            else if (isSsd)
             {
-                double rBytes = lbaRead.Raw48 * q.Written.BytesPerUnit;
-                if (MathCompat.IsFinite(rBytes) && rBytes > 0)
-                    r.TbRead = Math.Round(rBytes / 1e12, 3);
+                // Generic SATA SSD TBW fallback (#241 / #246): >= 2,000,000 la don vi LBA 512B; < 200,000 tren SMI/Phison/Maxio/Realtek la GiB
+                AtaAttr wAttr = attrs.FirstOrDefault(a => a.Id == 241) ?? attrs.FirstOrDefault(a => a.Id == 246);
+                if (wAttr != null && wAttr.Raw48 > 0)
+                {
+                    if (wAttr.Raw48 >= 2000000L)
+                    {
+                        r.TbWritten = Math.Round((wAttr.Raw48 * 512.0) / 1e12, 3);
+                        r.TbwApprox = true;
+                    }
+                    else if (wAttr.Id == 241 && wAttr.Raw48 < 200000L && attrs.Any(a => a.Id == 231 || a.Id == 169 || a.Id == 230) && !attrs.Any(a => a.Id == 233))
+                    {
+                        r.TbWritten = Math.Round((wAttr.Raw48 * 1073741824.0) / 1e12, 3);
+                        r.TbwApprox = true;
+                    }
+                }
+            }
+            AtaAttr lbaRead = attrs.FirstOrDefault(a => a.Id == 242);
+            if (lbaRead != null && lbaRead.Raw48 > 0)
+            {
+                if (q != null && q.Written != null && q.Written.AttrId == 241 && q.Written.BytesPerUnit > 0)
+                {
+                    double rBytes = lbaRead.Raw48 * q.Written.BytesPerUnit;
+                    if (MathCompat.IsFinite(rBytes) && rBytes > 0)
+                        r.TbRead = Math.Round(rBytes / 1e12, 3);
+                }
+                else if (isSsd && lbaRead.Raw48 >= 2000000L)
+                {
+                    r.TbRead = Math.Round((lbaRead.Raw48 * 512.0) / 1e12, 3);
+                }
+                else if (isSsd && lbaRead.Raw48 < 200000L && attrs.Any(a => a.Id == 231 || a.Id == 169 || a.Id == 230) && !attrs.Any(a => a.Id == 233))
+                {
+                    r.TbRead = Math.Round((lbaRead.Raw48 * 1073741824.0) / 1e12, 3);
+                }
             }
 
             if (isSsd && h.WearHealth.HasValue)
@@ -1623,7 +2039,6 @@ namespace DiskHealthLib
                 if (matched.IsNVMe)
                 {
                     NvmeLog nv = new NvmeLog();
-                    if (sm.Temperature.HasValue) nv.TempC = sm.Temperature.Value;
                     foreach (var sa in sm.SmartAttributes)
                     {
                         string nm = (sa.Info != null ? (sa.Info.Name ?? "") : "").Trim();
@@ -1652,6 +2067,11 @@ namespace DiskHealthLib
                             case "Critical Composite Temperature Time": nv.CriticalTempMinutes = (uint)rv; break;
                         }
                     }
+                    if (!nv.TempC.HasValue && sm.Temperature.HasValue && sm.Temperature.Value >= 1 && sm.Temperature.Value <= 115)
+                        nv.TempC = sm.Temperature.Value;
+                    // Chan buffer SMART loi/rac tu DiskInfoToolkit tren Intel VMD/CSMI (vd Spare=0, Threshold=255, Used=255)
+                    if (!NvmeSmart.IsValid(nv))
+                        return false;
                     r.DataSource = "csmi-raid";
                     FillNvme(r, nv);
                     return true;
@@ -2118,7 +2538,7 @@ namespace DiskHealthLib
                     {
                         List<AtaAttr> attrs = ToAttrs(root);
                         bool ssd = IsSsd(root) ?? HealthCalc.InferSsd(attrs) ?? false;
-                        h = HealthCalc.Sata(attrs, ssd, strict, QuirkTable.Match(model));
+                        h = HealthCalc.Sata(attrs, ssd, strict, QuirkTable.Match(model), model);
                     }
                     rows.Add(new CalRow { FileName = fname, Hds = hds, Mine = h.Health, Src = h.Source, Model = model });
                 }

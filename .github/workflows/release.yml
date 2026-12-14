@@ -7,23 +7,29 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag phiên bản cần phát hành (ví dụ: v1.2.16)'
+        description: 'Tag phiên bản cần phát hành (ví dụ: v1.2.17)'
         required: true
-        default: 'v1.2.16'
+        default: 'v1.2.17'
 
 permissions:
   contents: write
 
 jobs:
   release:
-    name: Create Release & Upload LapTool.exe
-    runs-on: ubuntu-latest
+    name: Build & Publish GitHub Release
+    runs-on: windows-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Build single-file LapTool.exe from source
+        shell: powershell
+        run: |
+          powershell -ExecutionPolicy Bypass -File .\build.ps1
+
       - name: Resolve tag name
         id: meta
+        shell: bash
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             TAG="${{ inputs.tag }}"
@@ -36,17 +42,17 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: "LapTool ${{ steps.meta.outputs.tag }} — Bộ điều khiển Loa · Mic · Camera Studio, Dung lượng chuẩn ổ cứng & Custom Màn hình/Hz"
+          name: "LapTool ${{ steps.meta.outputs.tag }} — Fix chuẩn xác % sức khỏe NVMe Intel VMD/RST & SATA SSD (khớp HD Sentinel)"
           generate_release_notes: true
           body: |
-            ## 🚀 Điểm mới nổi bật trong LapTool ${{ steps.meta.outputs.tag }}
+            ## 🚀 Điểm mới & Sửa lỗi trong LapTool ${{ steps.meta.outputs.tag }}
 
-            - **🎚 Trung tâm Điều khiển Loa · Mic · Camera (`Thông số` → `Loa · Mic · Cam`):**
-              - **Loa:** chọn Loa phát mặc định, kéo âm lượng tổng & tách riêng kênh **Loa Trái (L) / Loa Phải (R)**, bật/tắt Mono Audio, mở nhanh Volume Mixer, Bass/Spatial Sound & sửa kẹt `Audiosrv`.
-              - **Mic:** chọn Mic mặc định, nút **Tắt/Bật Mic cấp hệ thống**, kéo chỉnh âm lượng thu, thử sóng & thu thử 4s, khóa/mở quyền Mic Windows & mở Mic Boost.
-              - **Camera Studio:** xem trực tiếp 16:9, chọn Camera & độ phân giải/FPS, 5 thanh kéo tinh chỉnh **Độ sáng, Tương phản, Độ tươi màu, Tông Ấm/Lạnh, Zoom 1.0×–2.5×** kèm preset màu, Lật gương, Xoay 180°, Lưới 3×3, chụp tải ảnh PNG & khóa/mở quyền Camera Windows.
-            - **💾 Dung lượng ổ cứng chuẩn thương mại (`GB` / `TB`):** hiển thị rõ dung lượng hãng (`250 GB / 500 GB / 512 GB / 1 TB (1000 GB)…`) kèm dung lượng thực nhận trên Windows, mức đã dùng & còn trống trên **Tổng quan**, **Thông số → Ổ cứng** và **Báo cáo nhanh**.
-            - **🌐 Sửa mở liên kết trình duyệt ngoài & nâng cấp hệ thống:** bổ sung `/api/open-url` & `NewWindowRequested`, engine SMART `DiskHealthLib`, hỗ trợ 2 pin ThinkPad, đổi nhanh Độ phân giải/Hz & Custom EDID CVT-RB, Windows 11 Snap Layouts.
+            - **🩺 Chuẩn hóa % Sức khỏe NVMe Intel VMD / RST (`iaStorVD.sys` / CSMI RAID):**
+              - Bổ sung truy vấn `StorageDeviceProtocolSpecificProperty (50)` với cả `SubValue = 0` & `0xFFFFFFFF`, giao thức miniport `IntelNvm` (`0xF0002808`), `NvmeRAID` (Intel VMD/VROC Gen 11–14) và fallback qua `\\.\Scsi{Port}:`.
+              - Thêm kiểm tra hợp lệ `NvmeSmart.IsValid()` chặn hoàn toàn buffer CSMI lỗi (`SpareThreshold = 255%`, `Percentage Used = 255%`) gây báo sai `0%` sức khỏe.
+            - **💾 Hiệu chỉnh chuẩn xác % Sức khỏe & TBW cho SATA / M.2 SATA SSD (khớp Hard Disk Sentinel):**
+              - Giải mã đầy đủ các thuộc tính mòn trên SSD Silicon Motion (`SM2258XT/SM2259XT`), Phison, Maxio, Realtek, Yeestor, WD/SanDisk, Kingston, Samsung, Crucial (`#169`, `#173`, `#177`, `#202`, `#209`, `#230`, `#231`, `#232`, `#233`, `#245` & tỷ lệ P/E `#167/#168`), kể cả khi firmware giữ `Current = 100` và lưu `%` thực ở `Raw`.
+              - Không trừ oan `% Sức khỏe` vì lỗi cáp lịch sử `#199 (UDMA CRC)` và `#188 (Command Timeout)` theo đúng chuẩn HD Sentinel; khôi phục đọc TBW cho các SSD OEM ngoài bảng Quirk.
 
             ### ⚡ Chạy nhanh 1 lệnh PowerShell
             ```powershell
