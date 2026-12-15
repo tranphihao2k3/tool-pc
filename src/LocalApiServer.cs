@@ -20,6 +20,7 @@ namespace LapDoctor
         private readonly MediaControlService _media;
         private readonly PhoneLinkService _phone = new PhoneLinkService();
         private readonly EventLogService _events = new EventLogService();
+        private readonly UpdateService _updater = new UpdateService();
         private readonly TcpListener _listener;
         private readonly Thread _acceptThread;
         private volatile bool _running;
@@ -35,6 +36,12 @@ namespace LapDoctor
         public Action<string> CopyClipboardCallback { get; set; }
         public Action<bool> ToggleTaskbarWidgetCallback { get; set; }
         public Action ToggleLunarWidgetCallback { get; set; }
+        public Action ExitForUpdateCallback { get; set; }
+        public Action<bool> SetHostNativeFocusCallback
+        {
+            get { return _tools != null ? _tools.SetHostNativeFocusCallback : null; }
+            set { if (_tools != null) _tools.SetHostNativeFocusCallback = value; }
+        }
         public bool IsBurnInAlertActive { get { return _burnIn != null && _burnIn.IsAlertActive; } }
 
         public LocalApiServer(HardwareService hw, StressService stress, ToolsService tools, AppInstallerService apps, string uiHtml)
@@ -211,6 +218,22 @@ namespace LapDoctor
                 if (path == "/api/burnin/open-report")
                 {
                     return _burnIn.OpenLastReport();
+                }
+                if (path == "/api/update/check")
+                {
+                    bool force = query.Contains("force=1") || query.Contains("force=true");
+                    return _updater.CheckForUpdate(force);
+                }
+                if (path == "/api/update/status")
+                {
+                    return _updater.GetStatus();
+                }
+                if (path == "/api/update/apply")
+                {
+                    return _updater.StartUpdate(() =>
+                    {
+                        if (ExitForUpdateCallback != null) ExitForUpdateCallback();
+                    });
                 }
                 if (path == "/api/events/scan")
                 {
@@ -540,12 +563,25 @@ namespace LapDoctor
                     case "taskmgr": cmd = "taskmgr.exe"; break;
                     case "msinfo": cmd = "msinfo32.exe"; break;
                     case "displays": cmd = "ms-settings:display"; break;
+                    case "winsec": cmd = "windowsdefender://threatsettings"; break;
+                    case "firewall": cmd = "firewall.cpl"; break;
+                    case "proxy": cmd = "ms-settings:network-proxy"; break;
                 }
                 if (cmd != null)
                 {
-                    var psi = new ProcessStartInfo(cmd) { UseShellExecute = true };
-                    if (target == "relmon") psi.Arguments = "/rel";
-                    Process.Start(psi);
+                    try
+                    {
+                        var psi = new ProcessStartInfo(cmd) { UseShellExecute = true };
+                        if (target == "relmon") psi.Arguments = "/rel";
+                        Process.Start(psi);
+                    }
+                    catch
+                    {
+                        if (target == "winsec")
+                        {
+                            try { Process.Start(new ProcessStartInfo("ms-settings:windowsdefender") { UseShellExecute = true }); } catch { }
+                        }
+                    }
                 }
             }
             catch { }
@@ -621,6 +657,7 @@ namespace LapDoctor
         public void Dispose()
         {
             _running = false;
+            try { _updater.Dispose(); } catch { }
             try { _burnIn.Dispose(); } catch { }
             try { _phone.Dispose(); } catch { }
             try { _listener.Stop(); } catch { }

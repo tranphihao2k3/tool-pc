@@ -50,12 +50,25 @@ namespace LapDoctor
 
         // Config
         private int _durationSec = 86400; // 24h default
+        private int _intensity = 1; // 0 = Nhe (Em ai), 1 = Vua (Can bang), 2 = Toi da (Nang)
+        private bool _thermalControl = true; // Chu dong giam tai giu mat & em quat
         private int _cpuTempLimit = 95;
         private int _gpuTempLimit = 88;
         private bool _preventSleep = true;
         private bool _checkStuckKey = true;
         private bool _checkNetwork = true;
         private bool _soundAlert = true;
+
+        // Dynamic Thermal Governor (keeps machine cool & fans quiet)
+        private volatile int _thermalScalePct = 100;     // 0..100 for CPU & RAM
+        private volatile int _diskThermalScalePct = 100; // 0..100 for SSD
+        private int _cpuTargetTemp = 74;
+        private int _gpuTargetTemp = 70;
+        private int _diskTargetTemp = 64;
+        private string _thermalMode = "normal"; // normal | throttling | cooldown | recovering | off
+        private string _thermalStatusText = "Mát mẻ · Quạt êm";
+        private int _thermalThrottleSec = 0;
+        private double _diskMaxT = 0;
 
         // Network Drop Monitoring
         private bool _netOnline;
@@ -90,6 +103,8 @@ namespace LapDoctor
         private int _curDiskHealth = 100;
         private int _primaryDriveNum = 0;
         private string _primaryDiskName = "Ổ cứng chính";
+        private bool _hasDiscreteGpu = false;
+        private string _primaryGpuName = "VGA tích hợp";
         private double _diskReadGb;
         private long _diskReadErrors;
         private long _ramBitErrors;
@@ -127,11 +142,39 @@ namespace LapDoctor
             get { lock (_lock) { return _alertActive; } }
         }
 
+        private bool ProbeDiscreteGpu(out string gpuLabel)
+        {
+            gpuLabel = "VGA Onboard";
+            try
+            {
+                var specs = _hw.GetSpecsSnapshot(false);
+                var gpus = specs != null && specs.ContainsKey("gpus") ? specs["gpus"] as List<Dictionary<string, object>> : null;
+                if (gpus != null && gpus.Count > 0)
+                {
+                    foreach (var g in gpus)
+                    {
+                        if (g != null && g.ContainsKey("isDiscrete") && Convert.ToBoolean(g["isDiscrete"]))
+                        {
+                            gpuLabel = Convert.ToString(g["name"] ?? "Card rời");
+                            return true;
+                        }
+                    }
+                    gpuLabel = Convert.ToString(gpus[0]["name"] ?? "VGA Onboard");
+                }
+            }
+            catch { }
+            return false;
+        }
+
         public Dictionary<string, object> GetState()
         {
             lock (_lock)
             {
                 _lastStatePolledUtc = DateTime.UtcNow;
+                if (!_running)
+                {
+                    _hasDiscreteGpu = ProbeDiscreteGpu(out _primaryGpuName);
+                }
                 int rem = Math.Max(0, _durationSec - _elapsedSec);
                 return new Dictionary<string, object>
                 {
@@ -139,6 +182,20 @@ namespace LapDoctor
                     { "dur", _durationSec },
                     { "elapsed", _elapsedSec },
                     { "remaining", rem },
+                    { "hasDiscreteGpu", _hasDiscreteGpu },
+                    { "testGpu", _hasDiscreteGpu },
+                    { "gpuName", _primaryGpuName },
+                    { "intensity", _intensity },
+                    { "intensityLabel", GetIntensityLabel(_intensity) },
+                    { "thermalControl", _thermalControl },
+                    { "thermalScale", _thermalScalePct },
+                    { "thermalMode", _thermalMode },
+                    { "thermalStatus", _thermalStatusText },
+                    { "thermalThrottleSec", _thermalThrottleSec },
+                    { "cpuTarget", _cpuTargetTemp },
+                    { "gpuTarget", _gpuTargetTemp },
+                    { "diskTarget", _diskTargetTemp },
+                    { "diskMaxT", Math.Round(_diskMaxT, 1) },
                     { "cpuLimit", _cpuTempLimit },
                     { "gpuLimit", _gpuTempLimit },
                     { "preventSleep", _preventSleep },
@@ -184,15 +241,21 @@ namespace LapDoctor
             {
                 if (_running) StopInternal("Khởi động lại phiên Treo Test", false);
 
-                int d, cl, gl;
+                int d, cl, gl, inten;
                 if (args.ContainsKey("dur") && int.TryParse(args["dur"], out d) && d >= 60) _durationSec = d;
                 else _durationSec = 86400;
+                if (args.ContainsKey("intensity") && int.TryParse(args["intensity"], out inten)) _intensity = Math.Max(0, Math.Min(2, inten));
+                else _intensity = 1;
+                if (args.ContainsKey("thermalControl")) _thermalControl = args["thermalControl"] != "0" && args["thermalControl"] != "false";
+                else _thermalControl = true;
                 if (args.ContainsKey("cpuLimit") && int.TryParse(args["cpuLimit"], out cl) && cl >= 65 && cl <= 105) _cpuTempLimit = cl;
                 if (args.ContainsKey("gpuLimit") && int.TryParse(args["gpuLimit"], out gl) && gl >= 60 && gl <= 100) _gpuTempLimit = gl;
                 if (args.ContainsKey("preventSleep")) _preventSleep = args["preventSleep"] != "0" && args["preventSleep"] != "false";
                 if (args.ContainsKey("checkStuckKey")) _checkStuckKey = args["checkStuckKey"] != "0" && args["checkStuckKey"] != "false";
                 if (args.ContainsKey("checkNetwork")) _checkNetwork = args["checkNetwork"] != "0" && args["checkNetwork"] != "false";
                 if (args.ContainsKey("soundAlert")) _soundAlert = args["soundAlert"] != "0" && args["soundAlert"] != "false";
+
+                ComputeThermalTargetsLocked();
 
                 // Capture initial hardware snapshots
                 var bat = LowLevelHardware.ReadBattery();
@@ -207,6 +270,7 @@ namespace LapDoctor
                 _prevMinuteBatCharge = bat.ChargePct;
 
                 var specs = _hw.GetSpecsSnapshot(false);
+                _hasDiscreteGpu = ProbeDiscreteGpu(out _primaryGpuName);
                 var disks = specs.ContainsKey("disks") ? specs["disks"] as List<Dictionary<string, object>> : null;
                 if (disks != null && disks.Count > 0)
                 {
@@ -230,6 +294,12 @@ namespace LapDoctor
                 _ramScannedGb = 0;
                 _cpuMinT = 999; _cpuMaxT = 0; _cpuSumT = 0; _cpuTempSamples = 0;
                 _gpuMinT = 999; _gpuMaxT = 0; _gpuSumT = 0; _gpuTempSamples = 0;
+                _diskMaxT = 0;
+                _thermalScalePct = 100;
+                _diskThermalScalePct = 100;
+                _thermalThrottleSec = 0;
+                _thermalMode = _thermalControl ? "normal" : "off";
+                _thermalStatusText = _thermalControl ? ("Mát mẻ · Giữ CPU ≤ " + _cpuTargetTemp + "°C") : "Tắt điều tiết (chỉ ngắt quá nhiệt)";
                 Array.Clear(_keyHoldTicks, 0, _keyHoldTicks.Length);
                 _stuckKeyName = "";
                 _netOnline = ProbeActiveNetwork(out _netAdapterName);
@@ -249,8 +319,12 @@ namespace LapDoctor
                 _checkpointPath = Path.Combine(logDir, "burnin_checkpoint_" + _startedAt.ToString("yyyyMMdd_HHmmss") + ".log");
 
                 string netStartTxt = !_checkNetwork ? "Tắt giám sát" : (_netOnline ? ("Online (" + _netAdapterName + ")") : "Chờ kết nối");
-                LogEvent(string.Format("Bắt đầu Treo Test ({0}) · SSD đầu: {1}% · Pin đầu: {2} · Mạng: {3}",
-                    FormatHms(_durationSec), _startDiskHealth, _hasBattery ? (_startBatHealth.ToString("0.0") + "%") : "Máy bàn", netStartTxt));
+                string gpuModeTxt = _hasDiscreteGpu ? ("Card rời: " + _primaryGpuName) : "Máy văn phòng (Bỏ qua GPU)";
+                string thermTxt = _thermalControl
+                    ? (_hasDiscreteGpu ? string.Format("Bật (CPU≤{0}°C / GPU≤{1}°C)", _cpuTargetTemp, _gpuTargetTemp) : string.Format("Bật (CPU≤{0}°C)", _cpuTargetTemp))
+                    : "Tắt";
+                LogEvent(string.Format("Bắt đầu Treo Test ({0}) · Mức: {1} · {2} · Giữ mát: {3} · SSD đầu: {4}% · Pin đầu: {5} · Mạng: {6}",
+                    FormatHms(_durationSec), GetIntensityLabel(_intensity), gpuModeTxt, thermTxt, _startDiskHealth, _hasBattery ? (_startBatHealth.ToString("0.0") + "%") : "Máy bàn", netStartTxt));
 
                 if (_preventSleep)
                     SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED);
@@ -303,12 +377,50 @@ namespace LapDoctor
             return new Dictionary<string, object> { { "ok", true }, { "path", p } };
         }
 
+        private static string GetIntensityLabel(int level)
+        {
+            if (level == 0) return "Nhẹ (Êm ái)";
+            if (level == 2) return "Tối đa (Nặng)";
+            return "Vừa (Cân bằng)";
+        }
+
+        private void ComputeThermalTargetsLocked()
+        {
+            // Target ceilings keep laptop/PC cool & fans quiet well below hard fault limits
+            if (_intensity == 0)
+            {
+                _cpuTargetTemp = Math.Max(50, Math.Min(65, _cpuTempLimit - 14));
+                _gpuTargetTemp = Math.Max(48, Math.Min(62, _gpuTempLimit - 14));
+                _diskTargetTemp = 58;
+            }
+            else if (_intensity == 2)
+            {
+                _cpuTargetTemp = Math.Max(60, Math.Min(82, _cpuTempLimit - 6));
+                _gpuTargetTemp = Math.Max(58, Math.Min(78, _gpuTempLimit - 6));
+                _diskTargetTemp = 70;
+            }
+            else
+            {
+                _cpuTargetTemp = Math.Max(55, Math.Min(74, _cpuTempLimit - 10));
+                _gpuTargetTemp = Math.Max(52, Math.Min(70, _gpuTempLimit - 10));
+                _diskTargetTemp = 64;
+            }
+        }
+
         private void LaunchMixedWorkers()
         {
             _workers.Clear();
+            int level = _intensity;
+            int logical = Math.Max(1, Environment.ProcessorCount);
 
-            // 1. Realistic CPU Worker (pulsing 35-65% with short bursts like real user multitasking)
-            int cpuThreads = Math.Max(1, Environment.ProcessorCount / 2);
+            // 1. Realistic CPU Worker with 3 levels + Dynamic Thermal Governor
+            int cpuThreads = level == 0 ? Math.Max(1, logical / 4)
+                           : level == 2 ? Math.Max(1, (int)Math.Round(logical * 0.85))
+                           : Math.Max(1, logical / 2);
+            int burstSec = level == 0 ? 8 : (level == 2 ? 20 : 10);
+            int burstDuty = level == 0 ? 36 : (level == 2 ? 90 : 62);
+            int cruiseDuty = level == 0 ? 20 : (level == 2 ? 75 : 38);
+
             for (int t = 0; t < cpuThreads; t++)
             {
                 var th = new Thread(() =>
@@ -317,30 +429,45 @@ namespace LapDoctor
                     var sw = Stopwatch.StartNew();
                     while (!_stopWorkers)
                     {
-                        // Cycle every 120s: 10s burst (75% duty), 110s moderate (45% duty)
+                        int scalePct = _thermalScalePct;
+                        if (scalePct <= 5)
+                        {
+                            // Active cooldown pause to drop temp & quiet fans quickly
+                            Thread.Sleep(250);
+                            continue;
+                        }
+
                         int phase = (int)(sw.Elapsed.TotalSeconds % 120);
-                        int busyMs = phase < 10 ? 75 : 45;
-                        int idleMs = 100 - busyMs;
+                        int baseBusy = phase < burstSec ? burstDuty : cruiseDuty;
+                        int effBusy = Math.Max(5, (baseBusy * scalePct) / 100);
+                        int effIdle = Math.Max(10, 100 - effBusy);
+                        if (scalePct < 50) effIdle += (50 - scalePct); // extra breathing room when cooling
 
                         var slice = Stopwatch.StartNew();
-                        while (slice.ElapsedMilliseconds < busyMs && !_stopWorkers)
+                        while (slice.ElapsedMilliseconds < effBusy && !_stopWorkers)
                         {
-                            for (int k = 0; k < 20000; k++) { a = Math.Sqrt(Math.Abs(a * b) + 1.001); if (a > 1e9) a = 1.00013; }
+                            for (int k = 0; k < 15000; k++) { a = Math.Sqrt(Math.Abs(a * b) + 1.001); if (a > 1e9) a = 1.00013; }
                         }
-                        if (!_stopWorkers) Thread.Sleep(idleMs);
+                        if (!_stopWorkers) Thread.Sleep(effIdle);
                     }
                 }) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "LapTool_BurnIn_CPU_" + t };
                 _workers.Add(th); th.Start();
             }
 
-            // 2. Realistic RAM Verification Worker (~30% free RAM, gentle pattern check)
+            // 2. Realistic RAM Verification Worker (3 levels + thermal pacing)
+            double ramFrac = level == 0 ? 0.15 : (level == 2 ? 0.48 : 0.28);
+            double ramCapMb = level == 0 ? 512 : (level == 2 ? 2560 : 1024);
+            double ramMinMb = level == 2 ? 256 : 128;
+            int ramBlockSleep = level == 0 ? 450 : (level == 2 ? 60 : 250);
+            int ramPassSleep = level == 0 ? 1200 : (level == 2 ? 250 : 700);
+
             var ramTh = new Thread(() =>
             {
                 try
                 {
                     ulong tot, avail;
                     HardwareService.GetPhysRamUsage(out tot, out avail);
-                    double mb = Math.Max(128, Math.Min(1024, (avail / 1048576.0) * 0.28));
+                    double mb = Math.Max(ramMinMb, Math.Min(ramCapMb, (avail / 1048576.0) * ramFrac));
                     int chunksCount = Math.Max(2, (int)(mb / 32));
                     int words = (32 * 1024 * 1024) / 8;
                     var blocks = new List<ulong[]>();
@@ -356,26 +483,34 @@ namespace LapDoctor
                         foreach (var blk in blocks)
                         {
                             if (_stopWorkers) break;
+                            while (!_stopWorkers && _thermalScalePct <= 5) Thread.Sleep(400);
+                            if (_stopWorkers) break;
+
                             for (int i = 0; i < blk.Length; i++) blk[i] = pat;
                             for (int i = 0; i < blk.Length; i++)
                             {
                                 if (blk[i] != pat) Interlocked.Increment(ref _ramBitErrors);
                             }
                             lock (_lock) { _ramScannedGb += 0.0625; }
-                            Thread.Sleep(250);
+                            int sc = Math.Max(20, _thermalScalePct);
+                            Thread.Sleep((ramBlockSleep * 100) / sc);
                         }
-                        Thread.Sleep(600);
+                        int scPass = Math.Max(20, _thermalScalePct);
+                        Thread.Sleep((ramPassSleep * 100) / scPass);
                     }
                 }
                 catch { }
             }) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "LapTool_BurnIn_RAM" };
             _workers.Add(ramTh); ramTh.Start();
 
-            // 3. Gentle Zero-Write SSD Read Worker (Direct I/O, throttled ~60-120 MB/s, 0 TBW wear!)
+            // 3. Gentle Zero-Write SSD Read Worker (3 levels + SSD thermal pacing, 0 TBW wear!)
+            uint diskChunk = level == 0 ? (256u * 1024u) : (512u * 1024u);
+            int diskBaseSleep = level == 0 ? 22 : (level == 2 ? 2 : 10);
+
             var diskTh = new Thread(() =>
             {
                 const uint GENERIC_READ = 0x80000000, FILE_SHARE_RW = 0x03, OPEN_EXISTING = 3, FLAGS = 0x28000000;
-                uint chunk = 512 * 1024;
+                uint chunk = diskChunk;
                 string dev = @"\\.\PhysicalDrive" + _primaryDriveNum;
                 SafeFileHandle h = CreateFile(dev, GENERIC_READ, FILE_SHARE_RW, IntPtr.Zero, OPEN_EXISTING, FLAGS, IntPtr.Zero);
                 if (h == null || h.IsInvalid) return;
@@ -389,6 +524,13 @@ namespace LapDoctor
                         long pos = 0, dummy;
                         while (!_stopWorkers)
                         {
+                            int dScale = _diskThermalScalePct;
+                            if (dScale <= 5 || _thermalScalePct <= 5)
+                            {
+                                Thread.Sleep(300);
+                                continue;
+                            }
+
                             uint nRead;
                             if (!ReadFile(h, aligned, chunk, out nRead, IntPtr.Zero))
                             {
@@ -410,8 +552,8 @@ namespace LapDoctor
                                 lock (_lock) { _diskReadGb += nRead / 1073741824.0; }
                                 if (pos > 32L * 1024 * 1024 * 1024) { pos = 0; SetFilePointerEx(h, 0, out dummy, 0); }
                             }
-                            // Gentle pacing (~80 MB/s max, zero thermal stress on SSD)
-                            Thread.Sleep(8);
+                            int sleepMs = Math.Max(diskBaseSleep, (diskBaseSleep * 100) / Math.Max(15, dScale));
+                            Thread.Sleep(sleepMs);
                         }
                     }
                 }
@@ -461,13 +603,98 @@ namespace LapDoctor
                     SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED);
 
                 double ct = _hw.CurrentCpuTemp;
-                double gt = _hw.CurrentGpuTemp;
+                double gt = _hasDiscreteGpu ? _hw.CurrentGpuTemp : 0;
+                double dt = _hw.CurrentDiskTemp;
                 if (ct > 0) { if (ct < _cpuMinT) _cpuMinT = ct; if (ct > _cpuMaxT) _cpuMaxT = ct; _cpuSumT += ct; _cpuTempSamples++; }
-                if (gt > 0) { if (gt < _gpuMinT) _gpuMinT = gt; if (gt > _gpuMaxT) _gpuMaxT = gt; _gpuSumT += gt; _gpuTempSamples++; }
+                if (_hasDiscreteGpu && gt > 0) { if (gt < _gpuMinT) _gpuMinT = gt; if (gt > _gpuMaxT) _gpuMaxT = gt; _gpuSumT += gt; _gpuTempSamples++; }
+                if (dt > 0 && dt > _diskMaxT) _diskMaxT = dt;
+
+                // Dynamic Thermal Governor (prevents overheating & loud fan spikes)
+                if (_thermalControl)
+                {
+                    bool nearHardCut = (ct > 0 && ct >= _cpuTempLimit - 3) || (gt > 0 && gt >= _gpuTempLimit - 3);
+                    bool hotFast = (ct > 0 && ct >= _cpuTargetTemp + 4) || (gt > 0 && gt >= _gpuTargetTemp + 4);
+                    bool aboveTarget = (ct > 0 && ct >= _cpuTargetTemp) || (gt > 0 && gt >= _gpuTargetTemp);
+                    bool coolEnough = (ct <= 0 || ct <= _cpuTargetTemp - 4) && (gt <= 0 || gt <= _gpuTargetTemp - 4);
+
+                    if (nearHardCut)
+                    {
+                        _thermalScalePct = 0;
+                        _thermalMode = "cooldown";
+                        _thermalStatusText = "Tạm nghỉ làm mát (sát ngưỡng cắt)";
+                        _thermalThrottleSec++;
+                    }
+                    else if (hotFast)
+                    {
+                        _thermalScalePct = Math.Max(12, _thermalScalePct - 18);
+                        _thermalMode = "throttling";
+                        _thermalStatusText = string.Format("Hạ tải ({0}%) để giữ mát & êm quạt", _thermalScalePct);
+                        _thermalThrottleSec++;
+                    }
+                    else if (aboveTarget)
+                    {
+                        _thermalScalePct = Math.Max(18, _thermalScalePct - 8);
+                        _thermalMode = "throttling";
+                        _thermalStatusText = string.Format("Điều tiết ({0}%) giữ CPU ≤ {1}°C", _thermalScalePct, _cpuTargetTemp);
+                        _thermalThrottleSec++;
+                    }
+                    else if (coolEnough)
+                    {
+                        if (_thermalScalePct < 100)
+                        {
+                            _thermalScalePct = Math.Min(100, _thermalScalePct + 4);
+                            if (_thermalScalePct >= 98)
+                            {
+                                _thermalScalePct = 100;
+                                _thermalMode = "normal";
+                                _thermalStatusText = "Mát mẻ · Quạt êm";
+                            }
+                            else
+                            {
+                                _thermalMode = "recovering";
+                                _thermalStatusText = string.Format("Nhiệt đã dịu · Tăng tải nhẹ ({0}%)", _thermalScalePct);
+                            }
+                        }
+                        else
+                        {
+                            _thermalMode = "normal";
+                            _thermalStatusText = "Mát mẻ · Quạt êm";
+                        }
+                    }
+                    else
+                    {
+                        // Hysteresis deadband [target-4, target): hold current scale steady so fan doesn't oscillate
+                        if (_thermalScalePct < 100)
+                        {
+                            _thermalMode = "throttling";
+                            _thermalStatusText = string.Format("Giữ ổn định ({0}%) · Quạt êm", _thermalScalePct);
+                        }
+                        else
+                        {
+                            _thermalMode = "normal";
+                            _thermalStatusText = "Mát mẻ · Quạt êm";
+                        }
+                    }
+
+                    // Independent SSD thermal throttling so NVMe stays cool
+                    if (dt > 0 && dt >= _diskTargetTemp + 4)
+                        _diskThermalScalePct = Math.Max(10, _diskThermalScalePct - 20);
+                    else if (dt > 0 && dt >= _diskTargetTemp)
+                        _diskThermalScalePct = Math.Max(20, _diskThermalScalePct - 10);
+                    else if (dt <= 0 || dt <= _diskTargetTemp - 4)
+                        _diskThermalScalePct = Math.Min(100, _diskThermalScalePct + 5);
+                }
+                else
+                {
+                    _thermalScalePct = 100;
+                    _diskThermalScalePct = 100;
+                    _thermalMode = "off";
+                    _thermalStatusText = "Tắt điều tiết (chỉ ngắt quá nhiệt)";
+                }
 
                 // Temperature fault check (3 consecutive seconds over threshold)
                 if (ct >= _cpuTempLimit) _hotCpuStreak++; else _hotCpuStreak = 0;
-                if (gt >= _gpuTempLimit) _hotGpuStreak++; else _hotGpuStreak = 0;
+                if (_hasDiscreteGpu && gt >= _gpuTempLimit) _hotGpuStreak++; else _hotGpuStreak = 0;
 
                 if (_hotCpuStreak >= 3)
                 {
@@ -753,9 +980,10 @@ namespace LapDoctor
             try
             {
                 if (string.IsNullOrEmpty(_checkpointPath)) return;
+                string gpuCheckpoint = _hasDiscreteGpu ? string.Format(CultureInfo.InvariantCulture, "{0:0.0}C", _gpuMaxT) : "Skipped(Office)";
                 string line = string.Format(CultureInfo.InvariantCulture,
-                    "[{0:yyyy-MM-dd HH:mm:ss}] Elapsed={1} | CPU_Max={2:0.0}C | GPU_Max={3:0.0}C | SSD={4}% (Err={5}) | RAM_Err={6} | Bat={7:0.1}% ({8:0}%) | Net={9} (Drops={10})",
-                    DateTime.Now, FormatHms(_elapsedSec), _cpuMaxT, _gpuMaxT, _curDiskHealth, _diskReadErrors, _ramBitErrors, _curBatHealth, _curBatCharge,
+                    "[{0:yyyy-MM-dd HH:mm:ss}] Level={1} | Elapsed={2} | Scale={3}% | CPU_Max={4:0.0}C | GPU_Max={5} | SSD={6}% (MaxT={7:0}C, Err={8}) | RAM_Err={9} | Bat={10:0.1}% ({11:0}%) | Net={12} (Drops={13})",
+                    DateTime.Now, GetIntensityLabel(_intensity), FormatHms(_elapsedSec), _thermalScalePct, _cpuMaxT, gpuCheckpoint, _curDiskHealth, _diskMaxT, _diskReadErrors, _ramBitErrors, _curBatHealth, _curBatCharge,
                     _netOnline ? "Online" : "Offline", _netDropCount);
                 File.AppendAllText(_checkpointPath, line + Environment.NewLine, Encoding.UTF8);
             }
@@ -780,8 +1008,10 @@ namespace LapDoctor
                 var sb = new StringBuilder(8192);
                 sb.AppendLine("<!DOCTYPE html><html lang='vi'><head><meta charset='utf-8'><title>Báo Cáo Treo Test Máy - LapTool</title>");
                 sb.AppendLine("<style>body{font-family:'Segoe UI',system-ui,sans-serif;background:#eef2f7;color:#111827;margin:0;padding:24px} .sheet{max-width:900px;margin:0 auto;background:#fff;border-radius:14px;padding:28px;box-shadow:0 8px 30px rgba(0,0,0,.08)} .verdict{padding:14px 18px;border-radius:10px;font-size:17px;font-weight:700;margin:14px 0} .pass{background:#dcfce7;color:#166534;border:1px solid #86efac} .fail{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5} table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13.5px} th,td{padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:left} th{background:#f8fafc;color:#475569} pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-size:12px;overflow:auto}</style></head><body><div class='sheet'>");
-                sb.AppendFormat("<h1 style='margin:0;color:#0d63c9'>BÁO CÁO TREO TEST MÁY (BURN-IN) — LapTool</h1><div style='color:#475569;margin-top:4px'>Thiết bị: <b>{0}</b> · Bắt đầu: {1:dd/MM/yyyy HH:mm:ss} · Thời lượng đã chạy: <b>{2}</b> / {3}</div>",
-                    Html(machine), _startedAt, FormatHms(_elapsedSec), FormatHms(_durationSec));
+                sb.AppendFormat("<h1 style='margin:0;color:#0d63c9'>BÁO CÁO TREO TEST MÁY (BURN-IN) — LapTool</h1><div style='color:#475569;margin-top:4px'>Thiết bị: <b>{0}</b> · Mức tải: <b>{1}</b> · Giữ mát êm quạt: <b>{2}</b> · Bắt đầu: {3:dd/MM/yyyy HH:mm:ss} · Thời lượng đã chạy: <b>{4}</b> / {5}</div>",
+                    Html(machine), Html(GetIntensityLabel(_intensity)),
+                    _thermalControl ? string.Format("Bật (mục tiêu CPU≤{0}°C · điều tiết {1}s)", _cpuTargetTemp, _thermalThrottleSec) : "Tắt",
+                    _startedAt, FormatHms(_elapsedSec), FormatHms(_durationSec));
                 sb.AppendFormat("<div class='verdict {0}'>{1}</div>",
                     passed ? "pass" : "fail",
                     passed ? ("✔ ĐẠT CHUẨN GIAO KHÁCH — " + Html(why)) : ("✖ PHÁT HIỆN LỖI: " + Html(_faultTitle) + " — " + Html(_faultDetail)));
@@ -792,11 +1022,20 @@ namespace LapDoctor
                     cpuAvg > 0 ? (cpuAvg.ToString("0.0") + "°C") : "—",
                     _cpuMaxT > 0 ? (_cpuMaxT.ToString("0.0") + "°C") : "—",
                     _cpuMaxT < _cpuTempLimit ? "Ổn định" : "Quá nhiệt!");
-                sb.AppendFormat("<tr><td><b>Nhiệt độ GPU</b></td><td>Min: {0}</td><td>Avg: {1} · Max: <b>{2}</b></td><td>{3}</td></tr>",
-                    _gpuTempSamples > 0 ? (_gpuMinT.ToString("0.0") + "°C") : "—",
-                    gpuAvg > 0 ? (gpuAvg.ToString("0.0") + "°C") : "—",
-                    _gpuMaxT > 0 ? (_gpuMaxT.ToString("0.0") + "°C") : "—",
-                    _gpuMaxT < _gpuTempLimit ? "Ổn định" : "Quá nhiệt!");
+                if (_hasDiscreteGpu)
+                {
+                    sb.AppendFormat("<tr><td><b>Card đồ họa rời ({0})</b></td><td>Min: {1}</td><td>Avg: {2} · Max: <b>{3}</b></td><td>{4}</td></tr>",
+                        Html(_primaryGpuName),
+                        _gpuTempSamples > 0 ? (_gpuMinT.ToString("0.0") + "°C") : "—",
+                        gpuAvg > 0 ? (gpuAvg.ToString("0.0") + "°C") : "—",
+                        _gpuMaxT > 0 ? (_gpuMaxT.ToString("0.0") + "°C") : "—",
+                        _gpuMaxT < _gpuTempLimit ? "Ổn định" : "Quá nhiệt!");
+                }
+                else
+                {
+                    sb.AppendFormat("<tr><td><b>Đồ họa ({0})</b></td><td>Máy văn phòng (VGA Onboard)</td><td>Không chạy tải GPU (Chỉ test cơ bản CPU · RAM · SSD)</td><td>Bỏ qua (Mát máy)</td></tr>",
+                        Html(_primaryGpuName));
+                }
                 sb.AppendFormat("<tr><td><b>Ổ cứng ({0})</b></td><td>Sức khỏe: {1}%</td><td>Sức khỏe: <b>{2}%</b> · Đã đọc: {3:0.2} GB · Lỗi đọc: <b>{4}</b></td><td>{5}</td></tr>",
                     Html(_primaryDiskName), _startDiskHealth, _curDiskHealth, _diskReadGb, _diskReadErrors,
                     (_diskReadErrors == 0 && _curDiskHealth >= _startDiskHealth) ? "Tốt (0 hao hụt / 0 lỗi)" : "Có lỗi / Hao hụt!");

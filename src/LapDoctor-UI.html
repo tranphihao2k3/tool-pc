@@ -544,6 +544,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
       <div class="row">
         <span class="chip" id="modeChip">● Đang kết nối…</span>
         <button class="btn sm warn" id="btnElevate" data-act="elevate" style="display:none">Chạy quyền Admin</button>
+        <button class="btn sm good" id="btnTopUpdate" data-act="gotoUpdate" style="display:none" title="Có phiên bản LapTool mới trên GitHub — bấm để cập nhật 1 chạm">⬆ Bản mới</button>
         <button class="btn sm" data-act="trayMin" title="Ẩn xuống khay hệ thống & hiện thanh thông số ngay trên Taskbar">Chạy ngầm Taskbar</button>
         <button class="btn sm" data-act="refreshHw" title="Quét lại ổ cứng, màn hình, USB">Làm mới</button>
         <button class="btn sm pri" data-act="quickReport" title="Xem tóm tắt cấu hình nhanh & danh sách Wi-Fi đã lưu">Báo cáo</button>
@@ -593,6 +594,10 @@ const SC = {
 };
 const BI = {
   running:false, dur:86400, elapsed:0, remaining:86400,
+  hasDiscreteGpu:false, testGpu:false, gpuName:'',
+  intensity:1, intensityLabel:'Vừa (Cân bằng)', thermalControl:true, thermalScale:100,
+  thermalMode:'normal', thermalStatus:'Mát mẻ · Quạt êm', thermalThrottleSec:0,
+  cpuTarget:74, gpuTarget:70, diskTarget:64, diskMaxT:0,
   cpuLimit:95, gpuLimit:88, preventSleep:true, checkStuckKey:true, checkNetwork:true, soundAlert:true,
   netOnline:false, netArmed:false, netName:'', netDropCount:0, netLastDrop:'',
   hasBattery:false, startBatHealth:100, curBatHealth:100, startBatWh:0, curBatWh:0, curBatCharge:100,
@@ -3504,43 +3509,215 @@ const STAGE = {
   }),
 
   fp: () => ({
-    html: `<p style="margin-top:0">Kiểm tra cảm biến Vân tay (Fingerprint) và Camera hồng ngoại (Windows Hello IR). Bạn có thể <b>chạm thử bất kỳ ngón tay nào</b> trực tiếp lên mắt đọc mà không cần cài PIN hay đăng ký vân tay trước:</p>
-           <div id="fpBox" class="card" style="background:var(--bg);margin-bottom:12px">Đang kiểm tra…</div>
-           <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">
-             <button class="btn pri" id="fpTouchBtn">👆 Chạm thử cảm biến Vân tay (15s)</button>
-             <button class="btn" id="openHello">Mở Cài đặt Windows Hello (IR / PIN)</button>
-           </div>
-           <div id="fpTouchRes"></div>`,
+    html: `<style>
+             .fp-stage{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 16px;border-radius:14px;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 6%,var(--bg)),var(--bg));border:1px solid var(--line);margin-bottom:12px}
+             .fp-ring-wrap{position:relative;width:136px;height:136px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;transition:transform .22s cubic-bezier(.2,.9,.3,1.3)}
+             .fp-ring-wrap.pulse{transform:scale(1.09)}
+             .fp-svg{width:136px;height:136px;overflow:visible}
+             .fp-ridge{fill:none;stroke:rgba(148,163,184,.26);stroke-width:3.2;stroke-linecap:round;transition:stroke .35s ease,filter .35s ease}
+             .fp-ridge.lit{stroke:#38bdf8;filter:drop-shadow(0 0 6px rgba(56,189,248,.65))}
+             .fp-ridge.done{stroke:#3ecf8e;filter:drop-shadow(0 0 8px rgba(62,207,142,.75))}
+             .fp-ridge.warn{stroke:#f59e0b;filter:drop-shadow(0 0 7px rgba(245,158,11,.7))}
+             .fp-steps{display:flex;gap:8px;margin:10px 0 6px;flex-wrap:wrap;justify-content:center}
+             .fp-pill{padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700;background:var(--card);border:1px solid var(--line);color:var(--muted);transition:all .25s ease}
+             .fp-pill.active{border-color:#38bdf8;color:#38bdf8;background:rgba(56,189,248,.12)}
+             .fp-pill.ok{border-color:#3ecf8e;color:#3ecf8e;background:rgba(62,207,142,.14)}
+           </style>
+           <div id="fpBox" class="card" style="background:var(--bg);margin-bottom:12px;padding:10px 12px">Đang kiểm tra phần cứng sinh trắc học…</div>
+           <div class="fp-stage" id="fpStage">
+             <div class="fp-ring-wrap" id="fpRingWrap">
+               <svg class="fp-svg" viewBox="0 0 128 128">
+                 <circle cx="64" cy="64" r="57" fill="none" stroke="rgba(148,163,184,.16)" stroke-width="4.5"/>
+                 <circle id="fpArc" cx="64" cy="64" r="57" fill="none" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round"
+                   stroke-dasharray="358.14" stroke-dashoffset="358.14" transform="rotate(-90 64 64)" style="transition:stroke-dashoffset .4s ease,stroke .35s ease"/>
+                 <!-- Layer 1: Inner core ridges (25%) -->
+                 <g class="fp-ridge" data-fpl="1">
+                   <path d="M64 56 v17"/>
+                   <path d="M57 60 a7 7 0 0 1 14 0 v13 a7 7 0 0 1 -3 5.8"/>
+                 </g>
+                 <!-- Layer 2: Inner-mid ridges (50%) -->
+                 <g class="fp-ridge" data-fpl="2">
+                   <path d="M50 62 a14 14 0 0 1 28 0 v11 c0 5 -2 9.5 -5.5 13"/>
+                   <path d="M50 69 v7 c0 4.5 2 8.5 5 11.5"/>
+                 </g>
+                 <!-- Layer 3: Outer-mid ridges (75%) -->
+                 <g class="fp-ridge" data-fpl="3">
+                   <path d="M43 61 a21 21 0 0 1 42 0 v9 c0 7.5 -3 14.5 -8.5 19.5"/>
+                   <path d="M43 69 v6 c0 6.5 2.8 12.5 7.5 17"/>
+                   <path d="M53 41.5 a22 22 0 0 1 22 0"/>
+                 </g>
+                 <!-- Layer 4: Outer contour ridges (100%) -->
+                 <g class="fp-ridge" data-fpl="4">
+                   <path d="M36 62 a28 28 0 0 1 50 -17.5"/>
+                   <path d="M90.5 53 a28 28 0 0 1 1.5 9 v7 c0 9.5 -4 18 -10.5 24"/>
+                   <path d="M36 69 v5 c0 8.5 3.5 16 9.5 21.5"/>
+                 </g>
+               </svg>
+             </div>
+             <div style="font-size:16px;font-weight:800;margin-bottom:4px" id="fpHeadline">Đang khởi tạo mắt đọc Vân tay…</div>
+             <div class="hint" style="max-width:460px;line-height:1.45" id="fpSubline">Chạm &amp; nhấc ngón tay lên cảm biến 4 lần liên tiếp giống lúc thêm vân tay Windows Hello (0% dữ liệu lưu vào máy khách).</div>
+             <div class="fp-steps" id="fpPills">
+               <span class="fp-pill" data-fpp="1">1 · Vân tâm</span>
+               <span class="fp-pill" data-fpp="2">2 · Vân giữa</span>
+               <span class="fp-pill" data-fpp="3">3 · Vân vành</span>
+               <span class="fp-pill" data-fpp="4">4 · Hoàn tất</span>
+             </div>
+             <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center">
+               <button class="btn pri" id="fpStartBtn">👆 Bắt đầu quét Vân tay (4 bước)</button>
+               <button class="btn" id="openHello">⚙ Mở Cài đặt Windows Hello (IR / PIN)</button>
+             </div>
+           </div>`,
     mount: o => {
-      if(API.isReal){
-        API.get('/api/hwtest/fp').then(r => {
-          const d = r.devices || [];
-          $('#fpBox',o).innerHTML = d.length
-            ? d.map(x=>`<div class="li"><b>${esc(x)}</b><span class="chip good">Đã nhận phần cứng</span></div>`).join('')
-            : '<div class="note">Không phát hiện cảm biến Vân tay / Biometric trên máy này (hoặc thiếu driver sinh trắc).</div>';
+      if(!API.isReal){
+        $('#fpBox',o).textContent = 'Mở LapTool.exe để đọc và quét thử cảm biến Vân tay trực tiếp.';
+        $('#fpHeadline',o).textContent = 'Chế độ xem trước HTML';
+        return;
+      }
+      let pollTimer = null;
+      let lastPulse = -1;
+      let alive = true;
+
+      const renderFpState = st => {
+        if(!st || !alive) return;
+        const step = Number(st.step || 0);
+        const total = Number(st.total || 4);
+        const pct = Math.min(100, Math.max(0, Number(st.pct || 0)));
+        const isDoneOk = !!(st.done && st.ok);
+        const isWarn = st.phase === 'warn';
+        const isErr = st.phase === 'error';
+
+        const arc = $('#fpArc', o);
+        if(arc){
+          const circ = 358.14;
+          arc.style.strokeDashoffset = String(circ - (circ * pct / 100));
+          arc.style.stroke = isDoneOk ? '#3ecf8e' : (isWarn ? '#f59e0b' : (isErr ? '#ff5c72' : '#38bdf8'));
+        }
+
+        $$('[data-fpl]', o).forEach(g => {
+          const idx = Number(g.dataset.fpl);
+          g.classList.remove('lit', 'done', 'warn');
+          if(isDoneOk) g.classList.add('done');
+          else if(idx <= step) g.classList.add('lit');
+          else if(isWarn && idx === step + 1) g.classList.add('warn');
         });
-        $('#openHello',o).onclick = () => API.get('/api/hwtest/open_hello');
-        const tBtn = $('#fpTouchBtn', o), tRes = $('#fpTouchRes', o);
-        tBtn.onclick = async () => {
-          tBtn.disabled = true;
-          tBtn.textContent = '⏳ Hãy đặt ngón tay lên cảm biến…';
-          tRes.innerHTML = `<div class="banner"><b>👆 Đang chờ tín hiệu chạm…</b><span>Đặt nhẹ bất kỳ ngón tay nào lên nút cảm biến vân tay trong vòng 15 giây.</span></div>`;
-          try{
-            const r = await API.get('/api/hwtest/fp_touch');
-            if(r && r.ok){
-              tRes.innerHTML = `<div class="banner good"><b>${esc(r.message)}</b><span>Mắt đọc vân tay hoạt động bình thường, nhận tín hiệu chạm chuẩn xác!</span></div>`;
-              toast('✔ Cảm biến Vân tay hoạt động tốt!');
-            } else {
-              tRes.innerHTML = `<div class="banner" style="border-color:var(--warn)"><b>⚠ Chưa nhận được tín hiệu</b><span>${esc((r && r.message) || 'Hết thời gian chờ hoặc máy không có cảm biến vân tay.')}</span></div>`;
-            }
-          }catch(e){
-            tRes.innerHTML = `<div class="note">Lỗi: ${esc(e.message)}</div>`;
+
+        $$('[data-fpp]', o).forEach(p => {
+          const idx = Number(p.dataset.fpp);
+          p.classList.remove('active', 'ok');
+          if(idx <= step || isDoneOk){
+            p.classList.add('ok');
+            p.textContent = `✔ Bước ${idx}`;
+          } else if(st.running && idx === step + 1){
+            p.classList.add('active');
+            p.textContent = `👆 Chạm ${idx}`;
+          } else {
+            const names = ['','1 · Vân tâm','2 · Vân giữa','3 · Vân vành','4 · Hoàn tất'];
+            p.textContent = names[idx] || `Bước ${idx}`;
           }
-          tBtn.disabled = false;
-          tBtn.textContent = '👆 Chạm thử cảm biến Vân tay (15s)';
-        };
-        return () => { API.get('/api/hwtest/fp_cancel').catch(()=>{}); };
-      } else $('#fpBox',o).textContent = 'Mở LapTool.exe để đọc và chạm thử cảm biến sinh trắc học.';
+        });
+
+        const hl = $('#fpHeadline', o), sl = $('#fpSubline', o), btn = $('#fpStartBtn', o);
+        if(hl){
+          hl.textContent = st.prompt || '';
+          hl.style.color = isDoneOk ? 'var(--good)' : (isWarn ? 'var(--warn)' : (isErr ? 'var(--bad)' : 'var(--fg)'));
+        }
+        if(sl) sl.textContent = st.detail || '';
+        if(btn){
+          if(st.running){
+            btn.textContent = '■ Dừng quét';
+            btn.className = 'btn bad';
+          } else if(isDoneOk){
+            btn.textContent = '↻ Quét thử lại (4 bước)';
+            btn.className = 'btn good';
+          } else {
+            btn.textContent = '👆 Bắt đầu quét Vân tay (4 bước)';
+            btn.className = 'btn pri';
+          }
+        }
+
+        if(lastPulse >= 0 && st.pulseSeq !== lastPulse){
+          const wrap = $('#fpRingWrap', o);
+          if(wrap){
+            wrap.classList.remove('pulse');
+            void wrap.offsetWidth;
+            wrap.classList.add('pulse');
+            setTimeout(() => wrap.classList.remove('pulse'), 260);
+          }
+          if(isDoneOk){
+            R['fp'] = 'pass';
+            playToneBeep(660, 110, 'sine', 0.15);
+            setTimeout(() => playToneBeep(880, 190, 'sine', 0.17), 120);
+            toast('✔ Đã quét đủ 4/4 bước — Cảm biến Vân tay hoạt động hoàn hảo!');
+          } else if(isWarn){
+            playToneBeep(340, 120, 'triangle', 0.14);
+          } else {
+            playToneBeep(560 + step * 60, 95, 'sine', 0.14);
+          }
+        }
+        lastPulse = Number(st.pulseSeq || 0);
+      };
+
+      const stopPoll = () => { if(pollTimer){ clearInterval(pollTimer); pollTimer = null; } };
+
+      const startScan = async () => {
+        stopPoll();
+        try{
+          const r = await API.get('/api/hwtest/fp_enroll_start');
+          if(r && r.state){
+            lastPulse = Number(r.state.pulseSeq || 0);
+            renderFpState(r.state);
+          }
+          if(r && r.ok){
+            pollTimer = setInterval(async () => {
+              if(!alive) return stopPoll();
+              try{
+                const st = await API.get('/api/hwtest/fp_enroll_state');
+                renderFpState(st);
+                if(!st.running) stopPoll();
+              }catch(e){}
+            }, 220);
+          }
+        }catch(e){
+          $('#fpHeadline', o).textContent = 'Không thể khởi tạo phiên quét vân tay';
+          $('#fpSubline', o).textContent = e.message || '';
+        }
+      };
+
+      $('#openHello', o).onclick = () => API.get('/api/hwtest/open_hello');
+      $('#fpStartBtn', o).onclick = async () => {
+        const curTxt = $('#fpStartBtn', o).textContent || '';
+        if(curTxt.includes('Dừng')){
+          stopPoll();
+          await API.get('/api/hwtest/fp_cancel').catch(()=>{});
+          const st = await API.get('/api/hwtest/fp_enroll_state').catch(()=>null);
+          if(st) renderFpState(st);
+        } else {
+          await startScan();
+        }
+      };
+
+      API.get('/api/hwtest/fp').then(r => {
+        if(!alive) return;
+        const d = (r && r.devices) || [];
+        $('#fpBox', o).innerHTML = d.length
+          ? d.map(x => `<div class="li"><b>${esc(x)}</b><span class="chip good">Đã nhận phần cứng</span></div>`).join('')
+          : '<div class="note">Không phát hiện cảm biến Vân tay / Biometric trên máy này (hoặc thiếu driver sinh trắc Goodix / ELAN / Synaptics).</div>';
+        if(r && r.hasFpUnit){
+          // Tự động kích hoạt chế độ quét 4 bước ngay khi mở hộp thoại nếu máy có cảm biến vân tay!
+          startScan();
+        } else {
+          $('#fpHeadline', o).textContent = d.length ? 'Phát hiện Camera IR (Không có mắt đọc Vân tay)' : 'Không tìm thấy cảm biến Vân tay trên máy';
+          $('#fpSubline', o).textContent = d.length
+            ? 'Máy có Windows Hello IR Camera — hãy bấm [Mở Cài đặt Windows Hello] hoặc mở bài test Webcam để kiểm tra.'
+            : 'Nếu máy có nút vân tay vật lý nhưng chưa hiện ở trên, hãy cài thêm driver Fingerprint (Goodix / ELAN / Synaptics) của hãng.';
+        }
+      });
+
+      return () => {
+        alive = false;
+        stopPoll();
+        API.get('/api/hwtest/fp_cancel').catch(()=>{});
+      };
     }
   }),
 
@@ -3795,9 +3972,24 @@ function stressCard(k, title, sub, extraHtml='', advHtml=''){
 }
 
 let stressSubTab = 'parts'; // 'parts' | 'burnin'
+function hasDiscreteGpu(){
+  if(S && Array.isArray(S.gpus) && S.gpus.length){
+    return S.gpus.some(g => !!(g && g.isDiscrete));
+  }
+  return !!(BI && BI.hasDiscreteGpu);
+}
+function primaryGpuLabel(){
+  if(S && Array.isArray(S.gpus) && S.gpus.length){
+    const d = S.gpus.find(g => g && g.isDiscrete);
+    return (d ? d.name : S.gpus[0].name) || 'VGA Onboard';
+  }
+  return (BI && BI.gpuName) || 'VGA Onboard';
+}
+
 const COMBO = {
   running: false,
-  stepIdx: -1, // 0:cpu, 1:ram, 2:gpu, 3:disk
+  withGpu: true,
+  stepIdx: -1,
   elapsed: 0,
   totalMin: 10,
   totalSec: 600,
@@ -3813,7 +4005,28 @@ const COMBO = {
   report: null
 };
 
+function syncComboStepsForHardware(){
+  if(COMBO.running) return;
+  const dGpu = hasDiscreteGpu();
+  if(COMBO.withGpu === dGpu && COMBO.steps.length === (dGpu ? 4 : 3)) return;
+  COMBO.withGpu = dGpu;
+  COMBO.steps = dGpu
+    ? [
+        { key:'cpu',  name:'1. CPU Stress',         pct:0.30, dur:180, done:false, fail:false, summary:'' },
+        { key:'ram',  name:'2. RAM Lỗi Bit',        pct:0.25, dur:150, done:false, fail:false, summary:'' },
+        { key:'gpu',  name:'3. Card rời (FurMark 2)',pct:0.25, dur:150, done:false, fail:false, summary:'' },
+        { key:'disk', name:'4. Ổ cứng & Hệ thống',  pct:0.20, dur:120, done:false, fail:false, summary:'' }
+      ]
+    : [
+        { key:'cpu',  name:'1. CPU Stress',         pct:0.40, dur:240, done:false, fail:false, summary:'' },
+        { key:'ram',  name:'2. RAM Lỗi Bit',        pct:0.35, dur:210, done:false, fail:false, summary:'' },
+        { key:'disk', name:'3. Ổ cứng & Hệ thống',  pct:0.25, dur:150, done:false, fail:false, summary:'' }
+      ];
+  applyComboDuration(COMBO.totalMin);
+}
+
 function applyComboDuration(mins){
+  syncComboStepsForHardware();
   const m = Math.max(4, Math.min(120, Number(mins) || 10));
   COMBO.totalMin = m;
   COMBO.totalSec = m * 60;
@@ -3954,7 +4167,9 @@ async function finishCombo10Min(stoppedEarly){
     rows: [
       ['CPU Stress', COMBO.stats.cpuMaxT > 0 ? `Nhiệt tối đa ${COMBO.stats.cpuMaxT.toFixed(0)}°C` : 'Đã kiểm tra (không có cảm biến nhiệt)'],
       ['RAM (Lỗi Bit)', `Đã quét ${COMBO.stats.ramGb.toFixed(1)} GB · ${COMBO.stats.ramErr} lỗi bit`],
-      ['GPU (' + (COMBO.stats.gpuEngine||'FurMark 2') + ')', COMBO.stats.gpuMaxT > 0 ? `Nhiệt tối đa ${COMBO.stats.gpuMaxT.toFixed(0)}°C` : 'Đã kiểm tra'],
+      COMBO.withGpu
+        ? ['Card rời (' + (COMBO.stats.gpuEngine||'FurMark 2') + ')', COMBO.stats.gpuMaxT > 0 ? `Nhiệt tối đa ${COMBO.stats.gpuMaxT.toFixed(0)}°C` : 'Đã kiểm tra']
+        : ['Đồ họa (' + primaryGpuLabel() + ')', 'Máy văn phòng (VGA Onboard) — Không test tải GPU'],
       ['Ổ cứng & SMART', `Đọc đỉnh ${Math.round(COMBO.stats.diskPeak)} MB/s · ${COMBO.stats.diskErr} lỗi đọc`],
       ['Nguồn điện (+12V)', COMBO.stats.maxV12 > 0 ? `${COMBO.stats.minV12.toFixed(2)}V – ${COMBO.stats.maxV12.toFixed(2)}V` : (S && S.battery && S.battery.hasBattery ? `Pin ${(S.battery.healthPct||0).toFixed(0)}%` : 'Ổn định')]
     ]
@@ -3994,9 +4209,15 @@ function openComboReportModal(){
 }
 
 function renderStress(){
-  const fmStatus = SC.gpu.detectedPath
-    ? `<span class="chip good">✔ FurMark sẵn sàng</span>`
-    : `<button class="btn sm pri" data-act="dlFurmark">⬇ Tải FurMark 2</button>`;
+  const dGpu = hasDiscreteGpu();
+  const gpuLbl = primaryGpuLabel();
+  syncComboStepsForHardware();
+
+  const fmStatus = !dGpu
+    ? `<span class="chip" title="${esc(gpuLbl)}">💻 Máy văn phòng (Bỏ qua GPU)</span>`
+    : (SC.gpu.detectedPath
+        ? `<span class="chip good">✔ Card rời · FurMark sẵn sàng</span>`
+        : `<button class="btn sm pri" data-act="dlFurmark">⬇ Tải FurMark 2</button>`);
 
   const psuRailBadge = L.hasPsuVoltages
     ? `<span class="chip ${(L.v12>=11.4&&L.v12<=12.6)?'good':'bad'}" id="stressPsuChip">+12V: ${live('v12','v')} · ${live('batW','w')}</span>`
@@ -4019,9 +4240,11 @@ function renderStress(){
   <section class="card st-combo ${comboCls}">
     <div class="row" style="justify-content:space-between;gap:14px;flex-wrap:wrap">
       <div style="flex:1;min-width:260px">
-        <div class="lbl" style="color:var(--accent)">TEST TỔNG HỢP 1-CLICK · TÙY CHỈNH THỜI GIAN</div>
-        <h2 style="font-size:18px;margin:3px 0 4px">🔥 Combo Stress Test Toàn Diện (CPU · RAM · FurMark 2 · Ổ cứng)</h2>
-        <div class="hint">Tự động chạy tuần tự CPU → RAM lỗi bit → <b>GPU bằng FurMark 2</b> (${SC.gpu.detectedPath?'đã sẵn sàng':'tự tải hoặc Shader'}) → Ổ cứng &amp; Cảm biến, rồi xuất bảng báo cáo lỗi.</div>
+        <div class="lbl" style="color:var(--accent)">TEST TỔNG HỢP 1-CLICK · ${dGpu ? 'MÁY CÓ CARD RỜI' : 'CHẾ ĐỘ CƠ BẢN MÁY VĂN PHÒNG'}</div>
+        <h2 style="font-size:18px;margin:3px 0 4px">${dGpu ? '🔥 Combo Stress Test Toàn Diện (CPU · RAM · Card Rời · Ổ cứng)' : '💻 Combo Test Cơ Bản Máy Văn Phòng (CPU · RAM · Ổ cứng)'}</h2>
+        <div class="hint">${dGpu
+          ? `Phát hiện card rời <b>${esc(gpuLbl)}</b> — Tự động chạy tuần tự CPU → RAM lỗi bit → <b>GPU bằng FurMark 2</b> (${SC.gpu.detectedPath?'đã sẵn sàng':'tự tải hoặc Shader'}) → Ổ cứng.`
+          : `Máy văn phòng dùng <b>${esc(gpuLbl)}</b> (Onboard) — Tự động chạy 3 bài cơ bản <b>CPU → RAM lỗi bit → Ổ cứng</b>, không ép tải GPU để máy mát &amp; êm quạt.`}</div>
       </div>
       <div class="row" style="gap:8px;flex:none">
         ${COMBO.report && !COMBO.running ? `<button class="btn sm good" data-act="comboReport">📋 Xem Báo Cáo</button>` : ''}
@@ -4049,10 +4272,13 @@ function renderStress(){
   <section class="card" id="biCard" style="border-color:${BI.running?'var(--accent)':(BI.faultType?'var(--bad)':'var(--line)')}">
     <header style="margin-bottom:10px">
       <div>
-        <h2 style="font-size:16.5px">⏱ Treo Test Máy 24H (Burn-In · Giả lập người dùng thật)</h2>
-        <div class="hint">Chống ngủ màn hình · Tải hỗn hợp CPU/RAM/SSD (0 ghi)/GPU nhẹ · Giám sát chai Pin, SMART ổ cứng, Kẹt phím &amp; Rớt mạng Wi-Fi/LAN · Báo đỏ + Còi riêng khi lỗi.</div>
+        <h2 style="font-size:16.5px">⏱ Treo Test Máy 24H (Burn-In · ${dGpu ? 'CPU / RAM / SSD / Card Rời' : 'Máy Văn Phòng: CPU / RAM / SSD'})</h2>
+        <div class="hint">${dGpu
+          ? `Phát hiện card rời <b>${esc(gpuLbl)}</b>: Chạy tải hỗn hợp CPU · RAM · SSD (0 ghi) · GPU 3D · Giữ mát êm quạt · Giám sát Pin, SMART, Kẹt phím &amp; Rớt mạng.`
+          : `Máy văn phòng (<b>${esc(gpuLbl)}</b> Onboard): Chỉ test cơ bản <b>CPU · RAM · SSD (0 ghi)</b>, tự động tắt tải GPU để máy luôn mát &amp; quạt êm · Giám sát Pin, SMART, Kẹt phím &amp; Rớt mạng.`}</div>
       </div>
       <div class="row" style="gap:6px">
+        <span class="chip ${dGpu?'acc':''}">${dGpu?'🎮 Kèm test Card rời':'💻 Văn phòng: Bỏ qua GPU'}</span>
         ${BI.reportPath ? `<button class="btn sm good" data-act="biOpenRep">📄 Mở Báo Cáo</button>` : ''}
         <span class="chip ${BI.running?'warn':(BI.faultType?'bad':'good')}" id="biStatusChip">${BI.running?'● Đang treo test':(BI.faultType?'✖ Có lỗi':'Sẵn sàng')}</span>
       </div>
@@ -4061,8 +4287,16 @@ function renderStress(){
       <div class="fld"><label>Thời lượng treo</label>
         <select data-chg="biDur" ${BI.running?'disabled':''}>${biDurs.map(([v,n])=>`<option value="${v}" ${v==BI.dur?'selected':''}>${n}</option>`).join('')}</select>
       </div>
+      <div class="fld"><label>Cấp độ test</label>
+        <select data-chg="biInten" ${BI.running?'disabled':''}>
+          <option value="0" ${BI.intensity===0?'selected':''}>Nhẹ (Êm ái · Giữ ≤65°C)</option>
+          <option value="1" ${BI.intensity===1?'selected':''}>Vừa (Cân bằng · Giữ ≤74°C)</option>
+          <option value="2" ${BI.intensity===2?'selected':''}>Tối đa (Tải nặng · Giữ ≤82°C)</option>
+        </select>
+      </div>
       <div class="fld"><label>Ngắt CPU (°C)</label><input type="number" min="65" max="105" value="${BI.cpuLimit}" data-chg="biCpuLim" ${BI.running?'disabled':''} style="width:74px"></div>
-      <div class="fld"><label>Ngắt GPU (°C)</label><input type="number" min="60" max="100" value="${BI.gpuLimit}" data-chg="biGpuLim" ${BI.running?'disabled':''} style="width:74px"></div>
+      ${dGpu ? `<div class="fld"><label>Ngắt GPU (°C)</label><input type="number" min="60" max="100" value="${BI.gpuLimit}" data-chg="biGpuLim" ${BI.running?'disabled':''} style="width:74px"></div>` : ''}
+      <label class="row" style="font-size:12.5px;color:var(--muted);cursor:pointer" title="Tự động hạ nhẹ tải CPU/RAM/SSD/GPU khi nhiệt độ tăng cao để máy luôn mát và quạt không kêu to"><input type="checkbox" data-chg="biTherm" ${BI.thermalControl?'checked':''} ${BI.running?'disabled':''}> ❄ Giữ mát &amp; êm quạt</label>
       <label class="row" style="font-size:12.5px;color:var(--muted);cursor:pointer"><input type="checkbox" data-chg="biSleep" ${BI.preventSleep?'checked':''} ${BI.running?'disabled':''}> Chống ngủ</label>
       <label class="row" style="font-size:12.5px;color:var(--muted);cursor:pointer"><input type="checkbox" data-chg="biKey" ${BI.checkStuckKey?'checked':''} ${BI.running?'disabled':''}> Check kẹt phím</label>
       <label class="row" style="font-size:12.5px;color:var(--muted);cursor:pointer" title="Hú còi báo động ngay nếu Wi-Fi hoặc dây mạng LAN bị ngắt kết nối trong lúc đang Treo Test"><input type="checkbox" data-chg="biNet" ${BI.checkNetwork?'checked':''} ${BI.running?'disabled':''}> Báo mất mạng</label>
@@ -4076,8 +4310,9 @@ function renderStress(){
       <div class="row" style="justify-content:space-between;align-items:baseline;margin-bottom:8px;flex-wrap:wrap">
         <div><span class="lbl">Đếm ngược còn lại</span><div class="big num" id="biCountdown" style="font-size:26px;color:var(--accent)">${biHms(BI.remaining)}</div></div>
         <div class="row" style="gap:16px;flex-wrap:wrap">
+          <div><span class="lbl">Mức tải / Điều tiết</span><div class="mono" style="font-weight:700;color:var(--${BI.thermalMode==='cooldown'?'warn':(BI.thermalMode==='throttling'?'accent':'good')})" id="biThermSt">${esc(BI.intensityLabel||'Vừa')} · ${esc(BI.thermalStatus||'Mát mẻ')}</div></div>
           <div><span class="lbl">CPU Max</span><div class="mono" style="font-weight:700" id="biCpuMax">${BI.cpuMaxT>0?BI.cpuMaxT.toFixed(0)+'°C':'—'}</div></div>
-          <div><span class="lbl">GPU Max</span><div class="mono" style="font-weight:700" id="biGpuMax">${BI.gpuMaxT>0?BI.gpuMaxT.toFixed(0)+'°C':'—'}</div></div>
+          <div><span class="lbl">GPU</span><div class="mono" style="font-weight:700" id="biGpuMax">${dGpu ? (BI.gpuMaxT>0?BI.gpuMaxT.toFixed(0)+'°C':'—') : 'Bỏ qua (Onboard)'}</div></div>
           <div><span class="lbl">SSD SMART / Lỗi</span><div class="mono" style="font-weight:700" id="biDisk">${BI.startDiskHealth}% → ${BI.curDiskHealth}% (${BI.diskErrors} lỗi)</div></div>
           <div><span class="lbl">RAM Lỗi</span><div class="mono" style="font-weight:700;color:var(--${BI.ramErrors>0?'bad':'good'})" id="biRam">${BI.ramErrors}</div></div>
           <div><span class="lbl">Pin (Đầu → Nay)</span><div class="mono" style="font-weight:700" id="biBat">${BI.hasBattery?(BI.startBatHealth+'% → '+BI.curBatHealth+'% ('+BI.curBatCharge+'%)'):'Máy bàn AC'}</div></div>
@@ -4278,8 +4513,16 @@ function updateBurnInDom(){
   const pct = Math.min(100, (BI.elapsed / Math.max(1, BI.dur)) * 100);
   const cd = $('#biCountdown'); if(cd) cd.textContent = hms;
   const pb = $('#biProgBar'); if(pb) pb.style.width = pct.toFixed(2) + '%';
+  const ts = $('#biThermSt');
+  if(ts){
+    ts.textContent = `${BI.intensityLabel || (BI.intensity===0?'Nhẹ (Êm ái)':BI.intensity===2?'Tối đa (Nặng)':'Vừa (Cân bằng)')} · ${BI.thermalStatus || 'Mát mẻ'}`;
+    ts.style.color = BI.thermalMode === 'cooldown' ? 'var(--warn)' : (BI.thermalMode === 'throttling' ? 'var(--accent)' : 'var(--good)');
+  }
   const cm = $('#biCpuMax'); if(cm && BI.cpuMaxT > 0) cm.textContent = BI.cpuMaxT.toFixed(0) + '°C';
-  const gm = $('#biGpuMax'); if(gm && BI.gpuMaxT > 0) gm.textContent = BI.gpuMaxT.toFixed(0) + '°C';
+  const gm = $('#biGpuMax');
+  if(gm){
+    gm.textContent = hasDiscreteGpu() ? (BI.gpuMaxT > 0 ? BI.gpuMaxT.toFixed(0) + '°C' : '—') : 'Bỏ qua (Onboard)';
+  }
   const dk = $('#biDisk'); if(dk) dk.textContent = `${BI.startDiskHealth}% → ${BI.curDiskHealth}% (${BI.diskErrors} lỗi)`;
   const rm = $('#biRam'); if(rm) rm.textContent = BI.ramErrors || 0;
   const bt = $('#biBat'); if(bt) bt.textContent = BI.hasBattery ? `${BI.startBatHealth}% → ${BI.curBatHealth}% (${BI.curBatCharge}%)` : 'Máy bàn AC';
@@ -4305,12 +4548,21 @@ let biFsFps = 60;
 
 function startBurnInFsCanvas(cv){
   if(biFsStopBg){ biFsStopBg(); biFsStopBg = null; }
+  // Office PC without discrete GPU: skip WebGL 3D shader completely (0% GPU load, cool & quiet)
+  if(!hasDiscreteGpu()){
+    biFsFps = 0;
+    cv.width = 16; cv.height = 16;
+    cv.style.background = 'radial-gradient(ellipse at 50% 22%, #0f2547 0%, #071022 55%, #040710 100%)';
+    biFsStopBg = () => { cv.style.background = ''; };
+    return;
+  }
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   const resize = () => {
-    // Keep internal resolution balanced (~720p-900p) for smooth 60fps & realistic 25-45% GPU load
+    // Scale internal resolution by Burn-In intensity so Light/Medium stay cool & fans quiet
+    const resMult = BI.intensity === 0 ? 0.48 : (BI.intensity === 2 ? 0.85 : 0.65);
     const scale = Math.min(1, 1280 / Math.max(1, window.innerWidth));
-    cv.width = Math.max(320, Math.floor(window.innerWidth * scale * dpr * 0.75));
-    cv.height = Math.max(180, Math.floor(window.innerHeight * scale * dpr * 0.75));
+    cv.width = Math.max(320, Math.floor(window.innerWidth * scale * dpr * resMult));
+    cv.height = Math.max(180, Math.floor(window.innerHeight * scale * dpr * resMult));
   };
   resize();
   window.addEventListener('resize', resize);
@@ -4389,14 +4641,24 @@ function startBurnInFsCanvas(cv){
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
     const uT = gl.getUniformLocation(pr,'t'), uR = gl.getUniformLocation(pr,'r'), uM = gl.getUniformLocation(pr,'m');
+    let lastDraw = 0;
     const loop = (now) => {
       if(!alive) return;
-      gl.viewport(0, 0, cv.width, cv.height);
-      gl.uniform1f(uT, (now - t0) / 1000);
-      gl.uniform2f(uR, cv.width, cv.height);
-      gl.uniform1f(uM, biFsScene);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      fc++;
+      const tScale = (BI.thermalScale !== undefined) ? BI.thermalScale : 100;
+      let minFrameMs = BI.intensity === 0 ? 42 : (BI.intensity === 2 ? 0 : 25); // ~24 / ~40 / 60 FPS
+      if(tScale <= 5) minFrameMs = Math.max(minFrameMs, 160);
+      else if(tScale < 35) minFrameMs = Math.max(minFrameMs, 66);
+      else if(tScale < 70) minFrameMs = Math.max(minFrameMs, 38);
+
+      if(now - lastDraw >= minFrameMs){
+        lastDraw = now;
+        gl.viewport(0, 0, cv.width, cv.height);
+        gl.uniform1f(uT, (now - t0) / 1000);
+        gl.uniform2f(uR, cv.width, cv.height);
+        gl.uniform1f(uM, biFsScene);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        fc++;
+      }
       if(now - fpsT >= 1000){ biFsFps = Math.round(fc * 1000 / (now - fpsT)); fc = 0; fpsT = now; }
       raf = requestAnimationFrame(loop);
     };
@@ -4435,10 +4697,17 @@ function updateBurnInFsDom(hms, pct){
   const pg = $('#biFsProg', ov); if(pg) pg.style.width = pct.toFixed(2) + '%';
 
   const tag = $('#biFsTag', ov), dot = $('#biFsDot', ov), stTxt = $('#biFsStateTxt', ov);
+  const dGpu = hasDiscreteGpu();
   if(BI.running){
-    if(tag) tag.textContent = 'CHẾ ĐỘ TREO TEST 24H · TẢI HỖN HỢP CPU · VGA · RAM · SSD';
-    if(dot) { dot.style.background = '#3ecf8e'; dot.style.boxShadow = '0 0 12px #3ecf8e'; }
-    if(stTxt) stTxt.textContent = 'ĐANG CHẠY AN TOÀN';
+    const lvlTxt = (BI.intensityLabel || (BI.intensity===0?'NHẸ (ÊM ÁI)':BI.intensity===2?'TỐI ĐA (NẶNG)':'VỪA (CÂN BẰNG)')).toUpperCase();
+    const hwScope = dGpu ? 'CPU · RAM · SSD · CARD RỜI' : 'MÁY VĂN PHÒNG (CPU · RAM · SSD)';
+    const thermBadge = BI.thermalControl ? ` · ❄ ${(BI.thermalStatus||'Mát mẻ').toUpperCase()}` : '';
+    if(tag) tag.textContent = `TREO TEST 24H · ${hwScope} · MỨC ${lvlTxt}${thermBadge}`;
+    if(dot) {
+      const dClr = BI.thermalMode === 'cooldown' ? '#f59e0b' : (BI.thermalMode === 'throttling' ? '#38bdf8' : '#3ecf8e');
+      dot.style.background = dClr; dot.style.boxShadow = `0 0 12px ${dClr}`;
+    }
+    if(stTxt) stTxt.textContent = BI.thermalMode === 'cooldown' ? 'ĐANG LÀM MÁT TẠM THỜI' : (BI.thermalMode === 'throttling' ? `ĐIỀU TIẾT NHIỆT (${BI.thermalScale}%)` : 'ĐANG CHẠY AN TOÀN');
   } else if(!BI.faultType && BI.elapsed > 0){
     if(tag) tag.textContent = '✅ HOÀN TẤT TREO TEST — MÁY HOẠT ĐỘNG ỔN ĐỊNH';
     if(dot) { dot.style.background = '#38bdf8'; dot.style.boxShadow = '0 0 12px #38bdf8'; }
@@ -4456,10 +4725,14 @@ function updateBurnInFsDom(hms, pct){
   const f1Txt = L.fan1 > 0 ? ` · Quạt ${Math.round(L.fan1)} RPM` : '';
   set('biFsCpu', `${Math.round(L.cpuLoad||0)}% · ${cpuT}`, `Xung ${(L.cpuClock||0).toFixed(2)} GHz · Đỉnh ${cpuMax} · ${(L.cpuPower||0).toFixed(0)}W${f1Txt}`, (L.cpuTemp >= BI.cpuLimit - 5) ? '#f59e0b' : '#fff');
 
-  const gpuT = L.gpuTemp > 0 ? Math.round(L.gpuTemp) + '°C' : '—';
-  const gpuMax = BI.gpuMaxT > 0 ? Math.round(BI.gpuMaxT) + '°C' : '—';
-  const f2Txt = L.fan2 > 0 ? ` · Quạt ${Math.round(L.fan2)} RPM` : '';
-  set('biFsGpu', `${Math.round(L.gpuLoad||0)}% · ${gpuT}`, `Đỉnh ${gpuMax} · ${(L.gpuClock||0).toFixed(0)} MHz · ${biFsFps} FPS${f2Txt}`, (L.gpuTemp >= BI.gpuLimit - 5) ? '#f59e0b' : '#fff');
+  if(dGpu){
+    const gpuT = L.gpuTemp > 0 ? Math.round(L.gpuTemp) + '°C' : '—';
+    const gpuMax = BI.gpuMaxT > 0 ? Math.round(BI.gpuMaxT) + '°C' : '—';
+    const f2Txt = L.fan2 > 0 ? ` · Quạt ${Math.round(L.fan2)} RPM` : '';
+    set('biFsGpu', `${Math.round(L.gpuLoad||0)}% · ${gpuT}`, `${primaryGpuLabel()} · Đỉnh ${gpuMax} · ${biFsFps} FPS${f2Txt}`, (L.gpuTemp >= BI.gpuLimit - 5) ? '#f59e0b' : '#fff');
+  } else {
+    set('biFsGpu', 'Bỏ qua tải GPU', `${primaryGpuLabel()} (Onboard) · Chỉ test cơ bản CPU · RAM · SSD`, '#9cc9ff');
+  }
 
   const ramTot = (S && S.ram && S.ram.total) ? S.ram.total : 16;
   set('biFsRam', `${(L.ramUsed||0).toFixed(1)} / ${ramTot} GB`, `Lỗi Bit RAM: ${BI.ramErrors||0} (Quét liên tục)`, (BI.ramErrors > 0) ? '#ff5c72' : '#3ecf8e');
@@ -4518,6 +4791,7 @@ function openBurnInFullscreen(){
   ov.id = 'biFullscreenOv';
   ov.className = 'bi-fs-ov';
   const mach = (S && S.machine) ? S.machine : 'LapTool Hardware Burn-In';
+  const dGpu = hasDiscreteGpu();
   ov.innerHTML = `
     <canvas class="bi-fs-bg" id="biFsCanvas"></canvas>
     <div class="bi-fs-vig"></div>
@@ -4534,20 +4808,20 @@ function openBurnInFullscreen(){
           <span style="font-size:12.5px;opacity:.82;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(mach)}</span>
         </div>
         <div class="bi-fs-actions">
-          <button class="bi-fs-btn" id="biFsSceneBtn">🎨 Nền: ${BI_SCENES[biFsScene].name}</button>
+          ${dGpu ? `<button class="bi-fs-btn" id="biFsSceneBtn">🎨 Nền: ${BI_SCENES[biFsScene].name}</button>` : ''}
           <button class="bi-fs-btn" id="biFsMinBtn">↙ Thu nhỏ (Chạy ngầm)</button>
           <button class="bi-fs-btn danger" id="biFsStopBtn">■ Dừng &amp; Xuất báo cáo</button>
         </div>
       </div>
       <div class="bi-fs-hero">
-        <div class="bi-fs-tag" id="biFsTag">CHẾ ĐỘ TREO TEST 24H · TẢI HỖN HỢP CPU · VGA · RAM · SSD</div>
+        <div class="bi-fs-tag" id="biFsTag">CHẾ ĐỘ TREO TEST 24H · ${dGpu ? 'CPU · CARD RỜI · RAM · SSD' : 'MÁY VĂN PHÒNG (CPU · RAM · SSD)'}</div>
         <div class="bi-fs-clock" id="biFsClock">24:00:00</div>
         <div class="bi-fs-sub" id="biFsSub"><span>Đã chạy: <b>00:00:00</b></span><span>Mục tiêu: <b>24:00:00</b></span><span>Tiến độ: <b>0.0%</b></span></div>
         <div class="bi-fs-prog"><i id="biFsProg"></i></div>
       </div>
       <div class="bi-fs-grid">
         <div class="bi-fs-card"><div class="k"><span>CPU</span><span>BỘ XỬ LÝ</span></div><div class="v" id="biFsCpuV">—</div><div class="m" id="biFsCpuM">Đang đọc cảm biến...</div></div>
-        <div class="bi-fs-card"><div class="k"><span>VGA / GPU</span><span>ĐỒ HỌA 3D</span></div><div class="v" id="biFsGpuV">—</div><div class="m" id="biFsGpuM">Đang đọc cảm biến...</div></div>
+        <div class="bi-fs-card"><div class="k"><span>${dGpu ? 'CARD RỜI (GPU)' : 'VGA ONBOARD'}</span><span>${dGpu ? 'ĐỒ HỌA 3D' : 'MÁY VĂN PHÒNG'}</span></div><div class="v" id="biFsGpuV">—</div><div class="m" id="biFsGpuM">${dGpu ? 'Đang đọc cảm biến...' : 'Không chạy tải GPU'}</div></div>
         <div class="bi-fs-card"><div class="k"><span>RAM</span><span>KIỂM TRA LỖI BIT</span></div><div class="v" id="biFsRamV">—</div><div class="m" id="biFsRamM">Đang quét...</div></div>
         <div class="bi-fs-card"><div class="k"><span>Ổ CỨNG (SSD/HDD)</span><span>S.M.A.R.T &amp; ĐỌC 0 GHI</span></div><div class="v" id="biFsDiskV">—</div><div class="m" id="biFsDiskM">Đang giám sát...</div></div>
         <div class="bi-fs-card"><div class="k"><span>PIN (BATTERY)</span><span>ĐỘ CHAI &amp; MỨC SẠC</span></div><div class="v" id="biFsBatV">—</div><div class="m" id="biFsBatM">Đang theo dõi...</div></div>
@@ -4565,10 +4839,13 @@ function openBurnInFullscreen(){
     }
   }catch(e){}
 
-  $('#biFsSceneBtn', ov).onclick = () => {
-    biFsScene = (biFsScene + 1) % BI_SCENES.length;
-    $('#biFsSceneBtn', ov).textContent = '🎨 Nền: ' + BI_SCENES[biFsScene].name;
-  };
+  const sceneBtn = $('#biFsSceneBtn', ov);
+  if(sceneBtn){
+    sceneBtn.onclick = () => {
+      biFsScene = (biFsScene + 1) % BI_SCENES.length;
+      sceneBtn.textContent = '🎨 Nền: ' + BI_SCENES[biFsScene].name;
+    };
+  }
   $('#biFsMinBtn', ov).onclick = () => {
     closeBurnInFullscreen();
     if(BI.running) toast('Đã thu nhỏ — Treo Test vẫn đang chạy ngầm!', 3200);
@@ -4599,7 +4876,7 @@ document.addEventListener('fullscreenchange', () => {
 
 let biGpuStopFn = null;
 function ensureBurnInGpuRunning(shouldRun){
-  if(!shouldRun){
+  if(!shouldRun || !hasDiscreteGpu()){
     if(biGpuStopFn){ biGpuStopFn(); biGpuStopFn = null; }
     return;
   }
@@ -4624,16 +4901,22 @@ function ensureBurnInGpuRunning(shouldRun){
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
     const uT = gl.getUniformLocation(pr,'t'), uR = gl.getUniformLocation(pr,'r');
-    let alive = true, raf = 0, t0 = performance.now();
+    let alive = true, raf = 0, t0 = performance.now(), lastDraw = 0;
     const loop = (now) => {
       if(!alive) return;
-      // Realistic pulse: 4s active GPU work, 3s rest (simulates video/3D user workload)
-      const phase = ((now - t0) / 1000) % 7;
-      if(phase < 4.0){
-        gl.viewport(0,0,cv.width,cv.height);
-        gl.uniform1f(uT, (now - t0)/1000);
-        gl.uniform2f(uR, cv.width, cv.height);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      const tScale = (BI.thermalScale !== undefined) ? BI.thermalScale : 100;
+      // Pause hidden GPU work when thermal governor is cooling down the machine
+      if(tScale > 30){
+        const activeWin = BI.intensity === 0 ? 1.5 : (BI.intensity === 2 ? 5.0 : 3.0);
+        const minMs = BI.intensity === 0 ? 50 : (BI.intensity === 2 ? 0 : 33);
+        const phase = ((now - t0) / 1000) % 7;
+        if(phase < activeWin && (now - lastDraw >= minMs)){
+          lastDraw = now;
+          gl.viewport(0,0,cv.width,cv.height);
+          gl.uniform1f(uT, (now - t0)/1000);
+          gl.uniform2f(uR, cv.width, cv.height);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
       }
       raf = requestAnimationFrame(loop);
     };
@@ -5472,14 +5755,27 @@ function renderApps(){
       <button class="btn sm" data-act="appPickDir" ${running?'disabled':''}>Đổi thư mục…</button>
       <button class="btn sm" data-act="appOpenDir">Mở thư mục</button>
       <button class="btn sm" data-act="appRescan" ${running?'disabled':''}>↻ Quét lại</button>
+      <button class="btn sm" data-act="shell" data-arg="winsec" title="Mở cài đặt Windows Security (kiểm tra Protection History nếu bộ cài UltraViewer/EVKey bị khóa)">🛡 Windows Security</button>
     </div>
+    ${(d.hasThirdPartyAv || d.proxyInfo) ? `
+    <div class="row" style="margin-top:8px;padding:8px 11px;border-radius:9px;background:color-mix(in srgb,var(--warn) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--warn) 35%,var(--line));justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12.5px">
+      <div>
+        ${d.hasThirdPartyAv ? `<span>🛡 Máy đang chạy diệt virus hãng thứ 3: <b>${esc(d.avSummary)}</b> (Tool tự chuyển <code class="mono">curl.exe</code> hệ thống nếu bị chặn mạng).</span>` : ''}
+        ${d.proxyInfo ? `<span style="${d.hasThirdPartyAv?'margin-left:8px':''}">🌐 Đang bật Proxy: <b>${esc(d.proxyInfo)}</b> (Tự bỏ qua nếu Proxy chết).</span>` : ''}
+      </div>
+      <div class="row" style="gap:6px">
+        ${d.proxyInfo ? `<button class="btn sm" data-act="shell" data-arg="proxy">🌐 Tắt Proxy rác</button>` : ''}
+        <button class="btn sm" data-act="shell" data-arg="winsec">🛡 Mở Bảo mật</button>
+      </div>
+    </div>` : ''}
   </section>
 
   <section class="card" id="appProgBox" style="margin-bottom:14px;display:${(running || (p.logs && p.logs.length>0))?'block':'none'};border-color:var(--accent)">
     <header>
       <div><h2 id="apPhase">${esc(p.phase)}</h2><div class="note" id="apCur">${running ? esc(p.curName) : 'Hoàn tất hàng đợi'}</div></div>
-      <div class="row">
+      <div class="row" style="gap:6px">
         <span class="chip acc num" id="apCount">${p.done} / ${p.total} ứng dụng</span>
+        <button class="btn sm" data-act="shell" data-arg="winsec" title="Mở Windows Security nếu có tệp bị SmartScreen/Defender giữ lại">🛡 Windows Security</button>
         ${running ? `<button class="btn sm bad" data-act="appStop">■ Dừng</button>` : ''}
       </div>
     </header>
@@ -5784,7 +6080,99 @@ function renderQc(){
 /* ============ CẬP NHẬT REALTIME MỖI GIÂY & ĐỊNH TUYẾN ============ */
 /* ============ 8. TAB CÀI ĐẶT ỨNG DỤNG (SETTINGS) ============ */
 let APP_SET = { autoStart:false, autoLunar:false, isAdmin:false, exePath:'', appDir:'' };
+let UPD = {
+  checked:false, checking:false, hasUpdate:false,
+  currentVersion:'v1.2.19', latestVersion:'', releaseName:'', notes:'',
+  releaseUrl:'https://github.com/tranphihao2k3/tool-pc/releases/latest',
+  sizeMb:0, publishedAt:'', state:'idle', pct:0, dlMb:0, totMb:0, speed:0, message:''
+};
+let _updPollTimer = null;
 let _pollTimer = null;
+
+function updateTopUpdateBadge(){
+  const btn = $('#btnTopUpdate');
+  if(!btn) return;
+  if(UPD.hasUpdate && UPD.latestVersion){
+    btn.style.display = '';
+    btn.textContent = '⬆ Cập nhật ' + UPD.latestVersion;
+  } else {
+    btn.style.display = 'none';
+  }
+}
+
+async function checkAppUpdate(force=false, silent=false){
+  if(!API.isReal || UPD.checking) return;
+  UPD.checking = true;
+  if(!silent && location.hash === '#settings') renderSettings();
+  try{
+    const r = await API.get('/api/update/check' + (force ? '?force=1' : ''));
+    if(r){
+      Object.assign(UPD, r);
+      UPD.checked = true;
+      updateTopUpdateBadge();
+      if(!silent){
+        toast(r.message || (r.hasUpdate ? ('Đã có bản mới ' + r.latestVersion) : 'Đang dùng bản mới nhất!'), 3600);
+      }
+    }
+  }catch(e){
+    if(!silent) toast('Không thể kiểm tra cập nhật: ' + (e.message || e), 3500);
+  }finally{
+    UPD.checking = false;
+    if(location.hash === '#settings') renderSettings();
+  }
+}
+
+async function startSelfUpdate(){
+  if(!API.isReal) return toast('Mở LapTool.exe để cập nhật tự động!');
+  if(UPD.state === 'downloading' || UPD.state === 'verifying' || UPD.state === 'applying') return;
+  try{
+    const r = await API.post('/api/update/apply', {});
+    if(!r || !r.ok){
+      toast((r && r.message) || 'Không thể bắt đầu cập nhật.', 3500);
+      return;
+    }
+    UPD.state = 'downloading';
+    UPD.pct = 1;
+    UPD.message = r.message || 'Đang tải bản cập nhật…';
+    if(location.hash === '#settings') renderSettings();
+
+    if(_updPollTimer) clearInterval(_updPollTimer);
+    _updPollTimer = setInterval(async () => {
+      try{
+        const st = await API.get('/api/update/status');
+        if(st){
+          Object.assign(UPD, st);
+          updateUpdateDom();
+          if(st.state === 'error' || st.state === 'done'){
+            clearInterval(_updPollTimer); _updPollTimer = null;
+            if(st.state === 'error') toast(st.message || 'Cập nhật thất bại!', 4500);
+            if(location.hash === '#settings') renderSettings();
+          } else if(st.state === 'applying'){
+            clearInterval(_updPollTimer); _updPollTimer = null;
+            toast('Đã tải xong — đang thay thế tệp và khởi động lại LapTool…', 5000);
+          }
+        }
+      }catch(e){
+        clearInterval(_updPollTimer); _updPollTimer = null;
+      }
+    }, 350);
+  }catch(e){
+    toast('Lỗi cập nhật: ' + (e.message || e), 4000);
+  }
+}
+
+function updateUpdateDom(){
+  const bar = $('#updProgBar');
+  const txt = $('#updProgTxt');
+  const msg = $('#updStateMsg');
+  if(bar) bar.style.width = Math.min(100, UPD.pct || 0) + '%';
+  if(txt){
+    const sz = UPD.totMb > 0 ? `${(UPD.dlMb||0).toFixed(1)} / ${(UPD.totMb||0).toFixed(1)} MB` : `${(UPD.dlMb||0).toFixed(1)} MB`;
+    const sp = UPD.speed > 0 ? ` · ${UPD.speed.toFixed(1)} MB/s` : '';
+    txt.textContent = `${UPD.pct||0}% (${sz}${sp})`;
+  }
+  if(msg && UPD.message) msg.textContent = UPD.message;
+}
 
 function getSavedPref(k, def){ try{ const v = localStorage.getItem('laptool_' + k); return v !== null ? v : def; }catch(e){ return def; } }
 function setSavedPref(k, v){ try{ localStorage.setItem('laptool_' + k, String(v)); }catch(e){} }
@@ -5855,13 +6243,43 @@ function renderSettings(){
     <div class="set-top">
       <div class="row" style="gap:8px">
         <span class="chip ${APP_SET.isAdmin?'good':'warn'}">${APP_SET.isAdmin?'✔ Quyền Administrator':'⚠ Chế độ thường'}</span>
-        <span class="chip acc">Portable v1.2.18</span>
+        <span class="chip acc">Portable ${esc(UPD.currentVersion || 'v1.2.19')}</span>
         <span class="hint">${esc(APP_SET.exePath || 'LapTool.exe')}</span>
       </div>
       <div class="row" style="gap:6px">
         ${!APP_SET.isAdmin ? `<button class="btn sm pri" data-act="elevate">⚡ Chạy quyền Admin</button>` : ''}
         <button class="btn sm" data-act="trayMin">📥 Thu nhỏ Tray</button>
         <button class="btn sm" data-act="resetAppPrefs">🔄 Đặt lại mặc định</button>
+      </div>
+    </div>
+
+    <div class="set-sec" style="${UPD.hasUpdate?'border-color:var(--good)':''}">
+      <div class="set-sec-h">Cập nhật phần mềm (GitHub Auto-Update)</div>
+      <div class="set-list">
+        <div class="set-row" style="align-items:flex-start">
+          <div class="st-l" style="min-width:0;flex:1">
+            <b>${UPD.hasUpdate
+              ? `✨ Đã có phiên bản mới ${esc(UPD.latestVersion)} <span class="chip good" style="margin-left:6px">Mới</span>`
+              : (UPD.checked
+                  ? `✔ Bạn đang dùng phiên bản mới nhất (${esc(UPD.currentVersion || 'v1.2.19')})`
+                  : `Kiểm tra phiên bản mới từ GitHub Releases`)}</b>
+            <small id="updStateMsg">${esc(UPD.message || (UPD.hasUpdate ? (UPD.releaseName + (UPD.publishedAt ? ' · ' + UPD.publishedAt : '')) : 'Tự tải tệp LapTool.exe mới (~5 MB), xác thực chữ ký PE và tự khởi động lại chỉ với 1 lần bấm.'))}</small>
+            ${(UPD.hasUpdate && UPD.notes) ? `<pre class="cmd" style="margin-top:8px;max-height:125px;overflow:auto;white-space:pre-wrap;font-size:12px">${esc(UPD.notes)}</pre>` : ''}
+            ${(UPD.state==='downloading' || UPD.state==='verifying' || UPD.state==='applying') ? `
+              <div style="margin-top:10px">
+                <div class="row" style="justify-content:space-between;margin-bottom:4px;font-size:12px">
+                  <span style="color:var(--accent);font-weight:600">${UPD.state==='applying'?'Đang thay thế tệp & khởi động lại…':(UPD.state==='verifying'?'Đang xác thực tệp…':'Đang tải bản cập nhật…')}</span>
+                  <span class="mono" id="updProgTxt">${UPD.pct||0}%</span>
+                </div>
+                <div class="bar"><i id="updProgBar" style="width:${Math.min(100,UPD.pct||0)}%"></i></div>
+              </div>` : ''}
+          </div>
+          <div class="st-r" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+            ${UPD.hasUpdate ? `<button class="btn sm good" data-act="applyUpdate" ${(UPD.state==='downloading'||UPD.state==='verifying'||UPD.state==='applying')?'disabled':''}>⬆ Cập nhật lên ${esc(UPD.latestVersion)}${UPD.sizeMb>0?' ('+UPD.sizeMb+' MB)':''}</button>` : ''}
+            <button class="btn sm ${UPD.hasUpdate?'':'pri'}" data-act="checkUpdate" ${UPD.checking?'disabled':''}>${UPD.checking?'Đang kiểm tra…':'🔄 Kiểm tra cập nhật'}</button>
+            ${UPD.hasUpdate ? `<button class="btn sm" data-act="openExt" data-arg="${esc(UPD.releaseUrl)}">GitHub ↗</button>` : ''}
+          </div>
+        </div>
       </div>
     </div>
 
@@ -6300,7 +6718,8 @@ const ACT = {
     if(!API.isReal) return toast('Mở LapTool.exe để chạy Treo Test Máy 24H!');
     openBurnInFullscreen();
     const r = await API.post('/api/burnin/start', {
-      dur: String(BI.dur), cpuLimit: String(BI.cpuLimit), gpuLimit: String(BI.gpuLimit),
+      dur: String(BI.dur), intensity: String(BI.intensity), thermalControl: BI.thermalControl?'1':'0',
+      cpuLimit: String(BI.cpuLimit), gpuLimit: String(BI.gpuLimit),
       preventSleep: BI.preventSleep?'1':'0', checkStuckKey: BI.checkStuckKey?'1':'0',
       checkNetwork: BI.checkNetwork?'1':'0', soundAlert: BI.soundAlert?'1':'0'
     });
@@ -6333,6 +6752,11 @@ const ACT = {
     const r = await API.post('/api/burnin/open-report');
     if(!r.ok) toast(r.message || 'Chưa có báo cáo.');
   },
+  gotoUpdate: () => {
+    location.hash = '#settings';
+  },
+  checkUpdate: () => checkAppUpdate(true, false),
+  applyUpdate: () => startSelfUpdate(),
   pickFm: async () => {
     if(!API.isReal) return toast('Mở LapTool.exe để chọn file furmark.exe');
     const r = await API.get('/api/pick-furmark');
@@ -7723,6 +8147,8 @@ document.addEventListener('change', async e => {
   else if(c==='path') SC[k].path = t.value;
   else if(c==='diskIdx'){ SC[k].diskIdx = +t.value; SC[k]._userPicked = true; }
   else if(c==='biDur') BI.dur = +t.value;
+  else if(c==='biInten') BI.intensity = +t.value;
+  else if(c==='biTherm') BI.thermalControl = t.checked;
   else if(c==='biCpuLim') BI.cpuLimit = +t.value;
   else if(c==='biGpuLim') BI.gpuLimit = +t.value;
   else if(c==='biSleep') BI.preventSleep = t.checked;
@@ -7893,6 +8319,8 @@ async function startProgressiveSync(notifyDone=false){
     pollBackendTick().then(() => {
       for(const k of HIST_KEYS){ if(L[k]!==undefined) H[k] = Array(60).fill(Number(L[k])||0); }
     });
+    // Kiem tra ngam 1 lan duy nhat sau khi mo app 2.5s (khong gay lag khoi dong, khong spam GitHub API)
+    setTimeout(() => { checkAppUpdate(false, true); }, 2500);
   } else {
     S = DEMO_SPECS;
     route(true);

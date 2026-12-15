@@ -41,6 +41,16 @@ $wvLoad86 = "$pkg\microsoft.web.webview2.1.0.4370.26\build\native\x86\WebView2Lo
 $netStd   = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\netstandard.dll"
 
 $outExe = Join-Path $root "LapTool.exe"
+$oldTmp = Join-Path $root "LapTool.exe.old.tmp"
+Remove-Item $oldTmp -Force -ErrorAction SilentlyContinue
+if (Test-Path $outExe) {
+    try {
+        $fsTest = [System.IO.File]::OpenWrite($outExe)
+        $fsTest.Close()
+    } catch {
+        Move-Item $outExe $oldTmp -Force -ErrorAction SilentlyContinue
+    }
+}
 
 $cscArgs = @(
     "/nologo",
@@ -96,6 +106,7 @@ $cscArgs = @(
     "$src\EventLogService.cs",
     "$src\ToolsService.cs",
     "$src\AppInstallerService.cs",
+    "$src\UpdateService.cs",
     "$src\LocalApiServer.cs",
     "$src\Program.cs"
 )

@@ -59,6 +59,7 @@ namespace LapDoctor
         public double CurrentGpuPowerW { get; private set; }
         public double CurrentRamUsedGb { get; private set; }
         public double TotalRamGb { get; private set; }
+        public double CurrentDiskTemp { get; private set; }
 
         public HardwareService()
         {
@@ -1027,7 +1028,9 @@ namespace LapDoctor
 
                         string un = name.ToUpperInvariant();
                         bool isDiscrete = (un.Contains("NVIDIA") || un.Contains("GEFORCE") || un.Contains("RTX") || un.Contains("GTX") ||
-                                           un.Contains("QUADRO") || un.Contains("RADEON RX") || un.Contains("ARC A"));
+                                           un.Contains("QUADRO") || un.Contains("RADEON RX") || un.Contains("RADEON PRO") ||
+                                           un.Contains("FIREPRO") || un.Contains("RADEON R9") ||
+                                           un.Contains("ARC A") || un.Contains("ARC B") || un.Contains("ARC PRO"));
 
                         double vramGb = Math.Round(vramBytes / 1073741824.0, 1);
                         list.Add(new Dictionary<string, object>
@@ -2428,7 +2431,8 @@ namespace LapDoctor
                         else if (hw.HardwareType == HardwareType.GpuNvidia || hw.HardwareType == HardwareType.GpuAmd || hw.HardwareType == HardwareType.GpuIntel)
                         {
                             bool isDiscrete = hw.HardwareType == HardwareType.GpuNvidia ||
-                                              (hw.HardwareType == HardwareType.GpuAmd && hw.Name.IndexOf("RX ", StringComparison.OrdinalIgnoreCase) >= 0);
+                                              (hw.HardwareType == HardwareType.GpuAmd && (hw.Name.IndexOf("RX ", StringComparison.OrdinalIgnoreCase) >= 0 || hw.Name.IndexOf("Radeon Pro", StringComparison.OrdinalIgnoreCase) >= 0)) ||
+                                              (hw.HardwareType == HardwareType.GpuIntel && (hw.Name.IndexOf("Arc A", StringComparison.OrdinalIgnoreCase) >= 0 || hw.Name.IndexOf("Arc B", StringComparison.OrdinalIgnoreCase) >= 0));
                             // Prefer discrete GPU for primary GPU telemetry, or take first if only iGPU exists
                             bool useThis = isDiscrete || (gpuClock == 0 && gpuTemp == 0);
                             foreach (var s in hw.Sensors)
@@ -2631,6 +2635,7 @@ namespace LapDoctor
                 TimeSpan up = TimeSpan.FromMilliseconds(GetTickCount64Native());
                 string uptimeStr = (up.Days > 0 ? (up.Days + " ngày ") : "") + up.Hours.ToString("00") + " giờ " + up.Minutes.ToString("00") + " phút";
 
+                CurrentDiskTemp = maxDiskTemp > 0 ? maxDiskTemp : GetFallbackMaxDiskTemp(diskTempList);
                 var snap = new Dictionary<string, object>
                 {
                     { "cpuLoad", CurrentCpuLoad },
@@ -2652,7 +2657,7 @@ namespace LapDoctor
                     { "fan2", Math.Round(fan2, 0) },
                     { "fans", fansList },
                     { "fanSource", fanSource },
-                    { "diskTemp", maxDiskTemp > 0 ? maxDiskTemp : GetFallbackMaxDiskTemp(diskTempList) },
+                    { "diskTemp", CurrentDiskTemp },
                     { "diskTemps", diskTempList },
                     { "batW", sysWatts },
                     { "batSignedW", batSignedW },

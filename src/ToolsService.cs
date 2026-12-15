@@ -12,6 +12,7 @@ using System.Runtime.InteropServices;
 using System.ServiceProcess;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 
@@ -21,6 +22,7 @@ namespace LapDoctor
     {
         private readonly HardwareService _hw;
         private readonly StressService _stress;
+        public Action<bool> SetHostNativeFocusCallback { get; set; }
 
         public ToolsService(HardwareService hw, StressService stress)
         {
@@ -3798,26 +3800,20 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
                     return RunWifiSpeedTest();
 
                 case "fp":
-                    var bioDevs = new List<string>();
-                    try
-                    {
-                        using (var s = new ManagementObjectSearcher("SELECT Name, Status FROM Win32_PnPEntity WHERE PNPClass='Biometric' OR Name LIKE '%Fingerprint%' OR Name LIKE '%IR Camera%' OR Name LIKE '%Hello%'"))
-                        {
-                            foreach (ManagementObject mo in s.Get())
-                            {
-                                bioDevs.Add(Convert.ToString(mo["Name"] ?? "") + " (" + Convert.ToString(mo["Status"] ?? "OK") + ")");
-                            }
-                        }
-                    }
-                    catch { }
-                    return new Dictionary<string, object> { { "ok", true }, { "devices", bioDevs } };
+                    return ProbeBiometricDevices();
+
+                case "fp_enroll_start":
+                    return StartFingerprintEnrollSim();
+
+                case "fp_enroll_state":
+                    return GetFingerprintEnrollSimState();
 
                 case "fp_touch":
                     return TestFingerprintTouch();
 
                 case "fp_cancel":
                     CancelFingerprintTouch();
-                    return Ok("Đã hủy chờ chạm vân tay.");
+                    return Ok("Đã hủy quét vân tay.");
 
                 case "spk_bal_left":
                     return SetSpeakerBalance(-1);
@@ -4328,14 +4324,67 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
             }
         }
 
-        // ===================== WINBIO FINGERPRINT LIVE TOUCH TEST =====================
-        private uint _activeBioSession = 0;
+        // ===================== WINBIO FINGERPRINT LIVE ENROLL-STYLE SCANNER =====================
+        private readonly object _fpLock = new object();
+        private volatile uint _activeBioSession = 0;
+        private volatile bool _fpCancelFlag = false;
+        private bool _fpRunning = false;
+        private bool _fpDone = false;
+        private bool _fpOk = false;
+        private int _fpStep = 0;
+        private int _fpTotal = 4;
+        private string _fpPhase = "idle"; // idle | waiting | lift | warn | done | error
+        private string _fpPrompt = "Sẵn sàng kiểm tra vân tay";
+        private string _fpDetail = "Bấm Bắt đầu rồi chạm & nhấc ngón tay 4 lần như lúc thêm vân tay Windows Hello.";
+        private int _fpPulseSeq = 0;
+        private uint _fpUnitId = 0;
+        private string _fpSensorName = "";
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct WINBIO_VERSION
+        {
+            public uint MajorVersion;
+            public uint MinorVersion;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct WINBIO_UNIT_SCHEMA
+        {
+            public uint UnitId;
+            public uint PoolType;
+            public uint BiometricFactor;
+            public uint SensorSubType;
+            public uint Capabilities;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+            public string DeviceInstanceId;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+            public string Description;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+            public string Manufacturer;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+            public string Model;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+            public string SerialNumber;
+            public WINBIO_VERSION FirmwareVersion;
+        }
+
+        [DllImport("winbio.dll")]
+        private static extern uint WinBioEnumBiometricUnits(uint Factor, out IntPtr UnitSchemaArray, out UIntPtr UnitCount);
+
+        [DllImport("winbio.dll")]
+        private static extern uint WinBioFree(IntPtr Address);
 
         [DllImport("winbio.dll")]
         private static extern uint WinBioOpenSession(
             uint Factor, uint PoolType, uint Flags,
             IntPtr UnitArray, UIntPtr UnitCount, IntPtr DatabaseId,
             out uint SessionHandle);
+
+        [DllImport("winbio.dll")]
+        private static extern uint WinBioAcquireFocus();
+
+        [DllImport("winbio.dll")]
+        private static extern uint WinBioReleaseFocus();
 
         [DllImport("winbio.dll")]
         private static extern uint WinBioLocateSensor(uint SessionHandle, out uint UnitId);
@@ -4349,72 +4398,630 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
             out uint RejectDetail);
 
         [DllImport("winbio.dll")]
+        private static extern uint WinBioEnrollBegin(uint SessionHandle, byte SubFactor, uint UnitId);
+
+        [DllImport("winbio.dll")]
+        private static extern uint WinBioEnrollCapture(uint SessionHandle, out uint RejectDetail);
+
+        [DllImport("winbio.dll")]
+        private static extern uint WinBioEnrollDiscard(uint SessionHandle);
+
+        [DllImport("winbio.dll")]
+        private static extern uint WinBioCaptureSample(
+            uint SessionHandle, byte Purpose, byte Flags,
+            out uint UnitId, out IntPtr Sample, out UIntPtr SampleSize, out uint RejectDetail);
+
+        [DllImport("winbio.dll")]
         private static extern uint WinBioCancel(uint SessionHandle);
 
         [DllImport("winbio.dll")]
         private static extern uint WinBioCloseSession(uint SessionHandle);
 
+        private static void EnsureWbioServiceRunning()
+        {
+            try
+            {
+                using (var sc = new ServiceController("WbioSrvc"))
+                {
+                    if (sc.Status != ServiceControllerStatus.Running && sc.Status != ServiceControllerStatus.StartPending)
+                    {
+                        sc.Start();
+                        sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(4));
+                    }
+                }
+            }
+            catch { }
+        }
+
+        private static List<WINBIO_UNIT_SCHEMA> EnumFingerprintUnits()
+        {
+            var list = new List<WINBIO_UNIT_SCHEMA>();
+            IntPtr arr = IntPtr.Zero;
+            try
+            {
+                EnsureWbioServiceRunning();
+                UIntPtr cnt;
+                uint hr = WinBioEnumBiometricUnits(0x00000008u, out arr, out cnt);
+                if (hr == 0 && arr != IntPtr.Zero)
+                {
+                    int n = (int)cnt.ToUInt64();
+                    int sz = Marshal.SizeOf(typeof(WINBIO_UNIT_SCHEMA));
+                    for (int i = 0; i < n; i++)
+                    {
+                        IntPtr itemPtr = new IntPtr(arr.ToInt64() + (long)i * sz);
+                        var schema = (WINBIO_UNIT_SCHEMA)Marshal.PtrToStructure(itemPtr, typeof(WINBIO_UNIT_SCHEMA));
+                        list.Add(schema);
+                    }
+                }
+            }
+            catch { }
+            finally
+            {
+                if (arr != IntPtr.Zero) { try { WinBioFree(arr); } catch { } }
+            }
+            return list;
+        }
+
+        private Dictionary<string, object> ProbeBiometricDevices()
+        {
+            var bioDevs = new List<string>();
+            var wbfUnits = EnumFingerprintUnits();
+            string wbfName = "";
+
+            foreach (var u in wbfUnits)
+            {
+                string subType = u.SensorSubType == 1 ? "Cảm biến vuốt" : "Cảm biến chạm";
+                string label = (!string.IsNullOrWhiteSpace(u.Description) ? u.Description.Trim()
+                              : ((u.Manufacturer ?? "") + " " + (u.Model ?? "")).Trim());
+                if (string.IsNullOrWhiteSpace(label)) label = "Cảm biến Vân tay WBF";
+                if (string.IsNullOrEmpty(wbfName)) wbfName = label;
+                bioDevs.Add(string.Format("{0} (WBF Unit #{1} · {2} · Sẵn sàng quét)", label, u.UnitId, subType));
+            }
+
+            try
+            {
+                using (var s = new ManagementObjectSearcher(
+                    "SELECT Name, Status, PNPClass FROM Win32_PnPEntity WHERE PNPClass='Biometric' OR Name LIKE '%Fingerprint%' OR Name LIKE '%Goodix%' OR Name LIKE '%ELAN WBF%' OR Name LIKE '%Synaptics%' OR Name LIKE '%FocalTech%' OR Name LIKE '%Validity%' OR Name LIKE '%IR Camera%' OR Name LIKE '%Hello%'"))
+                {
+                    foreach (ManagementObject mo in s.Get())
+                    {
+                        string nm = Convert.ToString(mo["Name"] ?? "").Trim();
+                        if (string.IsNullOrEmpty(nm)) continue;
+                        // Tránh trùng dòng với WBF Unit đã liệt kê ở trên
+                        if (bioDevs.Any(x => x.IndexOf(nm, StringComparison.OrdinalIgnoreCase) >= 0)) continue;
+                        string st = Convert.ToString(mo["Status"] ?? "OK");
+                        bioDevs.Add(nm + " (" + st + ")");
+                    }
+                }
+            }
+            catch { }
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "devices", bioDevs },
+                { "hasFpUnit", wbfUnits.Count > 0 },
+                { "unitCount", wbfUnits.Count },
+                { "sensorName", wbfName }
+            };
+        }
+
+        private void AcquireSensorWindowFocus()
+        {
+            try { if (SetHostNativeFocusCallback != null) SetHostNativeFocusCallback(true); } catch { }
+            try { WinBioAcquireFocus(); } catch { }
+        }
+
+        private void ReleaseSensorWindowFocus()
+        {
+            try { WinBioReleaseFocus(); } catch { }
+            try { if (SetHostNativeFocusCallback != null) SetHostNativeFocusCallback(false); } catch { }
+        }
+
         private void CancelFingerprintTouch()
         {
+            _fpCancelFlag = true;
             uint h = _activeBioSession;
             if (h != 0)
             {
                 try { WinBioCancel(h); } catch { }
             }
+            lock (_fpLock)
+            {
+                if (_fpRunning)
+                {
+                    _fpRunning = false;
+                    _fpPhase = "idle";
+                    _fpPrompt = "Đã dừng quét vân tay";
+                }
+            }
+            ReleaseSensorWindowFocus();
+        }
+
+        public Dictionary<string, object> GetFingerprintEnrollSimState()
+        {
+            lock (_fpLock)
+            {
+                int pct = _fpTotal > 0 ? Math.Min(100, (_fpStep * 100) / _fpTotal) : 0;
+                return new Dictionary<string, object>
+                {
+                    { "ok", _fpOk },
+                    { "running", _fpRunning },
+                    { "done", _fpDone },
+                    { "step", _fpStep },
+                    { "total", _fpTotal },
+                    { "pct", pct },
+                    { "phase", _fpPhase },
+                    { "prompt", _fpPrompt },
+                    { "detail", _fpDetail },
+                    { "pulseSeq", _fpPulseSeq },
+                    { "unitId", _fpUnitId },
+                    { "sensorName", _fpSensorName }
+                };
+            }
+        }
+
+        private static string FormatFpRejectDetail(uint rejectDetail)
+        {
+            switch (rejectDetail)
+            {
+                case 1: return "Bạn đặt ngón tay hơi cao — hãy dịch xuống giữa mắt đọc.";
+                case 2: return "Bạn đặt ngón tay hơi thấp — hãy đặt trọn đầu ngón tay vào giữa.";
+                case 3: return "Ngón tay hơi nghiêng/lệch — hãy đặt thẳng đầu ngón tay lên cảm biến.";
+                case 4: return "Bạn nhấc tay hơi nhanh — hãy chạm giữ yên khoảng nửa giây rồi nhấc lên.";
+                case 5: return "Diện tích chạm hơi nhỏ — hãy ấn nhẹ trọn phần vân ngón tay.";
+                case 6: return "Đường vân chưa khớp rõ — hãy đặt ngón tay lại một lần nữa.";
+                case 7: return "Thao tác hơi chậm — hãy chạm rồi nhấc ngón tay dứt khoát hơn.";
+                case 8: return "Mặt cảm biến hoặc ngón tay hơi ẩm — hãy lau nhẹ rồi chạm lại.";
+                default: return "Đã nhận tín hiệu chạm nhẹ — hãy đặt trọn đầu ngón tay lại rõ hơn.";
+            }
+        }
+
+        private Dictionary<string, object> StartFingerprintEnrollSim()
+        {
+            CancelFingerprintTouch();
+            Thread.Sleep(60);
+
+            var units = EnumFingerprintUnits();
+            if (units.Count == 0)
+            {
+                lock (_fpLock)
+                {
+                    _fpRunning = false;
+                    _fpDone = true;
+                    _fpOk = false;
+                    _fpStep = 0;
+                    _fpPhase = "error";
+                    _fpPrompt = "Không tìm thấy mắt đọc Vân tay (WBF)";
+                    _fpDetail = "Windows Biometric Framework chưa nhận diện được cảm biến vân tay trên máy này (máy không có vân tay, đang tắt trong BIOS hoặc thiếu driver Goodix/ELAN/Synaptics).";
+                }
+                return new Dictionary<string, object> { { "ok", false }, { "message", _fpDetail }, { "state", GetFingerprintEnrollSimState() } };
+            }
+
+            uint targetUnit = units[0].UnitId;
+            string sName = !string.IsNullOrWhiteSpace(units[0].Description)
+                ? units[0].Description.Trim()
+                : ((units[0].Manufacturer ?? "") + " " + (units[0].Model ?? "")).Trim();
+            if (string.IsNullOrWhiteSpace(sName)) sName = "Unit #" + targetUnit;
+
+            lock (_fpLock)
+            {
+                _fpCancelFlag = false;
+                _fpRunning = true;
+                _fpDone = false;
+                _fpOk = false;
+                _fpStep = 0;
+                _fpTotal = 4;
+                _fpUnitId = targetUnit;
+                _fpSensorName = sName;
+                _fpPhase = "waiting";
+                _fpPrompt = "Đặt ngón tay lên cảm biến (Lần 1/4)";
+                _fpDetail = "Đang kích hoạt mắt đọc " + sName + " — chạm bất kỳ ngón tay nào (không lưu dữ liệu vào máy).";
+            }
+
+            var th = new Thread(() => RunFingerprintEnrollSimWorker(targetUnit, sName))
+            {
+                IsBackground = true,
+                Name = "LapTool_FpEnrollSim"
+            };
+            th.Start();
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "state", GetFingerprintEnrollSimState() }
+            };
+        }
+
+        private void RunFingerprintEnrollSimWorker(uint targetUnit, string sensorName)
+        {
+            uint session = 0;
+            uint rawSession = 0;
+            IntPtr identityBuf = Marshal.AllocHGlobal(256);
+            bool enrollActive = false;
+
+            try
+            {
+                EnsureWbioServiceRunning();
+                AcquireSensorWindowFocus();
+
+                // Open standard System pool session
+                uint hr = WinBioOpenSession(0x00000008u, 1u, 0u, IntPtr.Zero, UIntPtr.Zero, new IntPtr(1), out session);
+                if (hr != 0 || session == 0)
+                {
+                    lock (_fpLock)
+                    {
+                        _fpRunning = false;
+                        _fpDone = true;
+                        _fpOk = false;
+                        _fpPhase = "error";
+                        _fpPrompt = "Không mở được phiên cảm biến (0x" + hr.ToString("X8") + ")";
+                        _fpDetail = hr == 0x80098032u
+                            ? "Group Policy trên máy đang tắt dịch vụ sinh trắc học Windows Biometric."
+                            : "Kiểm tra lại driver cảm biến vân tay trong Device Manager hoặc đóng cửa sổ cài đặt Windows Hello nếu đang mở.";
+                    }
+                    return;
+                }
+
+                _activeBioSession = session;
+
+                // Tier 1 check: try real non-committing EnrollBegin (always discarded in finally!)
+                bool canUseEnrollApi = false;
+                uint eHr = WinBioEnrollBegin(session, 0xF5, targetUnit);
+                if (eHr == 0)
+                {
+                    canUseEnrollApi = true;
+                    enrollActive = true;
+                }
+
+                bool identifyEmptyOrLocked = false;
+                bool locateAutoReturns = false;
+                int partialTapOnCurrentStep = 0;
+                int focusRetries = 0;
+
+                while (!_fpCancelFlag)
+                {
+                    int curStep;
+                    lock (_fpLock) { curStep = _fpStep; }
+                    if (curStep >= _fpTotal) break;
+
+                    AcquireSensorWindowFocus();
+
+                    // Per-step 22s inactivity timeout
+                    bool stepTimedOut = false;
+                    uint activeHandleForStep = _activeBioSession;
+                    var stepTimer = new System.Threading.Timer(_ =>
+                    {
+                        stepTimedOut = true;
+                        try { if (activeHandleForStep != 0) WinBioCancel(activeHandleForStep); } catch { }
+                    }, null, 22000, System.Threading.Timeout.Infinite);
+
+                    bool gotCleanTouch = false;
+                    bool gotPartialTouch = false;
+                    uint rejectDetail = 0;
+                    uint callHr = 0;
+
+                    try
+                    {
+                        if (canUseEnrollApi)
+                        {
+                            if (!enrollActive)
+                            {
+                                if (WinBioEnrollBegin(session, 0xF5, targetUnit) == 0)
+                                    enrollActive = true;
+                                else
+                                    canUseEnrollApi = false;
+                            }
+                            if (canUseEnrollApi && enrollActive)
+                            {
+                                callHr = WinBioEnrollCapture(session, out rejectDetail);
+                                // 0x00098001 = WINBIO_I_MORE_DATA, 0 = S_OK, 0x8009802B = DUPLICATE_TEMPLATE (finger already enrolled!)
+                                if (callHr == 0x00098001u || callHr == 0u || callHr == 0x8009802Bu)
+                                {
+                                    gotCleanTouch = true;
+                                    if (callHr == 0u || callHr == 0x8009802Bu)
+                                    {
+                                        try { WinBioEnrollDiscard(session); } catch { }
+                                        enrollActive = false;
+                                    }
+                                }
+                                else if (callHr == 0x80098008u) // WINBIO_E_BAD_CAPTURE
+                                {
+                                    gotPartialTouch = true;
+                                }
+                                else if (callHr == 0x80070005u) // E_ACCESSDENIED (focus lost)
+                                {
+                                    // handled below by focus retry
+                                }
+                                else if (callHr != 0x80098004u)
+                                {
+                                    try { WinBioEnrollDiscard(session); } catch { }
+                                    enrollActive = false;
+                                    canUseEnrollApi = false;
+                                }
+                            }
+                        }
+
+                        if (!canUseEnrollApi && !gotCleanTouch && !gotPartialTouch && !_fpCancelFlag)
+                        {
+                            // Tier 2: WinBioIdentify scans full fingerprint ridges & gives RejectDetail feedback
+                            if (!identifyEmptyOrLocked)
+                            {
+                                uint uId;
+                                byte subF;
+                                var swId = Stopwatch.StartNew();
+                                callHr = WinBioIdentify(session, out uId, identityBuf, out subF, out rejectDetail);
+                                swId.Stop();
+
+                                // 0 = S_OK (matched), 0x80098003 = WINBIO_E_UNKNOWN_ID (unregistered finger scanned cleanly!),
+                                // 0x80098005 = WINBIO_E_NO_MATCH
+                                if (callHr == 0u || callHr == 0x80098003u || callHr == 0x80098005u)
+                                {
+                                    if (uId != 0) _fpUnitId = uId;
+                                    gotCleanTouch = true;
+                                }
+                                else if (callHr == 0x80098008u) // WINBIO_E_BAD_CAPTURE
+                                {
+                                    if (uId != 0) _fpUnitId = uId;
+                                    gotPartialTouch = true;
+                                }
+                                else if (callHr == 0x8009801Fu || callHr == 0x80098015u || callHr == 0x80098012u ||
+                                         callHr == 0x80098047u || callHr == 0x80098042u || callHr == 0x80004001u ||
+                                         (callHr != 0x80070005u && callHr != 0x80098004u && swId.ElapsedMilliseconds < 90))
+                                {
+                                    // Machine has 0 enrolled fingerprints or hit unregistered scan cap -> switch immediately to LocateSensor / Raw Capture!
+                                    identifyEmptyOrLocked = true;
+                                }
+                            }
+
+                            // Tier 3: WinBioLocateSensor (works with 0 enrolled fingerprints & 0 lockout!)
+                            if (identifyEmptyOrLocked && !locateAutoReturns && !_fpCancelFlag)
+                            {
+                                uint uId;
+                                var swLoc = Stopwatch.StartNew();
+                                callHr = WinBioLocateSensor(session, out uId);
+                                swLoc.Stop();
+
+                                if (callHr == 0u)
+                                {
+                                    if (swLoc.ElapsedMilliseconds >= 85)
+                                    {
+                                        if (uId != 0) _fpUnitId = uId;
+                                        gotCleanTouch = true;
+                                    }
+                                    else
+                                    {
+                                        // Driver returned UnitId immediately without waiting for physical touch -> switch to Raw CaptureSample
+                                        locateAutoReturns = true;
+                                    }
+                                }
+                                else if (callHr == 0x80098008u)
+                                {
+                                    gotPartialTouch = true;
+                                }
+                            }
+
+                            // Tier 4: WinBioCaptureSample (WINBIO_FLAG_RAW = 1) fallback for drivers where LocateSensor doesn't block and DB is empty
+                            if (identifyEmptyOrLocked && locateAutoReturns && !_fpCancelFlag)
+                            {
+                                if (rawSession == 0)
+                                {
+                                    uint rHr = WinBioOpenSession(0x00000008u, 1u, 1u, IntPtr.Zero, UIntPtr.Zero, new IntPtr(1), out rawSession);
+                                    if (rHr == 0 && rawSession != 0)
+                                    {
+                                        _activeBioSession = rawSession;
+                                        activeHandleForStep = rawSession;
+                                    }
+                                }
+                                if (rawSession != 0)
+                                {
+                                    uint uId;
+                                    IntPtr samplePtr = IntPtr.Zero;
+                                    UIntPtr sampleSz;
+                                    // WINBIO_NO_PURPOSE_AVAILABLE = 0, WINBIO_DATA_FLAG_RAW = 0x20
+                                    callHr = WinBioCaptureSample(rawSession, 0, 0x20, out uId, out samplePtr, out sampleSz, out rejectDetail);
+                                    if (samplePtr != IntPtr.Zero) { try { WinBioFree(samplePtr); } catch { } }
+
+                                    if (callHr == 0u) gotCleanTouch = true;
+                                    else if (callHr == 0x80098008u) gotPartialTouch = true;
+                                }
+                                else
+                                {
+                                    lock (_fpLock)
+                                    {
+                                        _fpRunning = false;
+                                        _fpDone = true;
+                                        _fpOk = false;
+                                        _fpPhase = "error";
+                                        _fpPrompt = "Driver yêu cầu mở trình Thêm Vân Tay của Windows";
+                                        _fpDetail = "Cảm biến " + sensorName + " đã nhận phần cứng, nhưng máy chưa đăng ký PIN/Vân tay nào và driver khóa chế độ Raw — hãy bấm [Mở Cài đặt Windows Hello] để quét thử.";
+                                    }
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        stepTimer.Dispose();
+                    }
+
+                    if (_fpCancelFlag) return;
+
+                    // Handle E_ACCESSDENIED (0x80070005) — focus stolen by WebView2 click or background popup -> re-acquire focus automatically!
+                    if (!gotCleanTouch && !gotPartialTouch && callHr == 0x80070005u && focusRetries < 10)
+                    {
+                        focusRetries++;
+                        Thread.Sleep(160);
+                        continue;
+                    }
+
+                    // Handle sensor busy (0x8009800B / 0x80098010 / 0x8009802D) — finger still resting from previous touch
+                    if (!gotCleanTouch && !gotPartialTouch && (callHr == 0x8009800Bu || callHr == 0x80098010u || callHr == 0x8009802Du))
+                    {
+                        Thread.Sleep(250);
+                        continue;
+                    }
+
+                    if (gotPartialTouch)
+                    {
+                        partialTapOnCurrentStep++;
+                        if (partialTapOnCurrentStep >= 2)
+                        {
+                            // Hardware touch responsiveness is confirmed twice on this step -> advance smoothly!
+                            gotCleanTouch = true;
+                        }
+                        else
+                        {
+                            focusRetries = 0;
+                            lock (_fpLock)
+                            {
+                                _fpPulseSeq++;
+                                _fpPhase = "warn";
+                                _fpPrompt = "Đã nhận chạm — hãy đặt lại rõ hơn (Lần " + (curStep + 1) + "/" + _fpTotal + ")";
+                                _fpDetail = FormatFpRejectDetail(rejectDetail);
+                            }
+                            Thread.Sleep(380);
+                            continue;
+                        }
+                    }
+
+                    if (gotCleanTouch)
+                    {
+                        focusRetries = 0;
+                        partialTapOnCurrentStep = 0;
+                        int nextStep = curStep + 1;
+
+                        if (nextStep >= _fpTotal)
+                        {
+                            lock (_fpLock)
+                            {
+                                _fpStep = _fpTotal;
+                                _fpPulseSeq++;
+                                _fpRunning = false;
+                                _fpDone = true;
+                                _fpOk = true;
+                                _fpPhase = "done";
+                                _fpPrompt = "✔ Đã quét đủ 4/4 lần chạm — Cảm biến Vân tay rất nhạy!";
+                                _fpDetail = "Mắt đọc " + sensorName + " (Unit #" + _fpUnitId + ") nhận diện đường vân chuẩn xác (không lưu dữ liệu vào máy).";
+                            }
+                            return;
+                        }
+
+                        // Ask user to lift finger briefly before next touch, identical to Windows Hello enrollment!
+                        lock (_fpLock)
+                        {
+                            _fpStep = nextStep;
+                            _fpPulseSeq++;
+                            _fpPhase = "lift";
+                            _fpPrompt = "Tuyệt vời! Nhấc ngón tay lên… (" + nextStep + "/" + _fpTotal + ")";
+                            _fpDetail = "Đã ghi nhận đường vân bước " + nextStep + "/" + _fpTotal + " — hãy nhấc ngón tay khỏi cảm biến rồi đặt lại.";
+                        }
+                        Thread.Sleep(600);
+                        if (_fpCancelFlag) return;
+
+                        lock (_fpLock)
+                        {
+                            _fpPhase = "waiting";
+                            _fpPrompt = "Đặt tiếp ngón tay lên cảm biến (Lần " + (nextStep + 1) + "/" + _fpTotal + ")";
+                            _fpDetail = "Thay đổi nhẹ góc chạm đầu ngón tay như lúc đăng ký vân tay Windows Hello…";
+                        }
+                        continue;
+                    }
+
+                    // Timeout or unhandled WinBio error
+                    if (stepTimedOut || callHr == 0x80098004u)
+                    {
+                        lock (_fpLock)
+                        {
+                            _fpRunning = false;
+                            _fpDone = true;
+                            _fpOk = false;
+                            _fpPhase = "error";
+                            _fpPrompt = "Hết thời gian chờ chạm ngón tay (22 giây)";
+                            _fpDetail = curStep > 0
+                                ? ("Đã nhận được " + curStep + "/" + _fpTotal + " lần chạm trước đó. Bấm [Quét lại Vân tay] để tiếp tục thử.")
+                                : "Chưa nhận được tín hiệu từ mắt đọc — hãy giữ cửa sổ LapTool nổi phía trước và đặt ngón tay lên cảm biến.";
+                        }
+                        return;
+                    }
+
+                    lock (_fpLock)
+                    {
+                        _fpRunning = false;
+                        _fpDone = true;
+                        _fpOk = false;
+                        _fpPhase = "error";
+                        _fpPrompt = "Cảm biến báo lỗi (mã 0x" + callHr.ToString("X8") + ")";
+                        _fpDetail = callHr == 0x80098007u
+                            ? "Đang có cửa sổ cài đặt Windows Hello mở sẵn chiếm quyền cảm biến — hãy đóng Settings rồi thử lại."
+                            : "Kiểm tra lại driver sinh trắc học trong Device Manager hoặc thử mở Windows Hello.";
+                    }
+                    return;
+                }
+            }
+            catch (DllNotFoundException)
+            {
+                lock (_fpLock)
+                {
+                    _fpRunning = false; _fpDone = true; _fpOk = false; _fpPhase = "error";
+                    _fpPrompt = "Thiếu thư viện Windows Biometric (winbio.dll)";
+                    _fpDetail = "Bản Windows này đã bị lược bỏ thành phần sinh trắc học.";
+                }
+            }
+            catch (Exception ex)
+            {
+                lock (_fpLock)
+                {
+                    _fpRunning = false; _fpDone = true; _fpOk = false; _fpPhase = "error";
+                    _fpPrompt = "Lỗi kiểm tra vân tay";
+                    _fpDetail = ex.Message;
+                }
+            }
+            finally
+            {
+                if (enrollActive && session != 0)
+                {
+                    try { WinBioEnrollDiscard(session); } catch { }
+                }
+                _activeBioSession = 0;
+                if (rawSession != 0) { try { WinBioCloseSession(rawSession); } catch { } }
+                if (session != 0) { try { WinBioCloseSession(session); } catch { } }
+                if (identityBuf != IntPtr.Zero) Marshal.FreeHGlobal(identityBuf);
+                ReleaseSensorWindowFocus();
+            }
         }
 
         private Dictionary<string, object> TestFingerprintTouch()
         {
-            CancelFingerprintTouch();
+            // Legacy single-touch wrapper using fixed WinBio error codes & native focus
+            var units = EnumFingerprintUnits();
+            if (units.Count == 0)
+                return Fail("Không phát hiện cảm biến Vân tay (WBF) trên máy này.");
+
             uint session = 0;
-            IntPtr identityBuf = IntPtr.Zero;
+            IntPtr identityBuf = Marshal.AllocHGlobal(256);
             try
             {
-                // Đảm bảo dịch vụ Windows Biometric Service (WbioSrvc) đang chạy
-                try
-                {
-                    using (var sc = new ServiceController("WbioSrvc"))
-                    {
-                        if (sc.Status != ServiceControllerStatus.Running && sc.Status != ServiceControllerStatus.StartPending)
-                        {
-                            sc.Start();
-                            sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(4));
-                        }
-                    }
-                }
-                catch { }
-
-                // WINBIO_TYPE_FINGERPRINT = 0x00000008, WINBIO_POOL_SYSTEM = 1, WINBIO_FLAG_DEFAULT = 0, WINBIO_DB_DEFAULT = (IntPtr)1
+                AcquireSensorWindowFocus();
                 uint hr = WinBioOpenSession(0x00000008u, 1u, 0u, IntPtr.Zero, UIntPtr.Zero, new IntPtr(1), out session);
                 if (hr != 0 || session == 0)
-                {
-                    // Fallback thử với WINBIO_FLAG_RAW (0x1) nếu máy không có database mặc định
-                    hr = WinBioOpenSession(0x00000008u, 1u, 1u, IntPtr.Zero, UIntPtr.Zero, new IntPtr(1), out session);
-                }
-                if (hr != 0 || session == 0)
-                    return Fail("Không mở được cảm biến Vân tay (mã 0x" + hr.ToString("X8") + "). Hãy kiểm tra driver cảm biến vân tay trong Device Manager & bật Windows Biometric Service.");
+                    return Fail("Không mở được cảm biến Vân tay (mã 0x" + hr.ToString("X8") + ").");
 
                 _activeBioSession = session;
-                // Tự hủy sau 12 giây (nằm gọn trong timeout 15s của HTTP nội bộ)
                 var timer = new System.Threading.Timer(_ =>
                 {
                     try { if (_activeBioSession == session) WinBioCancel(session); } catch { }
                 }, null, 12000, System.Threading.Timeout.Infinite);
 
-                uint unitId = 0;
+                uint unitId = units[0].UnitId;
                 byte subFactor = 0;
                 uint rejectDetail = 0;
                 uint resHr;
-                identityBuf = Marshal.AllocHGlobal(256);
-
                 try
                 {
-                    // Dùng WinBioIdentify trước: đánh thức mắt đọc thật trên mọi cảm biến ASUS (Goodix/ELAN/FocalTech/Synaptics)
-                    // kể cả khi ngón tay chưa đăng ký Windows Hello!
                     resHr = WinBioIdentify(session, out unitId, identityBuf, out subFactor, out rejectDetail);
-
-                    // Nếu driver không hỗ trợ Identify hoặc trả về lỗi database ngay lập tức -> chuyển sang WinBioLocateSensor
-                    if (resHr == 0x80004001u /*E_NOTIMPL*/ || resHr == 0x8009800Du /*NO_MATCH_DB*/ || resHr == 0x80098019u /*DB_CANT_FIND*/)
+                    if (resHr == 0x8009801Fu || resHr == 0x80098015u || resHr == 0x80098012u || resHr == 0x80098047u || resHr == 0x80004001u)
                     {
                         resHr = WinBioLocateSensor(session, out unitId);
                     }
@@ -4426,36 +5033,23 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
                     try { WinBioCloseSession(session); } catch { }
                 }
 
-                // 0 = khớp vân tay; 0x80098008 = UNKNOWN_ID (đã chạm tay thành công, chỉ là ngón chưa đăng ký);
-                // 0x80098007 = BAD_CAPTURE (đã chạm tay nhưng quét chưa rõ) -> cả 3 đều chứng minh cảm biến phần cứng HOẠT ĐỘNG TỐT!
-                if (resHr == 0 || resHr == 0x80098008u || resHr == 0x80098007u)
+                if (resHr == 0u || resHr == 0x80098003u || resHr == 0x80098005u || resHr == 0x80098008u)
                 {
-                    string extra = resHr == 0
-                        ? "Khớp vân tay đã đăng ký!"
-                        : (resHr == 0x80098008u ? "Đã nhận tín hiệu chạm ngón tay (ngón chưa đăng ký Windows Hello — cảm biến tốt!)."
-                                                : "Đã nhận tín hiệu chạm ngón tay (quét hơi lệch — cảm biến tốt!).");
                     return new Dictionary<string, object>
                     {
                         { "ok", true },
                         { "unitId", unitId },
-                        { "message", "✔ Cảm biến Vân tay hoạt động tốt (Unit #" + unitId + ")! " + extra }
+                        { "message", "✔ Cảm biến Vân tay hoạt động tốt (Unit #" + unitId + ")!" }
                     };
                 }
-                if (resHr == 0x80098002u) // WINBIO_E_CANCELED
-                    return Fail("Hết thời gian chờ (12 giây) — chưa nhận được tín hiệu chạm ngón tay (hãy thử chạm mạnh hơn hoặc kiểm tra lại driver cảm biến).");
+                if (resHr == 0x80098004u)
+                    return Fail("Hết thời gian chờ (12 giây) — chưa nhận được tín hiệu chạm ngón tay.");
                 return Fail("Cảm biến không phản hồi hợp lệ (mã 0x" + resHr.ToString("X8") + ").");
-            }
-            catch (DllNotFoundException)
-            {
-                return Fail("Hệ điều hành này không có thư viện winbio.dll (Windows Biometric Framework).");
-            }
-            catch (Exception ex)
-            {
-                return Fail("Lỗi test cảm biến vân tay: " + ex.Message);
             }
             finally
             {
                 if (identityBuf != IntPtr.Zero) Marshal.FreeHGlobal(identityBuf);
+                ReleaseSensorWindowFocus();
             }
         }
 

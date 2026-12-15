@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Management;
 using System.Net;
 using System.Text;
 using System.Threading;
@@ -74,11 +75,111 @@ namespace LapDoctor
         public AppInstallerService(HardwareService hw)
         {
             _hw = hw;
-            ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12;
+            EnableModernTls();
             _settingsFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "lapdoctor_apps.ini");
             _saveDir = LoadSavedDirectory();
             _hasWinget = CheckWingetExists();
             _catalog = BuildCatalog();
+        }
+
+        public static void EnableModernTls()
+        {
+            try
+            {
+                // TLS 1.2 (3072) + TLS 1.3 (12288) on supported Windows 10/11 Schannel
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | (SecurityProtocolType)12288 | SecurityProtocolType.Tls12;
+            }
+            catch
+            {
+                try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls12; } catch { }
+            }
+        }
+
+        private string _cachedAvSummary = null;
+        private bool _cachedHasThirdPartyAv = false;
+        private DateTime _lastAvProbeUtc = DateTime.MinValue;
+
+        private void ProbeSecurityAndProxy(out string avSummary, out bool hasThirdPartyAv, out string proxyInfo)
+        {
+            proxyInfo = "";
+            try
+            {
+                using (var rk = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Internet Settings"))
+                {
+                    if (rk != null)
+                    {
+                        int pe = Convert.ToInt32(rk.GetValue("ProxyEnable", 0));
+                        string ps = Convert.ToString(rk.GetValue("ProxyServer", "") ?? "").Trim();
+                        if (pe == 1 && !string.IsNullOrEmpty(ps))
+                            proxyInfo = ps;
+                    }
+                }
+            }
+            catch { }
+
+            if (_cachedAvSummary != null && (DateTime.UtcNow - _lastAvProbeUtc).TotalSeconds < 120)
+            {
+                avSummary = _cachedAvSummary;
+                hasThirdPartyAv = _cachedHasThirdPartyAv;
+                return;
+            }
+
+            var avList = new List<string>();
+            bool thirdParty = false;
+            try
+            {
+                using (var searcher = new ManagementObjectSearcher(@"root\SecurityCenter2", "SELECT displayName FROM AntiVirusProduct"))
+                {
+                    foreach (ManagementObject mo in searcher.Get())
+                    {
+                        string dn = Convert.ToString(mo["displayName"] ?? "").Trim();
+                        if (string.IsNullOrEmpty(dn)) continue;
+                        if (!avList.Any(x => string.Equals(x, dn, StringComparison.OrdinalIgnoreCase)))
+                            avList.Add(dn);
+                        if (dn.IndexOf("Windows Defender", StringComparison.OrdinalIgnoreCase) < 0 &&
+                            dn.IndexOf("Microsoft Defender", StringComparison.OrdinalIgnoreCase) < 0)
+                        {
+                            thirdParty = true;
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            _cachedAvSummary = avList.Count > 0 ? string.Join(", ", avList) : "Windows Defender";
+            _cachedHasThirdPartyAv = thirdParty;
+            _lastAvProbeUtc = DateTime.UtcNow;
+            avSummary = _cachedAvSummary;
+            hasThirdPartyAv = _cachedHasThirdPartyAv;
+        }
+
+        private static bool IsDirectoryWritable(string dir)
+        {
+            try
+            {
+                Directory.CreateDirectory(dir);
+                string probe = Path.Combine(dir, ".laptool_wtest_" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp");
+                File.WriteAllBytes(probe, new byte[] { 1 });
+                File.Delete(probe);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private string ResolveWritableSaveDirectory(out bool usedTempFallback, out string originalDir)
+        {
+            originalDir = SaveDirectory;
+            usedTempFallback = false;
+            if (IsDirectoryWritable(originalDir))
+                return originalDir;
+
+            string tempFallback = Path.Combine(Path.GetTempPath(), "LapTool_Apps");
+            try { Directory.CreateDirectory(tempFallback); } catch { }
+            usedTempFallback = true;
+            return tempFallback;
         }
 
         private string LoadSavedDirectory()
@@ -552,10 +653,17 @@ namespace LapDoctor
                 });
             }
 
+            string avSummary, proxyInfo;
+            bool hasThirdPartyAv;
+            ProbeSecurityAndProxy(out avSummary, out hasThirdPartyAv, out proxyInfo);
+
             return new Dictionary<string, object>
             {
                 { "saveDir", saveDir },
                 { "hasWinget", _hasWinget },
+                { "avSummary", avSummary },
+                { "hasThirdPartyAv", hasThirdPartyAv },
+                { "proxyInfo", proxyInfo },
                 { "installedCount", installedCount },
                 { "missingOfficeCount", missingOfficeCount },
                 { "items", itemsOut },
@@ -1053,9 +1161,25 @@ namespace LapDoctor
 
         private void RunQueueWorker(List<AppCatalogItem> queue, bool downloadOnly)
         {
-            string saveDir = SaveDirectory;
-            try { Directory.CreateDirectory(saveDir); } catch { }
-            AddLog("Thư mục lưu bộ cài: " + saveDir);
+            bool usedTempFallback;
+            string origDir;
+            string saveDir = ResolveWritableSaveDirectory(out usedTempFallback, out origDir);
+            if (usedTempFallback)
+            {
+                AddLog("⚠ Thư mục [" + origDir + "] đang bị khóa ghi (USB chống ghi hoặc Controlled Folder Access) — tự động chuyển lưu tạm sang: " + saveDir);
+            }
+            else
+            {
+                AddLog("📂 Thư mục lưu bộ cài: " + saveDir);
+            }
+
+            string avSummary, proxyInfo;
+            bool hasThirdPartyAv;
+            ProbeSecurityAndProxy(out avSummary, out hasThirdPartyAv, out proxyInfo);
+            if (hasThirdPartyAv)
+                AddLog("🛡 Phát hiện trình bảo mật hãng thứ 3: " + avSummary + " (sẽ tự động dùng curl.exe hệ thống nếu kết nối bị chặn).");
+            if (!string.IsNullOrEmpty(proxyInfo))
+                AddLog("🌐 Máy đang bật System Proxy (" + proxyInfo + ") — sẽ tự động bỏ qua nếu Proxy chết.");
 
             // Uu tien cai dat cac thu vien nen (Visual C++ / .NET / DirectX) TRUOC cac phan mem van phong (vd LibreOffice can VC++ x64)
             if (!downloadOnly && queue.Count > 1)
@@ -1086,7 +1210,9 @@ namespace LapDoctor
                 try
                 {
                     // Case A: Model-specific OEM portal (like Acer NitroSense / PredatorSense) when no local cached exe exists
-                    string cachedPath = FindCachedInstaller(saveDir, app);
+                    string cachedPath = FindCachedInstaller(origDir, app);
+                    if (string.IsNullOrEmpty(cachedPath) && usedTempFallback)
+                        cachedPath = FindCachedInstaller(saveDir, app);
                     if (string.IsNullOrEmpty(cachedPath) && string.IsNullOrEmpty(app.DirectUrl) && string.IsNullOrEmpty(app.WingetId) && !string.IsNullOrEmpty(app.PortalUrl))
                     {
                         AddLog("ℹ " + app.Name + " yêu cầu chọn đúng mã máy trên trang hãng — đang mở trang tải chính chủ…");
@@ -1117,7 +1243,8 @@ namespace LapDoctor
                                     : ("🔄 Đang chuyển sang mirror dự phòng #" + (uIdx + 1) + " cho " + app.Name + "…"));
                                 if (DownloadFileWithProgress(tryUrl, targetPath, out dlErr))
                                 {
-                                    localFile = targetPath;
+                                    string tempAlt = Path.Combine(Path.GetTempPath(), "LapTool_Apps", app.FileName);
+                                    localFile = File.Exists(targetPath) ? targetPath : (File.Exists(tempAlt) ? tempAlt : targetPath);
                                     AddLog("✔ Đã lưu " + app.FileName + " vào thư mục lưu.");
                                     break;
                                 }
@@ -1257,16 +1384,90 @@ namespace LapDoctor
 
         private bool DownloadFileWithProgress(string url, string destPath, out string err)
         {
+            EnableModernTls();
             err = "";
+
+            // Ensure destination directory is writable; if locked by Controlled Folder Access / USB read-only, redirect destPath?
+            string destDir = Path.GetDirectoryName(destPath) ?? SaveDirectory;
+            if (!IsDirectoryWritable(destDir))
+            {
+                string fallbackDir = Path.Combine(Path.GetTempPath(), "LapTool_Apps");
+                if (IsDirectoryWritable(fallbackDir))
+                {
+                    destPath = Path.Combine(fallbackDir, Path.GetFileName(destPath));
+                }
+            }
+
             string tempPath = destPath + ".part";
+            string proxyInfo, avSummary;
+            bool hasThirdPartyAv;
+            ProbeSecurityAndProxy(out avSummary, out hasThirdPartyAv, out proxyInfo);
+
+            // 1. Primary download via HttpWebRequest (default system proxy)
+            Exception lastEx = null;
+            bool renameBlocked = false;
+            if (TryHttpDownloadAttempt(url, tempPath, destPath, true, out err, out lastEx, out renameBlocked))
+                return true;
+            if (_cancelFlag) return false;
+
+            // If file finished downloading 100% and failed ONLY while renaming .part -> .exe, AV/PUA locked the binary!
+            if (renameBlocked)
+            {
+                err = DiagnoseDownloadError(lastEx, err, true, avSummary, hasThirdPartyAv, proxyInfo);
+                return false;
+            }
+
+            // 2. Dead System Proxy bypass: retry directly with Proxy = null!
+            bool shouldRetryNoProxy = !string.IsNullOrEmpty(proxyInfo) || IsLikelyProxyOrConnectFailure(lastEx, err);
+            if (shouldRetryNoProxy && !_cancelFlag)
+            {
+                if (!string.IsNullOrEmpty(proxyInfo))
+                    AddLog("⚠ Kết nối qua Proxy (" + proxyInfo + ") bị lỗi — tự động thử kết nối trực tiếp bỏ qua Proxy…");
+                if (TryHttpDownloadAttempt(url, tempPath, destPath, false, out err, out lastEx, out renameBlocked))
+                    return true;
+                if (_cancelFlag) return false;
+                if (renameBlocked)
+                {
+                    err = DiagnoseDownloadError(lastEx, err, true, avSummary, hasThirdPartyAv, proxyInfo);
+                    return false;
+                }
+            }
+
+            // 3. Fallback via official Microsoft-signed System32\curl.exe (bypasses .NET 4.x TLS/cipher quirks & unsigned-process AV Web Shields)
+            string curlOut = "";
+            if (!_cancelFlag && TryCurlDownloadFallback(url, tempPath, destPath, !string.IsNullOrEmpty(proxyInfo), out curlOut, out renameBlocked))
+            {
+                return true;
+            }
+            if (_cancelFlag) return false;
+
+            err = DiagnoseDownloadError(lastEx, !string.IsNullOrEmpty(curlOut) ? curlOut : err, renameBlocked, avSummary, hasThirdPartyAv, proxyInfo);
+            return false;
+        }
+
+        private static bool IsLikelyProxyOrConnectFailure(Exception ex, string msg)
+        {
+            string s = ((ex != null ? ex.Message : "") + " " + (msg ?? "")).ToLowerInvariant();
+            return s.Contains("proxy") || s.Contains("127.0.0.1") || s.Contains("actively refused") ||
+                   s.Contains("unable to connect") || s.Contains("không thể kết nối") || s.Contains("timed out") ||
+                   s.Contains("underlying connection was closed") || s.Contains("ssl") || s.Contains("tls");
+        }
+
+        private bool TryHttpDownloadAttempt(string url, string tempPath, string destPath, bool useSystemProxy, out string err, out Exception caughtEx, out bool failedAtRename)
+        {
+            err = "";
+            caughtEx = null;
+            failedAtRename = false;
+            bool downloadStreamFinished = false;
             try
             {
                 if (File.Exists(tempPath)) File.Delete(tempPath);
                 var req = (HttpWebRequest)WebRequest.Create(url);
                 req.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LapDoctor/1.0";
                 req.AllowAutoRedirect = true;
-                req.Timeout = 30000;
-                req.ReadWriteTimeout = 60000;
+                req.Timeout = 25000;
+                req.ReadWriteTimeout = 45000;
+                if (!useSystemProxy) req.Proxy = null;
                 _activeWebReq = req;
 
                 using (var resp = (HttpWebResponse)req.GetResponse())
@@ -1313,6 +1514,7 @@ namespace LapDoctor
                     }
                 }
 
+                downloadStreamFinished = true;
                 if (File.Exists(destPath)) File.Delete(destPath);
                 File.Move(tempPath, destPath);
                 lock (_lock) { _prog.CurrentPct = 100; }
@@ -1320,6 +1522,8 @@ namespace LapDoctor
             }
             catch (Exception ex)
             {
+                caughtEx = ex;
+                failedAtRename = downloadStreamFinished;
                 err = ex.Message;
                 try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
                 return false;
@@ -1328,6 +1532,158 @@ namespace LapDoctor
             {
                 _activeWebReq = null;
             }
+        }
+
+        private bool TryCurlDownloadFallback(string url, string tempPath, string destPath, bool bypassDeadProxy, out string curlErr, out bool failedAtRename)
+        {
+            curlErr = "";
+            failedAtRename = false;
+            try
+            {
+                string curlExe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "curl.exe");
+                if (!File.Exists(curlExe)) return false;
+
+                AddLog("🔄 Đang chuyển sang trình tải hệ thống Windows (curl.exe)…");
+                if (File.Exists(tempPath)) { try { File.Delete(tempPath); } catch { } }
+
+                string noproxyArg = bypassDeadProxy ? " --noproxy \"*\"" : "";
+                string args = "--location --fail --silent --show-error --connect-timeout 20 --max-time 900" + noproxyArg +
+                              " -A \"Mozilla/5.0 (Windows NT 10.0; Win64; x64)\" -o \"" + tempPath + "\" \"" + url + "\"";
+
+                var psi = new ProcessStartInfo
+                {
+                    FileName = curlExe,
+                    Arguments = args,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardError = true,
+                    RedirectStandardOutput = true
+                };
+
+                var sw = Stopwatch.StartNew();
+                string stderr = "";
+                using (var p = Process.Start(psi))
+                {
+                    if (p == null) return false;
+                    _activeProc = p;
+                    while (!p.WaitForExit(350))
+                    {
+                        if (_cancelFlag)
+                        {
+                            try { if (!p.HasExited) p.Kill(); } catch { }
+                            return false;
+                        }
+                        try
+                        {
+                            if (File.Exists(tempPath))
+                            {
+                                long len = new FileInfo(tempPath).Length;
+                                double mb = len / 1048576.0;
+                                double sec = Math.Max(0.2, sw.Elapsed.TotalSeconds);
+                                lock (_lock)
+                                {
+                                    _prog.DownloadedMb = mb;
+                                    _prog.SpeedMBs = mb / sec;
+                                    if (_prog.TotalMb > 0)
+                                        _prog.CurrentPct = Math.Min(99, (int)(mb * 100.0 / _prog.TotalMb));
+                                    else
+                                        _prog.CurrentPct = Math.Min(92, 25 + (int)Math.Min(67, mb * 1.5));
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+                    try { stderr = (p.StandardError.ReadToEnd() ?? "").Trim(); } catch { }
+                    if (p.ExitCode != 0)
+                    {
+                        curlErr = !string.IsNullOrEmpty(stderr) ? stderr : ("curl mã lỗi " + p.ExitCode);
+                        try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+                        return false;
+                    }
+                }
+
+                if (!File.Exists(tempPath)) return false;
+                long finalLen = new FileInfo(tempPath).Length;
+                if (finalLen < 20 * 1024)
+                {
+                    curlErr = "Tệp tải qua curl quá nhỏ (" + finalLen + " byte)";
+                    try { File.Delete(tempPath); } catch { }
+                    return false;
+                }
+
+                // Make sure server didn't return an HTML error/captive page
+                byte[] head = new byte[256];
+                using (var fs = File.OpenRead(tempPath))
+                {
+                    int n = fs.Read(head, 0, head.Length);
+                    string hTxt = Encoding.ASCII.GetString(head, 0, Math.Max(0, n)).TrimStart().ToLowerInvariant();
+                    if (hTxt.StartsWith("<!doctype html") || hTxt.StartsWith("<html"))
+                    {
+                        curlErr = "Máy chủ hoặc tường lửa mạng trả về trang HTML thay vì bộ cài";
+                        try { File.Delete(tempPath); } catch { }
+                        return false;
+                    }
+                }
+
+                try
+                {
+                    if (File.Exists(destPath)) File.Delete(destPath);
+                    File.Move(tempPath, destPath);
+                    lock (_lock) { _prog.CurrentPct = 100; }
+                    AddLog("✔ Tải thành công qua curl.exe hệ thống!");
+                    return true;
+                }
+                catch (Exception exMove)
+                {
+                    failedAtRename = true;
+                    curlErr = exMove.Message;
+                    try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                curlErr = ex.Message;
+                return false;
+            }
+            finally
+            {
+                _activeProc = null;
+            }
+        }
+
+        private static string DiagnoseDownloadError(Exception ex, string rawMsg, bool failedAtRename, string avSummary, bool hasThirdPartyAv, string proxyInfo)
+        {
+            string combined = ((ex != null ? ex.Message : "") + " " + (rawMsg ?? "")).Trim();
+            string lower = combined.ToLowerInvariant();
+            int hr = ex != null ? ex.HResult : 0;
+
+            // 0x800700E1 = ERROR_VIRUS_INFECTED (Defender / PUA / SmartScreen blocked the downloaded binary)
+            if (hr == unchecked((int)0x800700E1) || lower.Contains("virus") || lower.Contains("potentially unwanted") || failedAtRename)
+            {
+                return "Trình diệt virus (" + avSummary + ") hoặc SmartScreen/PUA đã khóa tệp ngay khi tải xong — hãy bấm [Mở Windows Security] kiểm tra mục Protection History";
+            }
+            if (ex is UnauthorizedAccessException || lower.Contains("access to the path") || lower.Contains("denied"))
+            {
+                return "Bị chặn quyền ghi tệp (Controlled Folder Access hoặc " + avSummary + ") — hãy thử đổi thư mục lưu hoặc kiểm tra Windows Security";
+            }
+            if (lower.Contains("could not resolve host") || lower.Contains("name could not be resolved") || lower.Contains("curl: (6)"))
+            {
+                return "Không phân giải được tên miền (mất mạng Internet hoặc kẹt DNS)";
+            }
+            if (lower.Contains("ssl") || lower.Contains("tls") || lower.Contains("certificate") || lower.Contains("curl: (35)") || lower.Contains("curl: (60)"))
+            {
+                return "Lỗi chứng chỉ bảo mật SSL/TLS (kiểm tra ngày giờ hệ thống hoặc Web Shield của " + avSummary + ")";
+            }
+            if (hasThirdPartyAv && (lower.Contains("actively refused") || lower.Contains("connection was closed") || lower.Contains("curl: (7)") || lower.Contains("curl: (56)")))
+            {
+                return "Kết nối tải bị ngắt — máy đang cài [" + avSummary + "] có thể đang chặn kết nối mạng của ứng dụng";
+            }
+            if (!string.IsNullOrEmpty(proxyInfo) && (lower.Contains("proxy") || lower.Contains("127.0.0.1") || lower.Contains("actively refused")))
+            {
+                return "Kẹt System Proxy (" + proxyInfo + ") — hãy mở Cài đặt Proxy của Windows để tắt Proxy rác";
+            }
+            return string.IsNullOrEmpty(rawMsg) ? combined : rawMsg;
         }
 
         private class YamlManifestInfo

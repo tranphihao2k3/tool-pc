@@ -18,8 +18,8 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyDescription("Cong cu kiem tra thong so, test phan cung, stress test & toi uu Laptop/PC Portable - Tran Phi Hao")]
 [assembly: AssemblyCompany("LapLapCanTho.store - Tran Phi Hao")]
 [assembly: AssemblyProduct("LapLapCanTho.store")]
-[assembly: AssemblyVersion("1.2.18.0")]
-[assembly: AssemblyFileVersion("1.2.18.0")]
+[assembly: AssemblyVersion("1.2.19.0")]
+[assembly: AssemblyFileVersion("1.2.19.0")]
 
 namespace LapDoctor
 {
@@ -445,9 +445,13 @@ namespace LapDoctor
 
     internal class MainHostForm : Form
     {
+        [DllImport("user32.dll", EntryPoint = "SetFocus")]
+        private static extern IntPtr SetWin32Focus(IntPtr hWnd);
+
         private readonly string _url;
         private readonly LocalApiServer _server;
         private readonly HardwareService _hw;
+        private readonly Button _bioFocusAnchor;
         private WebView2 _webView;
         private NotifyIcon _trayIcon;
         private TaskbarMonitorForm _miniBar;
@@ -479,6 +483,56 @@ namespace LapDoctor
             ForeColor = Color.FromArgb(228, 235, 242);
             Icon = Program.BuildAppIcon();
             KeyPreview = true;
+
+            // Off-screen native focus anchor owned by LapTool.exe PID so Windows Biometric Framework (WbioSrvc) grants sensor focus
+            _bioFocusAnchor = new Button
+            {
+                Size = new Size(1, 1),
+                Location = new Point(-200, -200),
+                TabStop = true
+            };
+            Controls.Add(_bioFocusAnchor);
+
+            server.SetHostNativeFocusCallback = wantNativeFocus =>
+            {
+                try
+                {
+                    if (!IsHandleCreated || IsDisposed) return;
+                    if (wantNativeFocus)
+                    {
+                        Invoke(new Action(() =>
+                        {
+                            try
+                            {
+                                if (WindowState == FormWindowState.Minimized)
+                                    WindowState = FormWindowState.Normal;
+                                Activate();
+                                ActiveControl = _bioFocusAnchor;
+                                _bioFocusAnchor.Focus();
+                                if (_bioFocusAnchor.IsHandleCreated)
+                                    SetWin32Focus(_bioFocusAnchor.Handle);
+                            }
+                            catch { }
+                        }));
+                    }
+                    else
+                    {
+                        BeginInvoke(new Action(() =>
+                        {
+                            try
+                            {
+                                if (_webView != null && !_webView.IsDisposed)
+                                {
+                                    ActiveControl = _webView;
+                                    _webView.Focus();
+                                }
+                            }
+                            catch { }
+                        }));
+                    }
+                }
+                catch { }
+            };
 
             server.PickFurMarkDialogCallback = () =>
             {
@@ -603,6 +657,29 @@ namespace LapDoctor
                     BeginInvoke(new Action(Close));
                 }
                 catch { }
+            };
+
+            server.ExitForUpdateCallback = () =>
+            {
+                try
+                {
+                    if (IsHandleCreated)
+                    {
+                        BeginInvoke(new Action(() =>
+                        {
+                            try { if (_trayIcon != null) _trayIcon.Visible = false; } catch { }
+                            try { if (_miniBar != null) _miniBar.Close(); } catch { }
+                            try { if (_lunarWidget != null) _lunarWidget.Close(); } catch { }
+                            Close();
+                            Application.Exit();
+                        }));
+                    }
+                    else
+                    {
+                        Application.Exit();
+                    }
+                }
+                catch { Environment.Exit(0); }
             };
 
             Load += async (s, e) =>
