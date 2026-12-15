@@ -603,10 +603,10 @@ namespace LapDoctor
                     SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED);
 
                 double ct = _hw.CurrentCpuTemp;
-                double gt = _hasDiscreteGpu ? _hw.CurrentGpuTemp : 0;
+                double gt = _hw.CurrentGpuTemp;
                 double dt = _hw.CurrentDiskTemp;
                 if (ct > 0) { if (ct < _cpuMinT) _cpuMinT = ct; if (ct > _cpuMaxT) _cpuMaxT = ct; _cpuSumT += ct; _cpuTempSamples++; }
-                if (_hasDiscreteGpu && gt > 0) { if (gt < _gpuMinT) _gpuMinT = gt; if (gt > _gpuMaxT) _gpuMaxT = gt; _gpuSumT += gt; _gpuTempSamples++; }
+                if (gt > 0) { if (gt < _gpuMinT) _gpuMinT = gt; if (gt > _gpuMaxT) _gpuMaxT = gt; _gpuSumT += gt; _gpuTempSamples++; }
                 if (dt > 0 && dt > _diskMaxT) _diskMaxT = dt;
 
                 // Dynamic Thermal Governor (prevents overheating & loud fan spikes)
@@ -1033,8 +1033,11 @@ namespace LapDoctor
                 }
                 else
                 {
-                    sb.AppendFormat("<tr><td><b>Đồ họa ({0})</b></td><td>Máy văn phòng (VGA Onboard)</td><td>Không chạy tải GPU (Chỉ test cơ bản CPU · RAM · SSD)</td><td>Bỏ qua (Mát máy)</td></tr>",
-                        Html(_primaryGpuName));
+                    sb.AppendFormat("<tr><td><b>VGA Tích hợp ({0})</b></td><td>Tải nhẹ theo mức ({1})</td><td>{2}</td><td>{3}</td></tr>",
+                        Html(_primaryGpuName),
+                        Html(GetIntensityLabel(_intensity)),
+                        _gpuTempSamples > 0 ? string.Format("Avg: {0:0.0}°C · Max: <b>{1:0.0}°C</b>", gpuAvg, _gpuMaxT) : "Chạy nền 3D nhẹ giữ mát 24H",
+                        (_gpuMaxT <= 0 || _gpuMaxT < _gpuTempLimit) ? "Ổn định (Mát máy)" : "Quá nhiệt!");
                 }
                 sb.AppendFormat("<tr><td><b>Ổ cứng ({0})</b></td><td>Sức khỏe: {1}%</td><td>Sức khỏe: <b>{2}%</b> · Đã đọc: {3:0.2} GB · Lỗi đọc: <b>{4}</b></td><td>{5}</td></tr>",
                     Html(_primaryDiskName), _startDiskHealth, _curDiskHealth, _diskReadGb, _diskReadErrors,

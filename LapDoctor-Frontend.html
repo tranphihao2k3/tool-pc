@@ -4272,13 +4272,13 @@ function renderStress(){
   <section class="card" id="biCard" style="border-color:${BI.running?'var(--accent)':(BI.faultType?'var(--bad)':'var(--line)')}">
     <header style="margin-bottom:10px">
       <div>
-        <h2 style="font-size:16.5px">⏱ Treo Test Máy 24H (Burn-In · ${dGpu ? 'CPU / RAM / SSD / Card Rời' : 'Máy Văn Phòng: CPU / RAM / SSD'})</h2>
+        <h2 style="font-size:16.5px">⏱ Treo Test Máy 24H (Burn-In · ${dGpu ? 'CPU / RAM / SSD / Card Rời' : 'Máy Văn Phòng: CPU / RAM / SSD / VGA Nhẹ'})</h2>
         <div class="hint">${dGpu
           ? `Phát hiện card rời <b>${esc(gpuLbl)}</b>: Chạy tải hỗn hợp CPU · RAM · SSD (0 ghi) · GPU 3D · Giữ mát êm quạt · Giám sát Pin, SMART, Kẹt phím &amp; Rớt mạng.`
-          : `Máy văn phòng (<b>${esc(gpuLbl)}</b> Onboard): Chỉ test cơ bản <b>CPU · RAM · SSD (0 ghi)</b>, tự động tắt tải GPU để máy luôn mát &amp; quạt êm · Giám sát Pin, SMART, Kẹt phím &amp; Rớt mạng.`}</div>
+          : `Máy văn phòng (<b>${esc(gpuLbl)}</b> Onboard): Chạy tải cơ bản <b>CPU · RAM · SSD (0 ghi)</b> kèm <b>nền 3D tải nhẹ theo cấp độ chọn</b> + điều tiết nhiệt giữ mát suốt 24H.`}</div>
       </div>
       <div class="row" style="gap:6px">
-        <span class="chip ${dGpu?'acc':''}">${dGpu?'🎮 Kèm test Card rời':'💻 Văn phòng: Bỏ qua GPU'}</span>
+        <span class="chip ${dGpu?'acc':''}">${dGpu?'🎮 Card rời · GPU 3D':'💻 Văn phòng · VGA nhẹ theo mức'}</span>
         ${BI.reportPath ? `<button class="btn sm good" data-act="biOpenRep">📄 Mở Báo Cáo</button>` : ''}
         <span class="chip ${BI.running?'warn':(BI.faultType?'bad':'good')}" id="biStatusChip">${BI.running?'● Đang treo test':(BI.faultType?'✖ Có lỗi':'Sẵn sàng')}</span>
       </div>
@@ -4294,8 +4294,14 @@ function renderStress(){
           <option value="2" ${BI.intensity===2?'selected':''}>Tối đa (Tải nặng · Giữ ≤82°C)</option>
         </select>
       </div>
+      <div class="fld"><label>🎨 Nền Full-Screen</label>
+        <select data-chg="biScene">
+          ${BI_SCENES.map(sc => `<option value="${sc.id}" ${!biFsAutoCycle && biFsScene===sc.id?'selected':''}>${sc.name}</option>`).join('')}
+          <option value="auto" ${biFsAutoCycle?'selected':''}>🔄 Tự đổi nền (90s)</option>
+        </select>
+      </div>
       <div class="fld"><label>Ngắt CPU (°C)</label><input type="number" min="65" max="105" value="${BI.cpuLimit}" data-chg="biCpuLim" ${BI.running?'disabled':''} style="width:74px"></div>
-      ${dGpu ? `<div class="fld"><label>Ngắt GPU (°C)</label><input type="number" min="60" max="100" value="${BI.gpuLimit}" data-chg="biGpuLim" ${BI.running?'disabled':''} style="width:74px"></div>` : ''}
+      <div class="fld"><label>Ngắt GPU (°C)</label><input type="number" min="60" max="100" value="${BI.gpuLimit}" data-chg="biGpuLim" ${BI.running?'disabled':''} style="width:74px"></div>
       <label class="row" style="font-size:12.5px;color:var(--muted);cursor:pointer" title="Tự động hạ nhẹ tải CPU/RAM/SSD/GPU khi nhiệt độ tăng cao để máy luôn mát và quạt không kêu to"><input type="checkbox" data-chg="biTherm" ${BI.thermalControl?'checked':''} ${BI.running?'disabled':''}> ❄ Giữ mát &amp; êm quạt</label>
       <label class="row" style="font-size:12.5px;color:var(--muted);cursor:pointer"><input type="checkbox" data-chg="biSleep" ${BI.preventSleep?'checked':''} ${BI.running?'disabled':''}> Chống ngủ</label>
       <label class="row" style="font-size:12.5px;color:var(--muted);cursor:pointer"><input type="checkbox" data-chg="biKey" ${BI.checkStuckKey?'checked':''} ${BI.running?'disabled':''}> Check kẹt phím</label>
@@ -4312,7 +4318,7 @@ function renderStress(){
         <div class="row" style="gap:16px;flex-wrap:wrap">
           <div><span class="lbl">Mức tải / Điều tiết</span><div class="mono" style="font-weight:700;color:var(--${BI.thermalMode==='cooldown'?'warn':(BI.thermalMode==='throttling'?'accent':'good')})" id="biThermSt">${esc(BI.intensityLabel||'Vừa')} · ${esc(BI.thermalStatus||'Mát mẻ')}</div></div>
           <div><span class="lbl">CPU Max</span><div class="mono" style="font-weight:700" id="biCpuMax">${BI.cpuMaxT>0?BI.cpuMaxT.toFixed(0)+'°C':'—'}</div></div>
-          <div><span class="lbl">GPU</span><div class="mono" style="font-weight:700" id="biGpuMax">${dGpu ? (BI.gpuMaxT>0?BI.gpuMaxT.toFixed(0)+'°C':'—') : 'Bỏ qua (Onboard)'}</div></div>
+          <div><span class="lbl">GPU Max</span><div class="mono" style="font-weight:700" id="biGpuMax">${BI.gpuMaxT>0?BI.gpuMaxT.toFixed(0)+'°C':(dGpu?'—':'Onboard (Nhẹ)')}</div></div>
           <div><span class="lbl">SSD SMART / Lỗi</span><div class="mono" style="font-weight:700" id="biDisk">${BI.startDiskHealth}% → ${BI.curDiskHealth}% (${BI.diskErrors} lỗi)</div></div>
           <div><span class="lbl">RAM Lỗi</span><div class="mono" style="font-weight:700;color:var(--${BI.ramErrors>0?'bad':'good'})" id="biRam">${BI.ramErrors}</div></div>
           <div><span class="lbl">Pin (Đầu → Nay)</span><div class="mono" style="font-weight:700" id="biBat">${BI.hasBattery?(BI.startBatHealth+'% → '+BI.curBatHealth+'% ('+BI.curBatCharge+'%)'):'Máy bàn AC'}</div></div>
@@ -4521,7 +4527,7 @@ function updateBurnInDom(){
   const cm = $('#biCpuMax'); if(cm && BI.cpuMaxT > 0) cm.textContent = BI.cpuMaxT.toFixed(0) + '°C';
   const gm = $('#biGpuMax');
   if(gm){
-    gm.textContent = hasDiscreteGpu() ? (BI.gpuMaxT > 0 ? BI.gpuMaxT.toFixed(0) + '°C' : '—') : 'Bỏ qua (Onboard)';
+    gm.textContent = BI.gpuMaxT > 0 ? (BI.gpuMaxT.toFixed(0) + '°C') : (hasDiscreteGpu() ? '—' : 'Onboard (Nhẹ)');
   }
   const dk = $('#biDisk'); if(dk) dk.textContent = `${BI.startDiskHealth}% → ${BI.curDiskHealth}% (${BI.diskErrors} lỗi)`;
   const rm = $('#biRam'); if(rm) rm.textContent = BI.ramErrors || 0;
@@ -4543,26 +4549,59 @@ const BI_SCENES = [
   { id: 3, name: 'Tinh vân tối' }
 ];
 let biFsScene = 0;
+let biFsAutoCycle = false;
+let biFsAutoTimer = null;
 let biFsStopBg = null;
 let biFsFps = 60;
 
-function startBurnInFsCanvas(cv){
-  if(biFsStopBg){ biFsStopBg(); biFsStopBg = null; }
-  // Office PC without discrete GPU: skip WebGL 3D shader completely (0% GPU load, cool & quiet)
-  if(!hasDiscreteGpu()){
-    biFsFps = 0;
-    cv.width = 16; cv.height = 16;
-    cv.style.background = 'radial-gradient(ellipse at 50% 22%, #0f2547 0%, #071022 55%, #040710 100%)';
-    biFsStopBg = () => { cv.style.background = ''; };
+function setBurnInScene(val, silent = false){
+  if(val === 'auto'){
+    biFsAutoCycle = true;
+    if(!biFsAutoTimer){
+      biFsAutoTimer = setInterval(() => {
+        if($('#biFullscreenOv') || BI.running){
+          biFsScene = (biFsScene + 1) % BI_SCENES.length;
+          syncBurnInSceneUi();
+        }
+      }, 90000);
+    }
+    syncBurnInSceneUi();
+    if(!silent) toast('🔄 Đã bật chế độ Tự đổi nền mỗi 90 giây', 1800);
     return;
   }
+  if(biFsAutoTimer){ clearInterval(biFsAutoTimer); biFsAutoTimer = null; }
+  biFsAutoCycle = false;
+  const n = BI_SCENES.length;
+  biFsScene = ((Number(val) || 0) % n + n) % n;
+  syncBurnInSceneUi();
+  if(!silent) toast('🎨 Nền Full-Screen: ' + BI_SCENES[biFsScene].name, 1500);
+}
+
+function syncBurnInSceneUi(){
+  const sel = document.querySelector('[data-chg="biScene"]');
+  if(sel) sel.value = biFsAutoCycle ? 'auto' : String(biFsScene);
+  const btn = $('#biFsSceneBtn');
+  if(btn) btn.textContent = '🎨 Nền: ' + BI_SCENES[biFsScene].name + (biFsAutoCycle ? ' (Auto)' : '');
+  const autoBtn = $('#biFsAutoBtn');
+  if(autoBtn){
+    autoBtn.textContent = biFsAutoCycle ? '🔄 Tự đổi: Bật' : '🔄 Tự đổi: Tắt';
+    autoBtn.style.borderColor = biFsAutoCycle ? 'rgba(62,207,142,.65)' : '';
+    autoBtn.style.color = biFsAutoCycle ? '#3ecf8e' : '';
+  }
+}
+
+function startBurnInFsCanvas(cv){
+  if(biFsStopBg){ biFsStopBg(); biFsStopBg = null; }
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   const resize = () => {
-    // Scale internal resolution by Burn-In intensity so Light/Medium stay cool & fans quiet
-    const resMult = BI.intensity === 0 ? 0.48 : (BI.intensity === 2 ? 0.85 : 0.65);
+    // Scale internal resolution by GPU class (Discrete vs Office Onboard) & Burn-In intensity so 24H stays cool & quiet
+    const dGpu = hasDiscreteGpu();
+    const resMult = dGpu
+      ? (BI.intensity === 0 ? 0.48 : (BI.intensity === 2 ? 0.85 : 0.65))
+      : (BI.intensity === 0 ? 0.28 : (BI.intensity === 2 ? 0.50 : 0.38));
     const scale = Math.min(1, 1280 / Math.max(1, window.innerWidth));
-    cv.width = Math.max(320, Math.floor(window.innerWidth * scale * dpr * resMult));
-    cv.height = Math.max(180, Math.floor(window.innerHeight * scale * dpr * resMult));
+    cv.width = Math.max(280, Math.floor(window.innerWidth * scale * dpr * resMult));
+    cv.height = Math.max(158, Math.floor(window.innerHeight * scale * dpr * resMult));
   };
   resize();
   window.addEventListener('resize', resize);
@@ -4645,10 +4684,14 @@ function startBurnInFsCanvas(cv){
     const loop = (now) => {
       if(!alive) return;
       const tScale = (BI.thermalScale !== undefined) ? BI.thermalScale : 100;
-      let minFrameMs = BI.intensity === 0 ? 42 : (BI.intensity === 2 ? 0 : 25); // ~24 / ~40 / 60 FPS
-      if(tScale <= 5) minFrameMs = Math.max(minFrameMs, 160);
-      else if(tScale < 35) minFrameMs = Math.max(minFrameMs, 66);
-      else if(tScale < 70) minFrameMs = Math.max(minFrameMs, 38);
+      const dGpu = hasDiscreteGpu();
+      // Gentle FPS cap on Office iGPU (~15 / ~22 / ~32 FPS) vs Discrete GPU (~24 / ~40 / 60 FPS) + extra throttle when warm
+      let minFrameMs = dGpu
+        ? (BI.intensity === 0 ? 42 : (BI.intensity === 2 ? 0 : 25))
+        : (BI.intensity === 0 ? 66 : (BI.intensity === 2 ? 31 : 45));
+      if(tScale <= 5) minFrameMs = Math.max(minFrameMs, 200);
+      else if(tScale < 45) minFrameMs = Math.max(minFrameMs, 100);
+      else if(tScale < 80) minFrameMs = Math.max(minFrameMs, 66);
 
       if(now - lastDraw >= minFrameMs){
         lastDraw = now;
@@ -4700,7 +4743,7 @@ function updateBurnInFsDom(hms, pct){
   const dGpu = hasDiscreteGpu();
   if(BI.running){
     const lvlTxt = (BI.intensityLabel || (BI.intensity===0?'NHẸ (ÊM ÁI)':BI.intensity===2?'TỐI ĐA (NẶNG)':'VỪA (CÂN BẰNG)')).toUpperCase();
-    const hwScope = dGpu ? 'CPU · RAM · SSD · CARD RỜI' : 'MÁY VĂN PHÒNG (CPU · RAM · SSD)';
+    const hwScope = dGpu ? 'CPU · RAM · SSD · CARD RỜI' : 'MÁY VĂN PHÒNG (CPU · RAM · SSD · VGA NHẸ)';
     const thermBadge = BI.thermalControl ? ` · ❄ ${(BI.thermalStatus||'Mát mẻ').toUpperCase()}` : '';
     if(tag) tag.textContent = `TREO TEST 24H · ${hwScope} · MỨC ${lvlTxt}${thermBadge}`;
     if(dot) {
@@ -4725,13 +4768,14 @@ function updateBurnInFsDom(hms, pct){
   const f1Txt = L.fan1 > 0 ? ` · Quạt ${Math.round(L.fan1)} RPM` : '';
   set('biFsCpu', `${Math.round(L.cpuLoad||0)}% · ${cpuT}`, `Xung ${(L.cpuClock||0).toFixed(2)} GHz · Đỉnh ${cpuMax} · ${(L.cpuPower||0).toFixed(0)}W${f1Txt}`, (L.cpuTemp >= BI.cpuLimit - 5) ? '#f59e0b' : '#fff');
 
+  const gpuT = L.gpuTemp > 0 ? Math.round(L.gpuTemp) + '°C' : '—';
+  const gpuMax = BI.gpuMaxT > 0 ? Math.round(BI.gpuMaxT) + '°C' : '—';
+  const f2Txt = L.fan2 > 0 ? ` · Quạt ${Math.round(L.fan2)} RPM` : '';
   if(dGpu){
-    const gpuT = L.gpuTemp > 0 ? Math.round(L.gpuTemp) + '°C' : '—';
-    const gpuMax = BI.gpuMaxT > 0 ? Math.round(BI.gpuMaxT) + '°C' : '—';
-    const f2Txt = L.fan2 > 0 ? ` · Quạt ${Math.round(L.fan2)} RPM` : '';
     set('biFsGpu', `${Math.round(L.gpuLoad||0)}% · ${gpuT}`, `${primaryGpuLabel()} · Đỉnh ${gpuMax} · ${biFsFps} FPS${f2Txt}`, (L.gpuTemp >= BI.gpuLimit - 5) ? '#f59e0b' : '#fff');
   } else {
-    set('biFsGpu', 'Bỏ qua tải GPU', `${primaryGpuLabel()} (Onboard) · Chỉ test cơ bản CPU · RAM · SSD`, '#9cc9ff');
+    const lvlShort = BI.intensity === 0 ? 'Nhẹ' : (BI.intensity === 2 ? 'Tối đa' : 'Vừa');
+    set('biFsGpu', `${Math.round(L.gpuLoad||0)}%${L.gpuTemp>0?' · '+gpuT:''} · ${biFsFps} FPS`, `${primaryGpuLabel()} (Onboard) · Tải nhẹ mức ${lvlShort} (Mát 24H)`, (L.gpuTemp >= BI.gpuLimit - 5) ? '#f59e0b' : '#9cc9ff');
   }
 
   const ramTot = (S && S.ram && S.ram.total) ? S.ram.total : 16;
@@ -4808,20 +4852,21 @@ function openBurnInFullscreen(){
           <span style="font-size:12.5px;opacity:.82;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(mach)}</span>
         </div>
         <div class="bi-fs-actions">
-          ${dGpu ? `<button class="bi-fs-btn" id="biFsSceneBtn">🎨 Nền: ${BI_SCENES[biFsScene].name}</button>` : ''}
+          <button class="bi-fs-btn" id="biFsSceneBtn" title="Bấm để đổi hình nền ngay">🎨 Nền: ${BI_SCENES[biFsScene].name}${biFsAutoCycle?' (Auto)':''}</button>
+          <button class="bi-fs-btn" id="biFsAutoBtn" title="Tự động đổi nền mỗi 90 giây"${biFsAutoCycle?' style="border-color:rgba(62,207,142,.65);color:#3ecf8e"':''}>${biFsAutoCycle?'🔄 Tự đổi: Bật':'🔄 Tự đổi: Tắt'}</button>
           <button class="bi-fs-btn" id="biFsMinBtn">↙ Thu nhỏ (Chạy ngầm)</button>
           <button class="bi-fs-btn danger" id="biFsStopBtn">■ Dừng &amp; Xuất báo cáo</button>
         </div>
       </div>
       <div class="bi-fs-hero">
-        <div class="bi-fs-tag" id="biFsTag">CHẾ ĐỘ TREO TEST 24H · ${dGpu ? 'CPU · CARD RỜI · RAM · SSD' : 'MÁY VĂN PHÒNG (CPU · RAM · SSD)'}</div>
+        <div class="bi-fs-tag" id="biFsTag">CHẾ ĐỘ TREO TEST 24H · ${dGpu ? 'CPU · CARD RỜI · RAM · SSD' : 'MÁY VĂN PHÒNG (CPU · RAM · SSD · VGA NHẸ)'}</div>
         <div class="bi-fs-clock" id="biFsClock">24:00:00</div>
         <div class="bi-fs-sub" id="biFsSub"><span>Đã chạy: <b>00:00:00</b></span><span>Mục tiêu: <b>24:00:00</b></span><span>Tiến độ: <b>0.0%</b></span></div>
         <div class="bi-fs-prog"><i id="biFsProg"></i></div>
       </div>
       <div class="bi-fs-grid">
         <div class="bi-fs-card"><div class="k"><span>CPU</span><span>BỘ XỬ LÝ</span></div><div class="v" id="biFsCpuV">—</div><div class="m" id="biFsCpuM">Đang đọc cảm biến...</div></div>
-        <div class="bi-fs-card"><div class="k"><span>${dGpu ? 'CARD RỜI (GPU)' : 'VGA ONBOARD'}</span><span>${dGpu ? 'ĐỒ HỌA 3D' : 'MÁY VĂN PHÒNG'}</span></div><div class="v" id="biFsGpuV">—</div><div class="m" id="biFsGpuM">${dGpu ? 'Đang đọc cảm biến...' : 'Không chạy tải GPU'}</div></div>
+        <div class="bi-fs-card"><div class="k"><span>${dGpu ? 'CARD RỜI (GPU)' : 'VGA TÍCH HỢP'}</span><span>${dGpu ? 'ĐỒ HỌA 3D' : 'TẢI NHẸ THEO MỨC'}</span></div><div class="v" id="biFsGpuV">—</div><div class="m" id="biFsGpuM">Đang đọc cảm biến...</div></div>
         <div class="bi-fs-card"><div class="k"><span>RAM</span><span>KIỂM TRA LỖI BIT</span></div><div class="v" id="biFsRamV">—</div><div class="m" id="biFsRamM">Đang quét...</div></div>
         <div class="bi-fs-card"><div class="k"><span>Ổ CỨNG (SSD/HDD)</span><span>S.M.A.R.T &amp; ĐỌC 0 GHI</span></div><div class="v" id="biFsDiskV">—</div><div class="m" id="biFsDiskM">Đang giám sát...</div></div>
         <div class="bi-fs-card"><div class="k"><span>PIN (BATTERY)</span><span>ĐỘ CHAI &amp; MỨC SẠC</span></div><div class="v" id="biFsBatV">—</div><div class="m" id="biFsBatM">Đang theo dõi...</div></div>
@@ -4842,8 +4887,13 @@ function openBurnInFullscreen(){
   const sceneBtn = $('#biFsSceneBtn', ov);
   if(sceneBtn){
     sceneBtn.onclick = () => {
-      biFsScene = (biFsScene + 1) % BI_SCENES.length;
-      sceneBtn.textContent = '🎨 Nền: ' + BI_SCENES[biFsScene].name;
+      setBurnInScene((biFsScene + 1) % BI_SCENES.length, false);
+    };
+  }
+  const autoBtn = $('#biFsAutoBtn', ov);
+  if(autoBtn){
+    autoBtn.onclick = () => {
+      setBurnInScene(biFsAutoCycle ? biFsScene : 'auto', false);
     };
   }
   $('#biFsMinBtn', ov).onclick = () => {
@@ -4876,7 +4926,7 @@ document.addEventListener('fullscreenchange', () => {
 
 let biGpuStopFn = null;
 function ensureBurnInGpuRunning(shouldRun){
-  if(!shouldRun || !hasDiscreteGpu()){
+  if(!shouldRun){
     if(biGpuStopFn){ biGpuStopFn(); biGpuStopFn = null; }
     return;
   }
@@ -4905,11 +4955,18 @@ function ensureBurnInGpuRunning(shouldRun){
     const loop = (now) => {
       if(!alive) return;
       const tScale = (BI.thermalScale !== undefined) ? BI.thermalScale : 100;
+      const dGpu = hasDiscreteGpu();
+      const minThermalForBg = dGpu ? 30 : 65;
       // Pause hidden GPU work when thermal governor is cooling down the machine
-      if(tScale > 30){
-        const activeWin = BI.intensity === 0 ? 1.5 : (BI.intensity === 2 ? 5.0 : 3.0);
-        const minMs = BI.intensity === 0 ? 50 : (BI.intensity === 2 ? 0 : 33);
-        const phase = ((now - t0) / 1000) % 7;
+      if(tScale > minThermalForBg){
+        const cycleSec = dGpu ? 7 : 10;
+        const activeWin = dGpu
+          ? (BI.intensity === 0 ? 1.5 : (BI.intensity === 2 ? 5.0 : 3.0))
+          : (BI.intensity === 0 ? 0.4 : (BI.intensity === 2 ? 1.8 : 0.9));
+        const minMs = dGpu
+          ? (BI.intensity === 0 ? 50 : (BI.intensity === 2 ? 0 : 33))
+          : (BI.intensity === 0 ? 80 : (BI.intensity === 2 ? 40 : 60));
+        const phase = ((now - t0) / 1000) % cycleSec;
         if(phase < activeWin && (now - lastDraw >= minMs)){
           lastDraw = now;
           gl.viewport(0,0,cv.width,cv.height);
@@ -6740,6 +6797,7 @@ const ACT = {
   },
   biStop: async () => {
     if(!API.isReal) return;
+    if(biFsAutoTimer){ clearInterval(biFsAutoTimer); biFsAutoTimer = null; }
     closeBurnInFullscreen();
     const r = await API.post('/api/burnin/stop', {why:'Dừng thủ công bởi kỹ thuật viên'});
     if(r.state) syncBurnInState(r.state);
@@ -8147,7 +8205,8 @@ document.addEventListener('change', async e => {
   else if(c==='path') SC[k].path = t.value;
   else if(c==='diskIdx'){ SC[k].diskIdx = +t.value; SC[k]._userPicked = true; }
   else if(c==='biDur') BI.dur = +t.value;
-  else if(c==='biInten') BI.intensity = +t.value;
+  else if(c==='biInten'){ BI.intensity = +t.value; const fcv = $('#biFsCanvas'); if(fcv) startBurnInFsCanvas(fcv); }
+  else if(c==='biScene') setBurnInScene(t.value, false);
   else if(c==='biTherm') BI.thermalControl = t.checked;
   else if(c==='biCpuLim') BI.cpuLimit = +t.value;
   else if(c==='biGpuLim') BI.gpuLimit = +t.value;
