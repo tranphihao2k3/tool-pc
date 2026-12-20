@@ -396,6 +396,22 @@ namespace LapDoctor
                 {
                     return _tools.GetToolsState();
                 }
+                if (path == "/api/tools/state/fast")
+                {
+                    return _tools.GetToolsFastState();
+                }
+                if (path == "/api/tools/state/clean")
+                {
+                    return _tools.GetToolsCleanState();
+                }
+                if (path == "/api/tools/state/backup")
+                {
+                    return _tools.GetToolsBackupState();
+                }
+                if (path == "/api/tools/state/bitlocker")
+                {
+                    return _tools.GetToolsBitLockerState();
+                }
                 if (path == "/api/tools/pick-folder")
                 {
                     string picked = PickAppsFolderCallback != null ? PickAppsFolderCallback(AppDomain.CurrentDomain.BaseDirectory) : "";

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -52,7 +52,7 @@ namespace LapDoctor
                     return string.Format("v{0}.{1}.{2}", v.Major, v.Minor, Math.Max(0, v.Build));
             }
             catch { }
-            return "v1.2.19";
+            return "v1.2.20";
         }
 
         private static Version ParseSemVer(string tag)

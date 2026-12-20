@@ -10,6 +10,7 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
 namespace LapDoctor
@@ -70,7 +71,7 @@ namespace LapDoctor
         private int _thermalThrottleSec = 0;
         private double _diskMaxT = 0;
 
-        // Network Drop Monitoring
+        // Network Drop & Ping Monitoring
         private bool _netOnline;
         private bool _netArmed;
         private string _netAdapterName = "";
@@ -79,6 +80,15 @@ namespace LapDoctor
         private int _netDropCount = 0;
         private string _netLastDropTime = "";
         private bool _netAlertDismissedWhileOffline = false;
+        private int _pingMs = -1;
+        private int _pingMinMs = 99999;
+        private int _pingMaxMs = 0;
+        private long _pingSumMs = 0;
+        private int _pingSamples = 0;
+        private int _pingFailCount = 0;
+        private int _pingInFlight = 0;
+        private int _batPollInFlight = 0;
+        private int _smartPollInFlight = 0;
         private DateTime _lastStatePolledUtc = DateTime.UtcNow;
         private Thread _nativeAlarmThread;
 
@@ -90,17 +100,21 @@ namespace LapDoctor
 
         // Baselines & Live Stats
         private bool _hasBattery;
+        private bool _curBatAcOnline = true;
         private double _startBatHealth;
         private int _startBatFullMwh;
         private int _startBatDesignMwh;
         private double _startBatCharge;
         private double _curBatHealth;
+        private double _lastLoggedBatHealth;
         private int _curBatFullMwh;
         private double _curBatCharge;
         private double _prevMinuteBatCharge;
 
         private int _startDiskHealth = 100;
         private int _curDiskHealth = 100;
+        private int _lastLoggedDiskHealth = 100;
+        private double _curDiskSmartTemp = 0;
         private int _primaryDriveNum = 0;
         private string _primaryDiskName = "Ổ cứng chính";
         private bool _hasDiscreteGpu = false;
@@ -127,6 +141,9 @@ namespace LapDoctor
         private string _faultDetail = "";
         private string _faultTime = "";
         private string _lastReportPath = "";
+        private string _desktopAutoReportPath = "";
+        private bool _desktopAutoSaved = false;
+        private bool _powerEventsHooked = false;
         private string _checkpointPath = "";
         private readonly List<string> _events = new List<string>();
 
@@ -207,15 +224,24 @@ namespace LapDoctor
                     { "netName", _netAdapterName },
                     { "netDropCount", _netDropCount },
                     { "netLastDrop", _netLastDropTime },
+                    { "pingMs", _pingMs },
+                    { "pingAvgMs", _pingSamples > 0 ? (int)Math.Round((double)_pingSumMs / _pingSamples) : -1 },
+                    { "pingMaxMs", _pingSamples > 0 ? _pingMaxMs : -1 },
+                    { "pingFailCount", _pingFailCount },
                     { "hasBattery", _hasBattery },
+                    { "batAcOnline", _curBatAcOnline },
                     { "startBatHealth", Math.Round(_startBatHealth, 1) },
                     { "curBatHealth", Math.Round(_curBatHealth, 1) },
                     { "startBatWh", Math.Round(_startBatFullMwh / 1000.0, 1) },
                     { "curBatWh", Math.Round(_curBatFullMwh / 1000.0, 1) },
                     { "designBatWh", Math.Round(_startBatDesignMwh / 1000.0, 1) },
+                    { "startBatMwh", _startBatFullMwh },
+                    { "curBatMwh", _curBatFullMwh },
+                    { "designBatMwh", _startBatDesignMwh },
                     { "curBatCharge", Math.Round(_curBatCharge, 0) },
                     { "startDiskHealth", _startDiskHealth },
                     { "curDiskHealth", _curDiskHealth },
+                    { "curDiskTemp", Math.Round(_curDiskSmartTemp, 0) },
                     { "diskName", _primaryDiskName },
                     { "diskReadGb", Math.Round(_diskReadGb, 2) },
                     { "diskErrors", _diskReadErrors },
@@ -230,6 +256,8 @@ namespace LapDoctor
                     { "faultDetail", _faultDetail },
                     { "faultTime", _faultTime },
                     { "reportPath", _lastReportPath },
+                    { "desktopAutoSaved", _desktopAutoSaved },
+                    { "desktopReportPath", _desktopAutoSaved ? _desktopAutoReportPath : "" },
                     { "events", _events.Skip(Math.Max(0, _events.Count - 12)).ToList() }
                 };
             }
@@ -260,11 +288,13 @@ namespace LapDoctor
                 // Capture initial hardware snapshots
                 var bat = LowLevelHardware.ReadBattery();
                 _hasBattery = bat.HasBattery;
+                _curBatAcOnline = bat.AcOnline;
                 _startBatHealth = bat.HealthPct;
                 _startBatFullMwh = bat.FullChargeCapacityMwh;
                 _startBatDesignMwh = bat.DesignCapacityMwh;
                 _startBatCharge = bat.ChargePct;
                 _curBatHealth = bat.HealthPct;
+                _lastLoggedBatHealth = bat.HealthPct;
                 _curBatFullMwh = bat.FullChargeCapacityMwh;
                 _curBatCharge = bat.ChargePct;
                 _prevMinuteBatCharge = bat.ChargePct;
@@ -276,13 +306,15 @@ namespace LapDoctor
                 {
                     _startDiskHealth = Convert.ToInt32(disks[0]["health"]);
                     _curDiskHealth = _startDiskHealth;
+                    _lastLoggedDiskHealth = _startDiskHealth;
                     _primaryDiskName = Convert.ToString(disks[0]["name"] ?? "Ổ cứng chính");
                     _primaryDriveNum = disks[0].ContainsKey("driveNum") ? Convert.ToInt32(disks[0]["driveNum"]) : 0;
                 }
                 else
                 {
-                    _startDiskHealth = 100; _curDiskHealth = 100; _primaryDriveNum = 0; _primaryDiskName = "Ổ cứng chính";
+                    _startDiskHealth = 100; _curDiskHealth = 100; _lastLoggedDiskHealth = 100; _primaryDriveNum = 0; _primaryDiskName = "Ổ cứng chính";
                 }
+                _curDiskSmartTemp = 0;
 
                 _startedAt = DateTime.Now;
                 _elapsedSec = 0;
@@ -309,10 +341,17 @@ namespace LapDoctor
                 _netDropCount = 0;
                 _netLastDropTime = "";
                 _netAlertDismissedWhileOffline = false;
+                _pingMs = -1; _pingMinMs = 99999; _pingMaxMs = 0; _pingSumMs = 0; _pingSamples = 0; _pingFailCount = 0;
                 _alertActive = false;
                 _faultType = ""; _faultTitle = ""; _faultDetail = ""; _faultTime = "";
                 _lastReportPath = "";
+                _desktopAutoSaved = false;
+                string machName = specs != null && specs.ContainsKey("machine") ? Convert.ToString(specs["machine"] ?? Environment.MachineName) : Environment.MachineName;
+                string safeMach = string.Concat(machName.Split(Path.GetInvalidFileNameChars())).Replace(' ', '_');
+                string desktopDir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                _desktopAutoReportPath = Path.Combine(desktopDir, string.Format("LapTool_BurnIn_AutoSave_{0}_{1:yyyyMMdd_HHmmss}.html", safeMach, _startedAt));
                 _events.Clear();
+                HookPowerEventsLocked();
 
                 string logDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs");
                 Directory.CreateDirectory(logDir);
@@ -768,31 +807,25 @@ namespace LapDoctor
                     }
                 }
 
-                // Battery poll every 30s
-                if (_hasBattery && (_elapsedSec % 30 == 0))
+                // Realtime Ping monitor every 5s (non-blocking)
+                if (_netOnline && (_elapsedSec == 1 || _elapsedSec % 5 == 0))
                 {
-                    var b = LowLevelHardware.ReadBattery();
-                    _curBatHealth = b.HealthPct;
-                    _curBatFullMwh = b.FullChargeCapacityMwh;
-                    _curBatCharge = b.ChargePct;
-
-                    if (_startBatHealth - _curBatHealth >= 3.0)
-                    {
-                        TriggerFaultLocked("battery", "CẢNH BÁO PIN CHAI ĐỘT BIẾN", string.Format("Sức khỏe pin tụt mạnh từ {0:0.1}% xuống {1:0.1}% trong lúc treo test — cell pin có dấu hiệu xuống cấp!", _startBatHealth, _curBatHealth));
-                        return;
-                    }
-                    if (_elapsedSec % 60 == 0)
-                    {
-                        if (b.AcOnline && (_prevMinuteBatCharge - _curBatCharge >= 15.0))
-                        {
-                            TriggerFaultLocked("battery", "LỖI SỤT PIN BẤT THƯỜNG KHI CẮM SẠC", string.Format("Pin tụt đột ngột từ {0:0}% xuống {1:0}% dù đang cắm nguồn AC!", _prevMinuteBatCharge, _curBatCharge));
-                            return;
-                        }
-                        _prevMinuteBatCharge = _curBatCharge;
-                    }
+                    PollPingAsync();
                 }
 
-                // Every 5 minutes: write checkpoint & re-check SMART health
+                // Realtime Battery poll every 10s (non-blocking: tracks wear, mWh, & low-battery Desktop auto-save)
+                if (_hasBattery && (_elapsedSec % 10 == 0))
+                {
+                    PollBatteryAsync(_elapsedSec);
+                }
+
+                // Realtime SMART disk health & temp poll every 30s (non-blocking)
+                if (_elapsedSec % 30 == 0)
+                {
+                    PollDiskSmartAsync();
+                }
+
+                // Every 5 minutes: write checkpoint
                 if (_elapsedSec % 300 == 0)
                 {
                     WriteCheckpointLocked();
@@ -943,10 +976,234 @@ namespace LapDoctor
             return false;
         }
 
+        private void PollPingAsync()
+        {
+            if (Interlocked.CompareExchange(ref _pingInFlight, 1, 0) != 0) return;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    int ms = -1;
+                    string[] targets = new[] { "1.1.1.1", "8.8.8.8" };
+                    using (var ping = new Ping())
+                    {
+                        foreach (var host in targets)
+                        {
+                            try
+                            {
+                                var reply = ping.Send(host, 1200);
+                                if (reply != null && reply.Status == IPStatus.Success)
+                                {
+                                    ms = (int)Math.Max(1, reply.RoundtripTime);
+                                    break;
+                                }
+                            }
+                            catch { }
+                        }
+                    }
+
+                    lock (_lock)
+                    {
+                        if (!_running) return;
+                        _pingMs = ms;
+                        if (ms > 0)
+                        {
+                            if (ms < _pingMinMs) _pingMinMs = ms;
+                            if (ms > _pingMaxMs) _pingMaxMs = ms;
+                            _pingSumMs += ms;
+                            _pingSamples++;
+                        }
+                        else if (_netOnline)
+                        {
+                            _pingFailCount++;
+                        }
+                    }
+                }
+                catch { }
+                finally { Interlocked.Exchange(ref _pingInFlight, 0); }
+            });
+        }
+
+        private void PollBatteryAsync(int tickSec)
+        {
+            if (Interlocked.CompareExchange(ref _batPollInFlight, 1, 0) != 0) return;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    var b = LowLevelHardware.ReadBattery();
+                    lock (_lock)
+                    {
+                        if (!_running) return;
+                        _curBatAcOnline = b.AcOnline;
+                        if (b.HealthPct > 0) _curBatHealth = b.HealthPct;
+                        if (b.FullChargeCapacityMwh > 0) _curBatFullMwh = b.FullChargeCapacityMwh;
+                        _curBatCharge = b.ChargePct;
+
+                        // Log realtime khi do chai pin giam (vd: 100% -> 99%)
+                        if (_curBatHealth > 0 && Math.Round(_curBatHealth, 1) < Math.Round(_lastLoggedBatHealth, 1))
+                        {
+                            LogEvent(string.Format("🔋 Độ chai pin thay đổi: {0:0.1}% → {1:0.1}% ({2:N0} → {3:N0} mWh)",
+                                _lastLoggedBatHealth, _curBatHealth, _startBatFullMwh, _curBatFullMwh));
+                            _lastLoggedBatHealth = _curBatHealth;
+                        }
+
+                        // Tu dong luu bao cao ra Desktop khi pin yeu (tranh mat bao cao neu het pin tat nguon)
+                        if (!b.AcOnline && _curBatCharge > 0 && _curBatCharge <= 15)
+                        {
+                            bool criticalLow = _curBatCharge <= 8;
+                            bool shouldSave = !_desktopAutoSaved || (criticalLow && (tickSec % 20 == 0)) || (!criticalLow && (tickSec % 60 == 0));
+                            if (shouldSave)
+                            {
+                                bool firstTime = !_desktopAutoSaved;
+                                string reason = string.Format("Tự động lưu phòng hết pin tắt nguồn (Pin còn {0:0}% · {1:0.1}% · {2:N0} mWh)",
+                                    _curBatCharge, _curBatHealth, _curBatFullMwh);
+                                if (firstTime)
+                                    LogEvent("💾 Pin yếu còn " + _curBatCharge.ToString("0") + "% (không cắm sạc) — tự động lưu báo cáo ra Desktop!");
+                                string saved = GenerateHtmlReportLocked(reason, _desktopAutoReportPath);
+                                if (!string.IsNullOrEmpty(saved))
+                                {
+                                    _desktopAutoSaved = true;
+                                    _lastReportPath = saved;
+                                }
+                            }
+                        }
+
+                        if (_startBatHealth - _curBatHealth >= 3.0)
+                        {
+                            TriggerFaultLocked("battery", "CẢNH BÁO PIN CHAI ĐỘT BIẾN", string.Format("Sức khỏe pin tụt mạnh từ {0:0.1}% xuống {1:0.1}% ({2:N0} → {3:N0} mWh) trong lúc treo test — cell pin có dấu hiệu xuống cấp!",
+                                _startBatHealth, _curBatHealth, _startBatFullMwh, _curBatFullMwh));
+                            return;
+                        }
+                        if (tickSec % 60 == 0)
+                        {
+                            if (b.AcOnline && (_prevMinuteBatCharge - _curBatCharge >= 15.0))
+                            {
+                                TriggerFaultLocked("battery", "LỖI SỤT PIN BẤT THƯỜNG KHI CẮM SẠC", string.Format("Pin tụt đột ngột từ {0:0}% xuống {1:0}% dù đang cắm nguồn AC!", _prevMinuteBatCharge, _curBatCharge));
+                                return;
+                            }
+                            _prevMinuteBatCharge = _curBatCharge;
+                        }
+                    }
+                }
+                catch { }
+                finally { Interlocked.Exchange(ref _batPollInFlight, 0); }
+            });
+        }
+
+        private void PollDiskSmartAsync()
+        {
+            if (Interlocked.CompareExchange(ref _smartPollInFlight, 1, 0) != 0) return;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    int targetDrive;
+                    lock (_lock) { targetDrive = _primaryDriveNum; }
+
+                    var detected = DiskHealthLib.DriveDetector.Enumerate();
+                    if (detected == null || detected.Count == 0) return;
+                    var targetPd = detected.FirstOrDefault(pd => pd != null && pd.Index == targetDrive) ?? detected[0];
+
+                    var rep = DiskHealthLib.DiskService.Read(targetPd);
+                    if (rep == null || !string.IsNullOrEmpty(rep.Error)) return;
+
+                    int newHealth = rep.Health > 0 ? (int)Math.Round(rep.Health) : -1;
+                    double smartTemp = (rep.TempC.HasValue && rep.TempC.Value > 0) ? rep.TempC.Value : 0;
+
+                    lock (_lock)
+                    {
+                        if (!_running) return;
+                        if (smartTemp > 0)
+                        {
+                            _curDiskSmartTemp = smartTemp;
+                            if (smartTemp > _diskMaxT) _diskMaxT = smartTemp;
+                        }
+                        if (newHealth > 0)
+                        {
+                            _curDiskHealth = newHealth;
+                            if (newHealth < _lastLoggedDiskHealth)
+                            {
+                                LogEvent(string.Format("💾 Sức khỏe SMART ổ {0} giảm: {1}% → {2}%", _primaryDiskName, _lastLoggedDiskHealth, newHealth));
+                                _lastLoggedDiskHealth = newHealth;
+                                WriteCheckpointLocked();
+                            }
+                        }
+                    }
+                }
+                catch { }
+                finally { Interlocked.Exchange(ref _smartPollInFlight, 0); }
+            });
+        }
+
+        private void HookPowerEventsLocked()
+        {
+            if (_powerEventsHooked) return;
+            try
+            {
+                SystemEvents.PowerModeChanged += OnPowerModeChanged;
+                SystemEvents.SessionEnding += OnSessionEnding;
+                _powerEventsHooked = true;
+            }
+            catch { }
+        }
+
+        private void UnhookPowerEventsLocked()
+        {
+            if (!_powerEventsHooked) return;
+            try
+            {
+                SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+                SystemEvents.SessionEnding -= OnSessionEnding;
+            }
+            catch { }
+            _powerEventsHooked = false;
+        }
+
+        private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
+        {
+            if (e.Mode != PowerModes.Suspend) return;
+            SaveEmergencyDesktopReport("Tự động lưu trước khi máy ngủ đông / hết pin tắt nguồn");
+        }
+
+        private void OnSessionEnding(object sender, SessionEndingEventArgs e)
+        {
+            SaveEmergencyDesktopReport("Tự động lưu trước khi Windows tắt nguồn (" + e.Reason + ")");
+        }
+
+        private void SaveEmergencyDesktopReport(string reason)
+        {
+            lock (_lock)
+            {
+                if (!_running) return;
+                try
+                {
+                    if (_hasBattery)
+                    {
+                        var b = LowLevelHardware.ReadBattery();
+                        _curBatAcOnline = b.AcOnline;
+                        if (b.HealthPct > 0) _curBatHealth = b.HealthPct;
+                        if (b.FullChargeCapacityMwh > 0) _curBatFullMwh = b.FullChargeCapacityMwh;
+                        _curBatCharge = b.ChargePct;
+                    }
+                    LogEvent("⚡ " + reason + " — Đã lưu báo cáo ra Desktop!");
+                    WriteCheckpointLocked();
+                    string saved = GenerateHtmlReportLocked(reason, _desktopAutoReportPath);
+                    if (!string.IsNullOrEmpty(saved))
+                    {
+                        _desktopAutoSaved = true;
+                        _lastReportPath = saved;
+                    }
+                }
+                catch { }
+            }
+        }
+
         private void StopInternal(string why, bool generateReport)
         {
             _running = false;
             _stopWorkers = true;
+            UnhookPowerEventsLocked();
             try { if (_tickTimer != null) { _tickTimer.Dispose(); _tickTimer = null; } } catch { }
             try { if (_keyTimer != null) { _keyTimer.Dispose(); _keyTimer = null; } } catch { }
             try { SetThreadExecutionState(ES_CONTINUOUS); } catch { }
@@ -956,8 +1213,9 @@ namespace LapDoctor
                 try
                 {
                     var b = LowLevelHardware.ReadBattery();
-                    _curBatHealth = b.HealthPct;
-                    _curBatFullMwh = b.FullChargeCapacityMwh;
+                    _curBatAcOnline = b.AcOnline;
+                    if (b.HealthPct > 0) _curBatHealth = b.HealthPct;
+                    if (b.FullChargeCapacityMwh > 0) _curBatFullMwh = b.FullChargeCapacityMwh;
                     _curBatCharge = b.ChargePct;
                 }
                 catch { }
@@ -967,7 +1225,7 @@ namespace LapDoctor
             WriteCheckpointLocked();
 
             if (generateReport)
-                _lastReportPath = GenerateHtmlReportLocked(why);
+                _lastReportPath = GenerateHtmlReportLocked(why, null);
         }
 
         private void LogEvent(string msg)
@@ -990,16 +1248,25 @@ namespace LapDoctor
             catch { }
         }
 
-        private string GenerateHtmlReportLocked(string why)
+        private string GenerateHtmlReportLocked(string why, string customPath)
         {
             try
             {
-                string dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "reports");
-                Directory.CreateDirectory(dir);
                 var sp = _hw.GetSpecsSnapshot(false);
                 string machine = Convert.ToString(sp["machine"] ?? Environment.MachineName);
-                string safeM = string.Concat(machine.Split(Path.GetInvalidFileNameChars())).Replace(' ', '_');
-                string file = Path.Combine(dir, string.Format("LapTool_BurnIn_{0}_{1:yyyyMMdd_HHmmss}.html", safeM, DateTime.Now));
+                string file = customPath;
+                if (string.IsNullOrEmpty(file))
+                {
+                    string dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "reports");
+                    Directory.CreateDirectory(dir);
+                    string safeM = string.Concat(machine.Split(Path.GetInvalidFileNameChars())).Replace(' ', '_');
+                    file = Path.Combine(dir, string.Format("LapTool_BurnIn_{0}_{1:yyyyMMdd_HHmmss}.html", safeM, DateTime.Now));
+                }
+                else
+                {
+                    string parent = Path.GetDirectoryName(file);
+                    if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
+                }
 
                 bool passed = string.IsNullOrEmpty(_faultType);
                 double cpuAvg = _cpuTempSamples > 0 ? (_cpuSumT / _cpuTempSamples) : 0;
@@ -1046,9 +1313,11 @@ namespace LapDoctor
                     _ramScannedGb, _ramBitErrors, _ramBitErrors == 0 ? "Ổn định (0 lỗi bit)" : "Lỗi RAM!");
                 if (_hasBattery)
                 {
-                    sb.AppendFormat("<tr><td><b>Pin Laptop</b></td><td>{0:0.1}% ({1:N0} mWh) · Mức pin {2:0}%</td><td><b>{3:0.1}%</b> ({4:N0} mWh) · Mức pin {5:0}%</td><td>{6}</td></tr>",
-                        _startBatHealth, _startBatFullMwh, _startBatCharge, _curBatHealth, _curBatFullMwh, _curBatCharge,
-                        (_startBatHealth - _curBatHealth < 3.0) ? "Ổn định" : "Chai đột biến!");
+                    int deltaMwh = _curBatFullMwh - _startBatFullMwh;
+                    string deltaStr = deltaMwh == 0 ? "0 mWh" : string.Format("{0:+#,0;-#,0} mWh", deltaMwh);
+                    sb.AppendFormat("<tr><td><b>Pin Laptop</b></td><td>{0:0.1}% ({1:N0} / {2:N0} mWh) · Mức pin {3:0}%</td><td><b>{4:0.1}%</b> ({5:N0} mWh · Chênh lệch: {6}) · Mức pin {7:0}%</td><td>{8}</td></tr>",
+                        _startBatHealth, _startBatFullMwh, _startBatDesignMwh, _startBatCharge, _curBatHealth, _curBatFullMwh, deltaStr, _curBatCharge,
+                        (_startBatHealth - _curBatHealth < 1.0) ? "Ổn định" : ((_startBatHealth - _curBatHealth < 3.0) ? "Hao hụt nhẹ" : "Chai đột biến!"));
                 }
                 else
                 {
@@ -1057,10 +1326,14 @@ namespace LapDoctor
                 sb.AppendFormat("<tr><td><b>Kiểm tra Kẹt phím</b></td><td>Giám sát 255 mã phím</td><td>{0}</td><td>{1}</td></tr>",
                     string.IsNullOrEmpty(_stuckKeyName) ? "0 phím kẹt" : Html(_stuckKeyName),
                     string.IsNullOrEmpty(_stuckKeyName) ? "Bình thường" : "Phát hiện kẹt phím!");
-                sb.AppendFormat("<tr><td><b>Giám sát Mạng / Wi-Fi</b></td><td>{0}</td><td>{1}</td><td>{2}</td></tr>",
+                string pingSummary = _pingSamples > 0
+                    ? string.Format(" · Ping: TB {0}ms (Min {1}ms / Max {2}ms · {3} timeout)", (int)Math.Round((double)_pingSumMs / _pingSamples), _pingMinMs, _pingMaxMs, _pingFailCount)
+                    : (_pingFailCount > 0 ? string.Format(" · Ping timeout ({0} lần)", _pingFailCount) : "");
+                sb.AppendFormat("<tr><td><b>Giám sát Mạng / Wi-Fi &amp; Ping</b></td><td>{0}</td><td>{1}{2}</td><td>{3}</td></tr>",
                     !_checkNetwork ? "Tắt giám sát" : (string.IsNullOrEmpty(_netLastAdapter) ? "Chưa kết nối" : Html(_netLastAdapter)),
                     !_checkNetwork ? "—" : (_netDropCount == 0 ? (_netOnline ? "Giữ kết nối liên tục (0 lần rớt)" : "Chưa kết nối mạng") : ("Rớt mạng " + _netDropCount + " lần (Lần cuối: " + Html(_netLastDropTime) + ")")),
-                    !_checkNetwork ? "Không áp dụng" : (_netDropCount == 0 ? "Ổn định" : "Cảnh báo rớt mạng!"));
+                    pingSummary,
+                    !_checkNetwork ? "Không áp dụng" : (_netDropCount == 0 ? (_pingFailCount == 0 ? "Ổn định" : "Có rớt gói Ping") : "Cảnh báo rớt mạng!"));
                 sb.AppendLine("</table>");
 
                 sb.AppendLine("<h3>Nhật ký phiên Treo Test</h3><pre>" + Html(string.Join("\n", _events)) + "</pre>");

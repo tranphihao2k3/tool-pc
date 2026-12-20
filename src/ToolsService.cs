@@ -57,22 +57,62 @@ namespace LapDoctor
         private static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
 
         // ===================== 1. LIVE TOOLS & SYSTEM STATE =====================
-        public Dictionary<string, object> GetToolsState()
+        public Dictionary<string, object> GetToolsFastState()
         {
             var res = new Dictionary<string, object>();
             res["isAdmin"] = _hw.IsAdmin;
             res["volumes"] = ReadPartitionVolumes();
-            res["cleanItems"] = ScanCleanableCategories();
             res["startupApps"] = ReadStartupApps();
-            res["bitlocker"] = ReadBitLockerStatus();
-            res["power"] = ReadPowerAndTweaks();
-            res["userFolders"] = ScanUserDataFolders();
+            res["power"] = ReadPowerAndTweaks(false);
             res["hiberOn"] = File.Exists(@"C:\hiberfil.sys");
             res["fastBootOn"] = CheckFastStartupEnabled();
             res["winUpdateOn"] = CheckWindowsUpdateEnabled();
             res["firewallOn"] = CheckWindowsFirewallEnabled();
             res["defenderRtOn"] = CheckDefenderRealtimeEnabled();
             res["tamperOn"] = CheckTamperProtectionEnabled();
+            return res;
+        }
+
+        public Dictionary<string, object> GetToolsCleanState()
+        {
+            var tClean = Task.Run(() => ScanCleanableCategories());
+            var tPower = Task.Run(() => ReadPowerAndTweaks(true));
+            Task.WaitAll(tClean, tPower);
+            return new Dictionary<string, object>
+            {
+                { "cleanItems", tClean.Result },
+                { "power", tPower.Result }
+            };
+        }
+
+        public Dictionary<string, object> GetToolsBackupState()
+        {
+            return new Dictionary<string, object>
+            {
+                { "userFolders", ScanUserDataFolders() }
+            };
+        }
+
+        public Dictionary<string, object> GetToolsBitLockerState()
+        {
+            return new Dictionary<string, object>
+            {
+                { "bitlocker", ReadBitLockerStatus() }
+            };
+        }
+
+        public Dictionary<string, object> GetToolsState()
+        {
+            var res = GetToolsFastState();
+            var tClean = Task.Run(() => ScanCleanableCategories());
+            var tBl = Task.Run(() => ReadBitLockerStatus());
+            var tPower = Task.Run(() => ReadPowerAndTweaks(true));
+            var tFolders = Task.Run(() => ScanUserDataFolders());
+            Task.WaitAll(tClean, tBl, tPower, tFolders);
+            res["cleanItems"] = tClean.Result;
+            res["bitlocker"] = tBl.Result;
+            res["power"] = tPower.Result;
+            res["userFolders"] = tFolders.Result;
             return res;
         }
 
@@ -178,20 +218,24 @@ namespace LapDoctor
                 new[] { "videos",    "Videos (Phim / Quay màn hình)",Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "0" },
                 new[] { "zalo",      "Zalo Received Files (File Zalo)", Path.Combine(docs, "Zalo Received Files"), "1" }
             };
-            var list = new List<Dictionary<string, object>>();
-            foreach (var t in targets)
+            var slots = new Dictionary<string, object>[targets.Length];
+            Parallel.For(0, targets.Length, i =>
             {
-                if (!Directory.Exists(t[2])) continue;
+                var t = targets[i];
+                if (!Directory.Exists(t[2])) return;
                 double gb = BytesToGb(DirSizeQuick(t[2], 2));
-                list.Add(new Dictionary<string, object>
+                slots[i] = new Dictionary<string, object>
                 {
                     { "id", t[0] },
                     { "name", t[1] },
                     { "path", t[2] },
                     { "gb", gb },
                     { "checked", t[3] == "1" }
-                });
-            }
+                };
+            });
+            var list = new List<Dictionary<string, object>>();
+            for (int i = 0; i < slots.Length; i++)
+                if (slots[i] != null) list.Add(slots[i]);
             return list;
         }
 
@@ -242,21 +286,25 @@ namespace LapDoctor
             string werDir = @"C:\ProgramData\Microsoft\Windows\WER";
             string prefetch = @"C:\Windows\Prefetch";
 
-            double tempGb = BytesToGb(DirSizeQuick(userTemp, 3) + DirSizeQuick(winTemp, 2));
-            double wuGb = BytesToGb(DirSizeQuick(wuCache, 3));
-
-            long rbBytes = 0;
-            try
-            {
-                var rbi = new SHQUERYRBINFO { cbSize = Marshal.SizeOf(typeof(SHQUERYRBINFO)) };
-                if (SHQueryRecycleBin(null, ref rbi) == 0 && rbi.i64Size > 0) rbBytes = rbi.i64Size;
-            }
-            catch { }
-            double rbGb = BytesToGb(rbBytes);
-
-            double shaderGb = BytesToGb(DirSizeQuick(d3dCache, 2) + DirSizeQuick(nvCache, 2) + DirSizeMatching(expCache, "thumbcache_*"));
-            double dumpGb = BytesToGb(DirSizeQuick(minidump, 1) + DirSizeQuick(crashDumps, 1) + DirSizeQuick(werDir, 2));
-            double prefGb = BytesToGb(DirSizeQuick(prefetch, 1));
+            double tempGb = 0, wuGb = 0, rbGb = 0, shaderGb = 0, dumpGb = 0, prefGb = 0;
+            Parallel.Invoke(
+                () => { tempGb = BytesToGb(DirSizeQuick(userTemp, 3) + DirSizeQuick(winTemp, 2)); },
+                () => { wuGb = BytesToGb(DirSizeQuick(wuCache, 3)); },
+                () =>
+                {
+                    long rbBytes = 0;
+                    try
+                    {
+                        var rbi = new SHQUERYRBINFO { cbSize = Marshal.SizeOf(typeof(SHQUERYRBINFO)) };
+                        if (SHQueryRecycleBin(null, ref rbi) == 0 && rbi.i64Size > 0) rbBytes = rbi.i64Size;
+                    }
+                    catch { }
+                    rbGb = BytesToGb(rbBytes);
+                },
+                () => { shaderGb = BytesToGb(DirSizeQuick(d3dCache, 2) + DirSizeQuick(nvCache, 2) + DirSizeMatching(expCache, "thumbcache_*")); },
+                () => { dumpGb = BytesToGb(DirSizeQuick(minidump, 1) + DirSizeQuick(crashDumps, 1) + DirSizeQuick(werDir, 2)); },
+                () => { prefGb = BytesToGb(DirSizeQuick(prefetch, 1)); }
+            );
 
             return new List<Dictionary<string, object>>
             {
@@ -378,9 +426,16 @@ namespace LapDoctor
             var list = new List<Dictionary<string, object>>();
             try
             {
+                var fixedDrives = new List<DriveInfo>();
                 foreach (var di in DriveInfo.GetDrives())
                 {
-                    if (di.DriveType != DriveType.Fixed || !di.IsReady) continue;
+                    if (di.DriveType == DriveType.Fixed && di.IsReady)
+                        fixedDrives.Add(di);
+                }
+                var slots = new Dictionary<string, object>[fixedDrives.Count];
+                Parallel.For(0, fixedDrives.Count, idx =>
+                {
+                    var di = fixedDrives[idx];
                     string letter = di.Name.Substring(0, 2); // e.g. "C:"
                     string label = string.IsNullOrEmpty(di.VolumeLabel) ? "Local Disk" : di.VolumeLabel;
                     string state = "Chưa mã hóa";
@@ -424,7 +479,7 @@ namespace LapDoctor
                         state = "Cần quyền Admin để xem";
                     }
 
-                    list.Add(new Dictionary<string, object>
+                    slots[idx] = new Dictionary<string, object>
                     {
                         { "drive", letter },
                         { "label", label },
@@ -432,25 +487,30 @@ namespace LapDoctor
                         { "protectionOn", protectionOn },
                         { "state", state },
                         { "method", method }
-                    });
-                }
+                    };
+                });
+                for (int i = 0; i < slots.Length; i++)
+                    if (slots[i] != null) list.Add(slots[i]);
             }
             catch { }
             return list;
         }
 
-        private Dictionary<string, object> ReadPowerAndTweaks()
+        private Dictionary<string, object> ReadPowerAndTweaks(bool includeActiveScheme = true)
         {
             int activePowerIdx = 1; // 0=Saver, 1=Balanced, 2=High, 3=Ultimate
-            try
+            if (includeActiveScheme)
             {
-                string p = RunCmdCapture("powercfg.exe", "/getactivescheme", 2500);
-                if (p.IndexOf("a1841308-3541-4fab-bc81-f71556f20b4a", StringComparison.OrdinalIgnoreCase) >= 0) activePowerIdx = 0;
-                else if (p.IndexOf("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", StringComparison.OrdinalIgnoreCase) >= 0) activePowerIdx = 2;
-                else if (p.IndexOf("e9a42b02-d5df-448d-aa00-03f14749eb61", StringComparison.OrdinalIgnoreCase) >= 0) activePowerIdx = 3;
-                else activePowerIdx = 1;
+                try
+                {
+                    string p = RunCmdCapture("powercfg.exe", "/getactivescheme", 2500);
+                    if (p.IndexOf("a1841308-3541-4fab-bc81-f71556f20b4a", StringComparison.OrdinalIgnoreCase) >= 0) activePowerIdx = 0;
+                    else if (p.IndexOf("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", StringComparison.OrdinalIgnoreCase) >= 0) activePowerIdx = 2;
+                    else if (p.IndexOf("e9a42b02-d5df-448d-aa00-03f14749eb61", StringComparison.OrdinalIgnoreCase) >= 0) activePowerIdx = 3;
+                    else activePowerIdx = 1;
+                }
+                catch { }
             }
-            catch { }
 
             bool gameMode = true;
             try
@@ -656,7 +716,10 @@ namespace LapDoctor
                     return DetectAllPrinters();
 
                 case "printer_action":
-                    return ExecutePrinterHelper(args.ContainsKey("mode") ? args["mode"] : "wizard");
+                    return ExecutePrinterHelper(args);
+
+                case "printer_install_file":
+                    return InstallPrinterDriverFile();
 
                 case "scan_bloat":
                     return ScanStubbornApps();
@@ -1546,10 +1609,160 @@ namespace LapDoctor
             catch (Exception ex) { return Fail(ex.Message); }
         }
 
+        private static string ExtractVidPid(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            var m = System.Text.RegularExpressions.Regex.Match(s, @"VID_[0-9A-Fa-f]{4}&PID_[0-9A-Fa-f]{4}");
+            return m.Success ? m.Value.ToUpperInvariant() : "";
+        }
+
+        private static string ReadRegistryPrinterHint(string devId)
+        {
+            if (string.IsNullOrWhiteSpace(devId)) return "";
+            try
+            {
+                using (var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\" + devId))
+                {
+                    if (k == null) return "";
+                    string fn = Convert.ToString(k.GetValue("FriendlyName") ?? "");
+                    if (!string.IsNullOrWhiteSpace(fn)) return fn.Trim();
+                    string desc = Convert.ToString(k.GetValue("DeviceDesc") ?? "");
+                    if (!string.IsNullOrWhiteSpace(desc))
+                    {
+                        int semi = desc.LastIndexOf(';');
+                        if (semi >= 0 && semi + 1 < desc.Length) desc = desc.Substring(semi + 1);
+                        return desc.Trim();
+                    }
+                }
+            }
+            catch { }
+            return "";
+        }
+
+        private static List<Dictionary<string, object>> GetPrinterCatalog()
+        {
+            string drvBase = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"tools\drivers");
+            var defs = new[]
+            {
+                new { id = "canon2900", name = "Canon LBP 2900 / 2900B", brand = "Canon", wu = "Canon|LBP2900|CAPT", url = "https://vn.canon/vi/support/0100278201", builtin = "" },
+                new { id = "canon6030", name = "Canon LBP 6030 / 6030w / 3300", brand = "Canon", wu = "Canon|LBP6030|LBP3300|UFR", url = "https://vn.canon/vi/support/search?q=LBP6030", builtin = "" },
+                new { id = "canon_g",   name = "Canon PIXMA G1010 / G2010 / G3010", brand = "Canon", wu = "Canon|G1010|G2010|G3010", url = "https://vn.canon/vi/support/search?q=G2010", builtin = "" },
+                new { id = "hp_lj",     name = "HP LaserJet 1020 / P1102 / M12a / M107", brand = "HP", wu = "HP|LaserJet|P1102|M12|M107|1020", url = "https://support.hp.com/vn-en/drivers/printers", builtin = "" },
+                new { id = "brother",   name = "Brother HL-L2321D / DCP-L2520D / T420W", brand = "Brother", wu = "Brother|L2321|L2520|T420", url = "https://support.brother.com/g/b/countrytop.aspx?c=vn&lang=vi", builtin = "" },
+                new { id = "epson",     name = "Epson L3110 / L3210 / L805", brand = "Epson", wu = "Epson|L3110|L3210|L805", url = "https://www.epson.com.vn/Support/Printers/sh/s1", builtin = "" },
+                new { id = "xprinter",  name = "Máy in bill / tem nhiệt (Xprinter, Zywell, POS-80)", brand = "POS/Thermal", wu = "Xprinter|POS-80|POS80|Thermal", url = "https://www.xprintertech.com/drivers-2", builtin = "Generic / Text Only" },
+                new { id = "generic_pcl6", name = "Driver chung Windows (PCL6 / IPP Class Driver)", brand = "Windows WHQL", wu = "Class Driver|PCL6|IPP", url = "", builtin = "Microsoft IPP Class Driver" }
+            };
+            var list = new List<Dictionary<string, object>>();
+            foreach (var d in defs)
+            {
+                string folder = Path.Combine(drvBase, d.id);
+                bool cached = Directory.Exists(folder) && Directory.GetFiles(folder, "*.inf", SearchOption.AllDirectories).Length > 0;
+                list.Add(new Dictionary<string, object>
+                {
+                    { "id", d.id },
+                    { "name", d.name },
+                    { "brand", d.brand },
+                    { "cached", cached },
+                    { "supportUrl", d.url },
+                    { "builtin", d.builtin }
+                });
+            }
+            return list;
+        }
+
         private Dictionary<string, object> DetectAllPrinters()
         {
             var installed = new List<Dictionary<string, object>>();
             var pnpDevices = new List<Dictionary<string, object>>();
+            var issues = new List<Dictionary<string, object>>();
+            bool spoolerRunning = true;
+            int stuckJobs = 0;
+
+            try
+            {
+                string sp = RunCmdCapture("sc.exe", "query spooler", 3000);
+                if (!string.IsNullOrEmpty(sp) && sp.IndexOf("RUNNING", StringComparison.OrdinalIgnoreCase) < 0)
+                    spoolerRunning = false;
+            }
+            catch { }
+
+            try
+            {
+                string spoolDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"System32\spool\PRINTERS");
+                if (Directory.Exists(spoolDir))
+                    stuckJobs = Directory.GetFiles(spoolDir, "*.*").Length;
+            }
+            catch { }
+
+            if (!spoolerRunning)
+            {
+                issues.Add(new Dictionary<string, object>
+                {
+                    { "code", "0x000006BA / Spooler" },
+                    { "title", "Dịch vụ Print Spooler đang bị tắt" },
+                    { "detail", "Không thể in hoặc cài máy in khi dịch vụ Spooler dừng." },
+                    { "fixMode", "fix_spooler" }
+                });
+            }
+            if (stuckJobs > 0)
+            {
+                issues.Add(new Dictionary<string, object>
+                {
+                    { "code", "Kẹt hàng đợi (" + stuckJobs + " file)" },
+                    { "title", "Có lệnh in bị kẹt trong Spooler" },
+                    { "detail", "Xóa tệp kẹt trong System32\\spool\\PRINTERS và khởi động lại Spooler." },
+                    { "fixMode", "fix_spooler" }
+                });
+            }
+
+            // Kiểm tra các mã lỗi Share LAN / PointAndPrint phổ thông (0x0000011b, 0x00000709, 0x00000bcb)
+            try
+            {
+                using (var kPrint = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Print"))
+                {
+                    object rpcPriv = kPrint != null ? kPrint.GetValue("RpcAuthnLevelPrivacyEnabled") : null;
+                    if (rpcPriv == null || Convert.ToInt32(rpcPriv) != 0)
+                    {
+                        issues.Add(new Dictionary<string, object>
+                        {
+                            { "code", "0x0000011b" },
+                            { "title", "Chưa vá lỗi kết nối máy in Share LAN (0x0000011b)" },
+                            { "detail", "Thiếu RpcAuthnLevelPrivacyEnabled=0 khi kết nối máy in qua mạng LAN." },
+                            { "fixMode", "fix_lan_codes" }
+                        });
+                    }
+                }
+                using (var kRpc = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC"))
+                {
+                    object pipe = kRpc != null ? kRpc.GetValue("RpcUseNamedPipeProtocol") : null;
+                    if (pipe == null || Convert.ToInt32(pipe) != 1)
+                    {
+                        issues.Add(new Dictionary<string, object>
+                        {
+                            { "code", "0x00000709 / 0x000000bc" },
+                            { "title", "Chưa bật Named Pipe RPC cho Win 11 (0x00000709)" },
+                            { "detail", "Win 11 22H2+ hay báo lỗi 0x709 khi kết nối máy in chia sẻ nội bộ." },
+                            { "fixMode", "fix_lan_codes" }
+                        });
+                    }
+                }
+                using (var kPnp = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows NT\Printers\PointAndPrint"))
+                {
+                    object restr = kPnp != null ? kPnp.GetValue("RestrictDriverInstallationToAdministrators") : null;
+                    if (restr == null || Convert.ToInt32(restr) != 0)
+                    {
+                        issues.Add(new Dictionary<string, object>
+                        {
+                            { "code", "0x00000bcb" },
+                            { "title", "Chính sách PointAndPrint chặn cài driver LAN (0x00000bcb)" },
+                            { "detail", "Có thể chặn tự tải driver từ máy chủ chia sẻ máy in." },
+                            { "fixMode", "fix_lan_codes" }
+                        });
+                    }
+                }
+            }
+            catch { }
 
             try
             {
@@ -1562,38 +1775,77 @@ namespace LapDoctor
                         string low = name.ToLowerInvariant();
                         if (low.Contains("onenote") || low.Contains("microsoft print to pdf") || low.Contains("microsoft xps") || low.Contains("fax"))
                             continue;
+                        bool isOff = mo["WorkOffline"] != null && Convert.ToBoolean(mo["WorkOffline"]);
+                        if (isOff)
+                        {
+                            issues.Add(new Dictionary<string, object>
+                            {
+                                { "code", "Offline / Pause" },
+                                { "title", "Máy in '" + name + "' đang ở chế độ Offline" },
+                                { "detail", "Chuyển lại trạng thái Online (WorkOffline = false) để in bình thường." },
+                                { "fixMode", "fix_offline" }
+                            });
+                        }
                         installed.Add(new Dictionary<string, object>
                         {
                             { "name", name },
                             { "driver", Convert.ToString(mo["DriverName"] ?? "—") },
                             { "port", Convert.ToString(mo["PortName"] ?? "—") },
                             { "isDefault", mo["Default"] != null && Convert.ToBoolean(mo["Default"]) },
-                            { "offline", mo["WorkOffline"] != null && Convert.ToBoolean(mo["WorkOffline"]) }
+                            { "offline", isOff }
                         });
                     }
                 }
             }
             catch { }
 
+            string[] printerVids = new[] { "VID_04A9", "VID_03F0", "VID_04F9", "VID_04B8", "VID_04E8", "VID_05CA", "VID_0924", "VID_232B", "VID_0FE6", "VID_1504" };
+            bool cableConnected = false;
+
             try
             {
-                using (var s = new ManagementObjectSearcher("SELECT Name, DeviceID, PNPClass, ConfigManagerErrorCode, Status FROM Win32_PnPEntity"))
+                using (var s = new ManagementObjectSearcher("SELECT Name, DeviceID, PNPClass, ConfigManagerErrorCode, Status, HardwareID, CompatibleID, Manufacturer, Service FROM Win32_PnPEntity"))
                 {
                     foreach (ManagementObject mo in s.Get())
                     {
                         string pnpClass = Convert.ToString(mo["PNPClass"] ?? "");
                         string devId = Convert.ToString(mo["DeviceID"] ?? "");
                         string name = Convert.ToString(mo["Name"] ?? "");
+                        string svc = Convert.ToString(mo["Service"] ?? "");
+                        string mfg = Convert.ToString(mo["Manufacturer"] ?? "");
                         int err = mo["ConfigManagerErrorCode"] != null ? Convert.ToInt32(mo["ConfigManagerErrorCode"]) : 0;
+                        string[] hwIds = mo["HardwareID"] as string[];
+                        string[] compIds = mo["CompatibleID"] as string[];
+                        string hwJoined = hwIds != null ? string.Join(" ", hwIds) : "";
+                        string compJoined = compIds != null ? string.Join(" ", compIds) : "";
+
+                        bool isUsbClass07 = compJoined.IndexOf(@"USB\Class_07", StringComparison.OrdinalIgnoreCase) >= 0
+                            || svc.Equals("usbprint", StringComparison.OrdinalIgnoreCase);
+                        bool isKnownPrinterVid = false;
+                        for (int i = 0; i < printerVids.Length; i++)
+                        {
+                            if (devId.IndexOf(printerVids[i], StringComparison.OrdinalIgnoreCase) >= 0
+                                || hwJoined.IndexOf(printerVids[i], StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                isKnownPrinterVid = true;
+                                break;
+                            }
+                        }
 
                         bool isPrinter = pnpClass.Equals("Printer", StringComparison.OrdinalIgnoreCase)
                             || pnpClass.Equals("PrintQueue", StringComparison.OrdinalIgnoreCase)
                             || devId.IndexOf("USBPRINT", StringComparison.OrdinalIgnoreCase) >= 0
+                            || devId.IndexOf("DOT4PRT", StringComparison.OrdinalIgnoreCase) >= 0
+                            || isUsbClass07
+                            || (isKnownPrinterVid && err != 0)
                             || (err != 0 && (name.IndexOf("Canon", StringComparison.OrdinalIgnoreCase) >= 0
                                 || name.IndexOf("LBP", StringComparison.OrdinalIgnoreCase) >= 0
                                 || name.IndexOf("LaserJet", StringComparison.OrdinalIgnoreCase) >= 0
                                 || name.IndexOf("Brother", StringComparison.OrdinalIgnoreCase) >= 0
                                 || name.IndexOf("Epson", StringComparison.OrdinalIgnoreCase) >= 0
+                                || name.IndexOf("Xprinter", StringComparison.OrdinalIgnoreCase) >= 0
+                                || name.IndexOf("Pantum", StringComparison.OrdinalIgnoreCase) >= 0
+                                || name.IndexOf("Ricoh", StringComparison.OrdinalIgnoreCase) >= 0
                                 || name.IndexOf("Printer", StringComparison.OrdinalIgnoreCase) >= 0));
 
                         if (!isPrinter) continue;
@@ -1601,10 +1853,46 @@ namespace LapDoctor
                         if (low.Contains("root print queue") || low.Contains("microsoft print to pdf") || low.Contains("microsoft xps") || low.Contains("onenote") || low.Contains("fax"))
                             continue;
 
+                        string vidPid = ExtractVidPid(devId);
+                        if (string.IsNullOrEmpty(vidPid)) vidPid = ExtractVidPid(hwJoined);
+
+                        string regHint = ReadRegistryPrinterHint(devId);
+                        string displayName = !string.IsNullOrWhiteSpace(name) ? name : (!string.IsNullOrWhiteSpace(regHint) ? regHint : devId);
+
+                        // Lấy mã hardware ID ngắn gọn để tra cứu driver cho máy lạ
+                        string primaryHwId = (hwIds != null && hwIds.Length > 0) ? hwIds[0] : devId;
+                        if (devId.IndexOf("USBPRINT", StringComparison.OrdinalIgnoreCase) >= 0
+                            || devId.IndexOf(@"USB\VID_", StringComparison.OrdinalIgnoreCase) >= 0
+                            || isUsbClass07)
+                        {
+                            if (err != 45) cableConnected = true; // 45 = CM_PROB_PHANTOM (đã rút dây)
+                        }
+
+                        if (err != 0 && err != 45)
+                        {
+                            string errDesc = err == 28
+                                ? "Code 28: Thiết bị đã cắm nhưng chưa có Driver."
+                                : (err == 43 || err == 10 || err == 1
+                                    ? "Code " + err + ": Lỗi giao tiếp cổng USB — thử rút cắm lại hoặc đổi cổng USB khác."
+                                    : "Code " + err + ": Thiết bị đang gặp lỗi PnP.");
+                            issues.Add(new Dictionary<string, object>
+                            {
+                                { "code", "PnP Code " + err },
+                                { "title", displayName + " chưa sẵn sàng" },
+                                { "detail", errDesc },
+                                { "fixMode", err == 28 ? "auto" : "rescan" }
+                            });
+                        }
+
                         pnpDevices.Add(new Dictionary<string, object>
                         {
-                            { "name", string.IsNullOrWhiteSpace(name) ? devId : name },
+                            { "name", displayName },
                             { "deviceId", devId },
+                            { "hardwareId", primaryHwId },
+                            { "vidPid", vidPid },
+                            { "manufacturer", mfg },
+                            { "pnpClass", pnpClass },
+                            { "isUsb", devId.IndexOf("USB", StringComparison.OrdinalIgnoreCase) >= 0 || isUsbClass07 },
                             { "errCode", err },
                             { "missingDriver", err != 0 }
                         });
@@ -1616,25 +1904,61 @@ namespace LapDoctor
             return new Dictionary<string, object>
             {
                 { "ok", true },
+                { "spoolerRunning", spoolerRunning },
+                { "cableConnected", cableConnected },
                 { "installed", installed },
-                { "pnp", pnpDevices }
+                { "pnp", pnpDevices },
+                { "issues", issues },
+                { "catalog", GetPrinterCatalog() }
             };
         }
 
-        private Dictionary<string, object> ExecutePrinterHelper(string mode)
+        private Dictionary<string, object> ExecutePrinterHelper(Dictionary<string, string> args)
         {
-            mode = (mode ?? "wizard").ToLowerInvariant();
+            string mode = args != null && args.ContainsKey("mode") ? (args["mode"] ?? "wizard").ToLowerInvariant() : "wizard";
+            string modelId = args != null && args.ContainsKey("model") ? (args["model"] ?? "").ToLowerInvariant() : "";
+            string query = args != null && args.ContainsKey("query") ? (args["query"] ?? "").Trim() : "";
+
             try
             {
-                if (mode == "auto")
+                if (mode == "auto" || mode == "model")
                 {
                     var log = new StringBuilder();
                     if (_hw.IsAdmin)
                     {
-                        log.AppendLine("1. Quét lại thiết bị USB / PnP...");
+                        log.AppendLine("1. Kiểm tra Print Spooler & quét lại cổng USB / PnP...");
+                        RunCmdCapture("sc.exe", "start spooler", 5000);
                         RunCmdCapture("pnputil.exe", "/scan-devices", 10000);
 
                         string drvRoot = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"tools\drivers");
+                        if (!string.IsNullOrEmpty(modelId) && Directory.Exists(Path.Combine(drvRoot, modelId)))
+                        {
+                            string modelDir = Path.Combine(drvRoot, modelId);
+                            log.AppendLine("2. Nạp Driver Offline cho mẫu [" + modelId + "] từ tools\\drivers\\" + modelId + "...");
+                            string infOut = RunCmdCapture("pnputil.exe", "/add-driver \"" + modelDir + "\\*.inf\" /subdirs /install", 35000);
+                            if (!string.IsNullOrWhiteSpace(infOut)) log.AppendLine(infOut.Trim());
+                            return new Dictionary<string, object>
+                            {
+                                { "ok", true },
+                                { "message", "Đã nạp Driver Offline cho " + modelId + "!" },
+                                { "output", log.ToString().Trim() }
+                            };
+                        }
+
+                        if (modelId == "generic_pcl6")
+                        {
+                            log.AppendLine("2. Cài Driver chuẩn Microsoft IPP / PCL6 Class Driver có sẵn trong Windows...");
+                            string psGen = "Add-PrinterDriver -Name 'Microsoft IPP Class Driver' -ErrorAction SilentlyContinue; Add-PrinterDriver -Name 'Generic / Text Only' -ErrorAction SilentlyContinue; Write-Output 'Da kich hoat Microsoft IPP Class Driver & Generic Text Only.'";
+                            string genOut = RunCmdCapture("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + psGen + "\"", 20000);
+                            if (!string.IsNullOrWhiteSpace(genOut)) log.AppendLine(genOut.Trim());
+                            return new Dictionary<string, object>
+                            {
+                                { "ok", true },
+                                { "message", "Đã kích hoạt Driver chuẩn Windows (IPP / Generic)!" },
+                                { "output", log.ToString().Trim() }
+                            };
+                        }
+
                         if (Directory.Exists(drvRoot))
                         {
                             log.AppendLine("2. Nạp kho Driver Offline từ tools\\drivers\\...");
@@ -1646,17 +1970,44 @@ namespace LapDoctor
                             log.AppendLine("2. Chưa có kho Offline (tools\\drivers\\) — chuyển sang tìm WHQL trực tuyến.");
                         }
 
-                        log.AppendLine("3. Tự tìm & cài Driver Máy in WHQL từ Windows Update...");
+                        string matchPattern = "Print|Canon|HP|Brother|Epson|Ricoh|Fuji|Xerox|Samsung|Pantum|Xprinter|USBPRINT";
+                        if (modelId == "canon2900") matchPattern = "Canon|LBP2900|LBP 2900|CAPT";
+                        else if (modelId == "canon6030") matchPattern = "Canon|LBP6030|LBP3300|UFR";
+                        else if (modelId == "hp_lj") matchPattern = "HP|LaserJet|P1102|M12|M107|1020";
+                        else if (modelId == "brother") matchPattern = "Brother|L2321|L2520|T420";
+                        else if (modelId == "epson") matchPattern = "Epson|L3110|L3210|L805";
+
+                        log.AppendLine("3. Tìm & cài Driver WHQL từ Windows Update...");
                         string ps =
                             "$ErrorActionPreference='SilentlyContinue';" +
                             "$s = New-Object -ComObject Microsoft.Update.Session;" +
                             "$sr = $s.CreateUpdateSearcher();" +
-                            "$res = $sr.Search(\"IsInstalled=0 and Type='Driver'\");" +
+                            "$res = $sr.Search('IsInstalled=0 and Type=''Driver''');" +
                             "$col = New-Object -ComObject Microsoft.Update.UpdateColl;" +
-                            "foreach($u in $res.Updates){ if($u.Title -match 'Print|Canon|HP|Brother|Epson|Ricoh|Fuji|Xerox|Samsung|Pantum|USBPRINT'){ [void]$col.Add($u); Write-Output ('Tim thay WHQL: ' + $u.Title) } };" +
-                            "if($col.Count -gt 0){ $dl = $s.CreateUpdateDownloader(); $dl.Updates = $col; $dl.Download() | Out-Null; $ins = $s.CreateUpdateInstaller(); $ins.Updates = $col; $r = $ins.Install(); Write-Output ('Da cai xong WHQL (ResultCode=' + $r.ResultCode + ')') } else { Write-Output 'Khong co goi driver may in WHQL moi tren Windows Update.' }";
+                            "foreach($u in $res.Updates){ if($u.Title -match '" + matchPattern + "'){ [void]$col.Add($u); Write-Output ('Tim thay WHQL: ' + $u.Title) } };" +
+                            "if($col.Count -gt 0){ $dl = $s.CreateUpdateDownloader(); $dl.Updates = $col; $dl.Download() | Out-Null; $ins = $s.CreateUpdateInstaller(); $ins.Updates = $col; $r = $ins.Install(); Write-Output ('Da cai xong WHQL (ResultCode=' + $r.ResultCode + ')') } else { Write-Output 'KHONG_CO_WHQL' }";
                         string wuOut = RunCmdCapture("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + ps + "\"", 45000);
-                        if (!string.IsNullOrWhiteSpace(wuOut)) log.AppendLine(wuOut.Trim());
+                        bool hasWu = !string.IsNullOrWhiteSpace(wuOut) && wuOut.IndexOf("KHONG_CO_WHQL", StringComparison.OrdinalIgnoreCase) < 0;
+                        if (!string.IsNullOrWhiteSpace(wuOut))
+                            log.AppendLine(wuOut.Replace("KHONG_CO_WHQL", "Windows Update chưa có sẵn gói WHQL cho mẫu này — bạn có thể bấm Tra Driver hoặc Chọn file (.inf/.zip/.exe) đã tải về.").Trim());
+
+                        if (mode == "model" && !hasWu)
+                        {
+                            string openUrl = "";
+                            foreach (var item in GetPrinterCatalog())
+                            {
+                                if (Convert.ToString(item["id"]) == modelId)
+                                {
+                                    openUrl = Convert.ToString(item["supportUrl"]);
+                                    break;
+                                }
+                            }
+                            if (!string.IsNullOrWhiteSpace(openUrl))
+                            {
+                                Process.Start(new ProcessStartInfo(openUrl) { UseShellExecute = true });
+                                log.AppendLine("4. Đã mở trang tải chính hãng. Sau khi tải về (.exe / .zip / .inf), bấm 'Cài từ file đã tải' để LapTool nạp tự động.");
+                            }
+                        }
                     }
                     else
                     {
@@ -1665,9 +2016,50 @@ namespace LapDoctor
                     return new Dictionary<string, object>
                     {
                         { "ok", true },
-                        { "message", "Đã hoàn tất quy trình tự dò & cài Driver Máy in (Offline USB + WHQL)!" },
+                        { "message", mode == "model" ? "Đã kiểm tra & xử lý cài Driver cho mẫu đã chọn!" : "Đã hoàn tất quy trình tự dò & cài Driver Máy in!" },
                         { "output", log.ToString().Trim() }
                     };
+                }
+                if (mode == "fix_spooler")
+                {
+                    if (!_hw.IsAdmin) return Fail("Cần quyền Admin để sửa Print Spooler.");
+                    string outTxt = RunCmdCapture("cmd.exe", "/c net stop spooler & del /Q /F /S \"%WINDIR%\\System32\\spool\\PRINTERS\\*.*\" 2>nul & net start spooler", 20000);
+                    return new Dictionary<string, object> { { "ok", true }, { "message", "Đã xóa hàng đợi kẹt & khởi động lại Print Spooler!" }, { "output", outTxt } };
+                }
+                if (mode == "fix_lan_codes")
+                {
+                    return FixLanShareAndPrinterErrors();
+                }
+                if (mode == "fix_offline")
+                {
+                    if (!_hw.IsAdmin) return Fail("Cần quyền Admin để bật lại máy in Online.");
+                    string psOff = "$ErrorActionPreference='SilentlyContinue'; Get-CimInstance Win32_Printer | Where-Object { $_.WorkOffline -eq $true } | ForEach-Object { $_.WorkOffline = $false; Set-CimInstance -InputObject $_; Write-Output ('Da bat Online: ' + $_.Name) }; Get-Printer | ForEach-Object { Set-Printer -Name $_.Name -WorkOffline $false }";
+                    string outTxt = RunCmdCapture("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + psOff + "\"", 15000);
+                    return new Dictionary<string, object> { { "ok", true }, { "message", "Đã chuyển các máy in Offline về Online!" }, { "output", string.IsNullOrWhiteSpace(outTxt) ? "Đã kiểm tra & bật Online toàn bộ máy in." : outTxt.Trim() } };
+                }
+                if (mode == "fix_all")
+                {
+                    if (!_hw.IsAdmin) return Fail("Cần quyền Admin để sửa tất cả mã lỗi máy in.");
+                    var logAll = new StringBuilder();
+                    var rLan = FixLanShareAndPrinterErrors();
+                    if (rLan.ContainsKey("output")) logAll.AppendLine(Convert.ToString(rLan["output"]));
+                    RunCmdCapture("cmd.exe", "/c net stop spooler & del /Q /F /S \"%WINDIR%\\System32\\spool\\PRINTERS\\*.*\" 2>nul & net start spooler", 20000);
+                    RunCmdCapture("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"Get-Printer | ForEach-Object { Set-Printer -Name $_.Name -WorkOffline $false }\"", 15000);
+                    RunCmdCapture("pnputil.exe", "/scan-devices", 10000);
+                    logAll.AppendLine("[OK] Đã dọn hàng đợi Spooler, bật Online máy in & quét lại USB PnP.");
+                    return new Dictionary<string, object> { { "ok", true }, { "message", "Đã sửa các mã lỗi phổ thông (Spooler, 0x11b/0x709/0xbcb, Offline)!" }, { "output", logAll.ToString().Trim() } };
+                }
+                if (mode == "rescan")
+                {
+                    if (_hw.IsAdmin) RunCmdCapture("pnputil.exe", "/scan-devices", 10000);
+                    return Ok("Đã quét lại toàn bộ cổng USB & PnP!");
+                }
+                if (mode == "lookup")
+                {
+                    string q = string.IsNullOrWhiteSpace(query) ? "USBPRINT" : query;
+                    string url = "https://www.catalog.update.microsoft.com/Search.aspx?q=" + Uri.EscapeDataString(q);
+                    Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+                    return Ok("Đã mở Microsoft Update Catalog tra cứu mã: " + q);
                 }
                 if (mode == "whql")
                 {
@@ -1690,6 +2082,93 @@ namespace LapDoctor
                 return Ok("Đã mở trình thêm Máy in Windows (Add Printer Wizard).");
             }
             catch (Exception ex) { return Fail(ex.Message); }
+        }
+
+        private static string PickFileOnSta(string title, string filter)
+        {
+            string res = "";
+            var t = new System.Threading.Thread(() =>
+            {
+                try
+                {
+                    using (var dlg = new System.Windows.Forms.OpenFileDialog())
+                    {
+                        dlg.Title = title;
+                        dlg.Filter = filter;
+                        dlg.Multiselect = false;
+                        if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+                            res = dlg.FileName;
+                    }
+                }
+                catch { }
+            });
+            t.SetApartmentState(System.Threading.ApartmentState.STA);
+            t.Start();
+            t.Join();
+            return res;
+        }
+
+        private Dictionary<string, object> InstallPrinterDriverFile()
+        {
+            if (!_hw.IsAdmin) return Fail("Cần chạy LapTool với quyền Administrator để cài Driver máy in.");
+            string picked = PickFileOnSta("Chọn bộ cài Driver Máy in (*.inf, *.zip, *.exe)", "Driver Máy in (*.inf;*.zip;*.exe)|*.inf;*.zip;*.exe|Tất cả (*.*)|*.*");
+            if (string.IsNullOrWhiteSpace(picked) || !File.Exists(picked))
+                return new Dictionary<string, object> { { "ok", false }, { "message", "Đã hủy chọn file." } };
+
+            try
+            {
+                var log = new StringBuilder();
+                string ext = Path.GetExtension(picked).ToLowerInvariant();
+                log.AppendLine("File đã chọn: " + picked);
+
+                if (ext == ".inf")
+                {
+                    string outInf = RunCmdCapture("pnputil.exe", "/add-driver \"" + picked + "\" /install", 35000);
+                    log.AppendLine(outInf);
+                    RunCmdCapture("pnputil.exe", "/scan-devices", 10000);
+                }
+                else if (ext == ".zip")
+                {
+                    string dest = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"tools\drivers\custom_" + Path.GetFileNameWithoutExtension(picked));
+                    if (Directory.Exists(dest)) Directory.Delete(dest, true);
+                    Directory.CreateDirectory(dest);
+                    System.IO.Compression.ZipFile.ExtractToDirectory(picked, dest);
+                    var infs = Directory.GetFiles(dest, "*.inf", SearchOption.AllDirectories);
+                    log.AppendLine("Đã giải nén vào: " + dest + " (tìm thấy " + infs.Length + " file .inf)");
+                    if (infs.Length > 0)
+                    {
+                        string outInf = RunCmdCapture("pnputil.exe", "/add-driver \"" + dest + "\\*.inf\" /subdirs /install", 45000);
+                        log.AppendLine(outInf);
+                        RunCmdCapture("pnputil.exe", "/scan-devices", 10000);
+                    }
+                    else
+                    {
+                        var exes = Directory.GetFiles(dest, "*.exe", SearchOption.AllDirectories);
+                        if (exes.Length > 0)
+                        {
+                            log.AppendLine("Không thấy .inf, đang chạy bộ cài: " + exes[0]);
+                            var p = Process.Start(new ProcessStartInfo(exes[0]) { UseShellExecute = true, Verb = "runas" });
+                            if (p != null) p.WaitForExit(120000);
+                            RunCmdCapture("pnputil.exe", "/scan-devices", 10000);
+                        }
+                    }
+                }
+                else
+                {
+                    log.AppendLine("Đang khởi chạy bộ cài đặt (hãy bấm Next trong cửa sổ cài đặt nếu hiện lên)...");
+                    var p = Process.Start(new ProcessStartInfo(picked) { UseShellExecute = true, Verb = "runas" });
+                    if (p != null) p.WaitForExit(120000);
+                    RunCmdCapture("pnputil.exe", "/scan-devices", 10000);
+                }
+
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "message", "Đã xử lý cài đặt Driver từ file đã chọn!" },
+                    { "output", log.ToString().Trim() }
+                };
+            }
+            catch (Exception ex) { return Fail("Lỗi cài driver: " + ex.Message); }
         }
 
         private Dictionary<string, object> ScanStubbornApps()

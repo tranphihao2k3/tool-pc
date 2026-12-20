@@ -1,7 +1,45 @@
-﻿$ErrorActionPreference = "Stop"
+﻿param([string]$Version = "")
+
+$ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $src  = Join-Path $root "src"
 $pkg  = Join-Path $src  "packages"
+
+# --- Auto-patch version vào Program.cs và UpdateService.cs ---
+# Nếu không truyền -Version, đọc version hiện tại từ Program.cs
+$programCs     = Join-Path $src "Program.cs"
+$updateSvcCs   = Join-Path $src "UpdateService.cs"
+
+if ($Version -eq "") {
+    $m = Select-String -Path $programCs -Pattern 'AssemblyVersion\("([\d\.]+)"\)' | Select-Object -First 1
+    if ($m -and $m.Matches[0].Groups[1].Value) {
+        $raw = $m.Matches[0].Groups[1].Value  # e.g. "1.2.20.0"
+        $parts = $raw.Split('.')
+        $Version = "$($parts[0]).$($parts[1]).$($parts[2])"  # strip 4th segment
+    } else {
+        throw "Không đọc được version hiện tại từ Program.cs"
+    }
+}
+
+# Validate format x.y.z
+if ($Version -notmatch '^\d+\.\d+\.\d+$') {
+    throw "Version không hợp lệ: '$Version'. Dùng định dạng x.y.z, ví dụ: 1.2.21"
+}
+
+$verFull = "$Version.0"  # AssemblyVersion cần 4 phần
+
+Write-Host "Version: v$Version"
+
+# Patch Program.cs
+(Get-Content $programCs -Encoding UTF8) `
+    -replace 'AssemblyVersion\("[\d\.]+"\)',     "AssemblyVersion(`"$verFull`")" `
+    -replace 'AssemblyFileVersion\("[\d\.]+"\)', "AssemblyFileVersion(`"$verFull`")" |
+    Set-Content $programCs -Encoding UTF8
+
+# Patch UpdateService.cs (fallback string)
+(Get-Content $updateSvcCs -Encoding UTF8) `
+    -replace 'return "v[\d\.]+"', "return `"v$Version`"" |
+    Set-Content $updateSvcCs -Encoding UTF8
 
 # Keep LapDoctor-Frontend.html synchronized with embedded UI
 Copy-Item (Join-Path $src "LapDoctor-UI.html") (Join-Path $root "LapDoctor-Frontend.html") -Force
