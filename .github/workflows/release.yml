@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag phiên bản cần phát hành (ví dụ: v1.2.19)'
+        description: 'Tag phiên bản cần phát hành (ví dụ: v1.2.21)'
         required: true
-        default: 'v1.2.19'
+        default: 'v1.2.21'
 
 permissions:
   contents: write
@@ -42,22 +42,24 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: "LapTool ${{ steps.meta.outputs.tag }} — Treo Test 24H giữ mát êm quạt (3 cấp độ), Quét Vân Tay 4 bước chuẩn Windows Hello & Tải App vượt chặn"
+          name: "LapTool ${{ steps.meta.outputs.tag }} — Giao diện Swiss UI mới, Tiện ích PC 6 nhóm tải tức thì, Burn-In 24H Auto-Save & Tự dò Máy in USB/LAN"
           generate_release_notes: true
           body: |
-            ## 🚀 Điểm mới & Sửa lỗi trong LapTool ${{ steps.meta.outputs.tag }}
+            ## Điểm mới & Sửa lỗi trong LapTool ${{ steps.meta.outputs.tag }}
 
-            - **❄ Treo Test 24H (Burn-In) 3 cấp độ & Điều tiết nhiệt giữ êm quạt (`Stress Test` → `Treo Test 24H`):**
-              - Bổ sung 3 cấp độ tải **Nhẹ (Êm ái ≤65°C)**, **Vừa (Cân bằng ≤74°C)** và **Tối đa (Tải nặng ≤82°C)** kết hợp bộ điều tiết nhiệt độ chủ động (có vùng trễ 4°C chống quạt rú lên xuống).
-              - **Tự phân loại Máy có Card rời vs Máy văn phòng (VGA Onboard):** Máy có card rời mới chạy kèm tải GPU 3D; máy văn phòng tự động chỉ test cơ bản **CPU · RAM · SSD (0 ghi)** và tắt tải GPU để giữ mát máy (đồng bộ cho cả bài *Combo Stress Test 1-Click*).
-            - **👆 Quét Vân Tay 4 bước trực quan như Thêm Vân Tay Windows Hello (`Test chức năng` → `Vân tay`):**
-              - Khắc phục triệt để lỗi mất quyền Win32 Focus từ WebView2 (`0x80070005`) và sai mã `winbio.dll` (`0x80098003`) khi chạm ngón tay chưa đăng ký.
-              - Giao diện đồ họa đường vân đồng tâm sáng dần qua 4 lần chạm & nhấc tay, có âm báo và nhắc lỗi chạm nhanh/lệch theo thời gian thực (0% lưu dữ liệu vào máy khách).
-            - **🛡 Bộ tải ứng dụng an toàn & Tự cập nhật trong ứng dụng (`Cài ứng dụng` & `Cài đặt`):**
-              - Bật `TLS 1.2 + TLS 1.3`, tự vượt System Proxy chết, tự động fallback sang `System32\curl.exe` chính chủ Microsoft và chuyển lưu tạm `%TEMP%` khi USB/thư mục bị khóa ghi.
-              - Tự nhận diện trình diệt virus hãng thứ 3 / Proxy rác, báo rõ nguyên nhân kèm nút mở nhanh **Windows Security** và tích hợp trình **Tự cập nhật phiên bản mới (GitHub Auto-Update)** ngay trong tab Cài đặt.
+            - **Giao diện Swiss Diagnostic UI tinh gọn & hiện đại:**
+              - Làm mới toàn bộ hệ thống màu sắc (Light/Dark), typography (`Inter` + `IBM Plex Mono` `tabular-nums`), loại bỏ hiệu ứng loang màu/đổ bóng rối mắt, sửa lỗi rớt dòng badge dung lượng ổ cứng ở *Tổng quan* và nâng cấp hiệu ứng sáng phím trực tiếp khi nhấn giữ trong bài *Test Bàn phím*.
+            - **Tiện ích PC tải tức thì & tái cấu trúc 6 nhóm 1 cột dọc (`Tiện ích PC`):**
+              - Tối ưu Progressive Loading song song giúp mở tab *Tiện ích PC* lên ngay tức thì, kèm ô tìm kiếm toàn cục 60+ tiện ích.
+              - Gom gọn thành 6 sub-tab chuẩn 1 cột dọc không trùng lặp: **Máy mới · Mạng & Máy in · Bảo mật & Sửa lỗi · Tối ưu & Khởi động · Dữ liệu & Driver · Công cụ**.
+            - **Nâng cấp Tự dò & Cài Máy in USB / LAN (`Mạng & Máy in`):**
+              - Kiểm tra tín hiệu dây cáp USB máy in và quét ra mã phần cứng (`VID_xxxx&PID_xxxx`) ngay cả **trước khi máy có Driver (`Code 28`)**.
+              - Tích hợp kho mẫu máy in phổ biến (Canon 2900, 6030, HP, Brother, Epson, Xprinter, PCL6/IPP), tra cứu Microsoft Update Catalog cho máy lạ, cài trực tiếp từ file `.inf/.zip/.exe` và tự chẩn đoán + sửa 1-Click các mã lỗi `0x0000011b`, `0x00000709`, `0x00000bcb`, kẹt `Print Spooler`, `Offline`.
+            - **Stress Test 24H (Burn-In) giám sát Realtime & Tự lưu Desktop trước khi sập nguồn:**
+              - Bổ sung đo **Ping mạng realtime**, cập nhật trực tiếp **độ chai Pin (`%` & `Wh/mWh`)**, **sức khỏe/nhiệt độ ổ cứng S.M.A.R.T.** trong suốt quá trình treo máy, và tự động lưu báo cáo HTML ra **Desktop** khi pin yếu hoặc trước khi Windows tắt nguồn/ngủ đông.
+            - **Báo cáo cấu hình nhanh:** Đưa *Tên / Mã máy* lên đầu và hiển thị tách rõ *RAM rời* cùng *RAM Onboard*.
 
-            ### ⚡ Chạy nhanh 1 lệnh PowerShell
+            ### Chạy nhanh 1 lệnh PowerShell
             ```powershell
             irm https://raw.githubusercontent.com/tranphihao2k3/tool-pc/main/run.ps1 | iex
             ```
