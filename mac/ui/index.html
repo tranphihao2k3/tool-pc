@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>LapDoctor Mac — Kiểm Tra & Test MacBook | LapLapCanTho.store</title>
+<title>LapDoctor Mac — Báo Cáo Nhanh & Test MacBook | LapLapCanTho.store</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230b162e'/%3E%3Cstop offset='52%25' stop-color='%231752c4'/%3E%3Cstop offset='100%25' stop-color='%230ea5e9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='3' y='3' width='58' height='58' rx='14' fill='url(%23g)'/%3E%3Crect x='12' y='14' width='40' height='27' rx='3.5' fill='%23f1f5f9'/%3E%3Crect x='14.5' y='16.5' width='35' height='22' rx='2.2' fill='%23070f1e'/%3E%3Cpolyline points='17.5,28.5 24,28.5 28.5,20.5 34,35 38.5,25 41.5,28.5 46.5,28.5' fill='none' stroke='%2338bdf8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='8' y='42.5' width='48' height='5' rx='2.2' fill='%23cbd5e1'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
@@ -27,18 +27,18 @@ body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--font-body
 h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.01em}
 button,select,input{font:inherit;color:inherit}
 .mono,.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
-.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
 nav.side{position:sticky;top:0;height:100vh;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px;gap:4px;z-index:20}
-.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px;font-weight:700;font-size:15px;border:0;background:none;text-align:left;cursor:pointer;width:100%}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px;font-weight:700;font-size:15px;text-decoration:none;color:var(--fg)}
 .brand i{width:28px;height:28px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink);flex:none}
 .brand small{display:block;font-size:11px;font-weight:500;color:var(--muted)}
-.nb{position:relative;display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:8px;border:1px solid transparent;background:none;color:var(--muted);cursor:pointer;text-align:left;font-size:13.5px;font-weight:500;transition:.15s}
+.nb{position:relative;display:flex;align-items:center;gap:10px;padding:10px 11px;border-radius:8px;border:1px solid transparent;background:none;color:var(--muted);cursor:pointer;text-align:left;font-size:13.5px;font-weight:500;transition:.15s}
 .nb svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
 .nb:hover{background:var(--surface2);color:var(--fg)}
 .nb[aria-current="page"]{background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--fg);border-color:color-mix(in srgb,var(--accent) 28%,var(--line));font-weight:600}
 .nb[aria-current="page"] svg{color:var(--accent)}
 .nb[aria-current="page"]::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:2.5px;border-radius:0 2px 2px 0;background:var(--accent)}
-.side .foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.side .foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
 .author-box{display:flex;flex-direction:column;gap:6px;padding:9px;border-radius:9px;background:var(--surface2);border:1px solid var(--line)}
 .author-web{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:7px;background:var(--surface);border:1px solid var(--line);color:var(--fg);font-weight:600;font-size:12px;text-decoration:none}
 .author-web small{display:block;font-weight:400;font-size:10.5px;color:var(--muted)}
@@ -50,15 +50,16 @@ nav.side{position:sticky;top:0;height:100vh;background:var(--surface);border-rig
 .author-phone{grid-column:1 / -1;font-family:var(--font-mono);color:var(--good);font-weight:600}
 
 .main{min-width:0;padding:20px 26px 48px}
-.wrap{max-width:1200px;margin:0 auto}
+.wrap{max-width:1120px;margin:0 auto}
 .top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .top h1{font-size:21px;font-weight:700}
 .top .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-size:13px;font-weight:500;cursor:pointer;transition:.15s}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-size:13px;font-weight:500;cursor:pointer;transition:.15s;text-decoration:none}
 .btn:hover{border-color:var(--accent);background:var(--surface2)}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 .btn.pri:hover{filter:brightness(1.08)}
+.btn.good{background:color-mix(in srgb,var(--good) 16%,var(--surface));border-color:var(--good);color:var(--good);font-weight:600}
 .btn.bad{border-color:color-mix(in srgb,var(--bad) 45%,var(--line));color:var(--bad)}
 .btn.bad:hover{background:color-mix(in srgb,var(--bad) 12%,var(--surface))}
 .btn.sm{padding:5px 10px;font-size:12px}
@@ -66,62 +67,49 @@ nav.side{position:sticky;top:0;height:100vh;background:var(--surface);border-rig
 .grid{display:grid;gap:14px}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media (max-width:960px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:760px){.app{grid-template-columns:1fr}nav.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.g2,.g3,.g4{grid-template-columns:1fr}}
+@media (max-width:900px){.g3{grid-template-columns:1fr}.g2{grid-template-columns:1fr}}
+@media (max-width:760px){.app{grid-template-columns:1fr}nav.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}}
 
 .card{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:16px;box-shadow:var(--shadow-sm)}
-.card h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.big{font-size:24px;font-weight:700;line-height:1.15}
+.card h3{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .muted{color:var(--muted);font-size:12.5px}
-.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:600;white-space:nowrap;border:1px solid var(--line);background:var(--surface2)}
-.badge.good{color:var(--good);border-color:color-mix(in srgb,var(--good) 40%,var(--line));background:color-mix(in srgb,var(--good) 12%,var(--surface))}
-.badge.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,var(--line));background:color-mix(in srgb,var(--warn) 12%,var(--surface))}
-.badge.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line));background:color-mix(in srgb,var(--bad) 14%,var(--surface))}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid var(--line);background:var(--surface2)}
+.badge.good{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,var(--line));background:color-mix(in srgb,var(--good) 13%,var(--surface))}
+.badge.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,var(--line));background:color-mix(in srgb,var(--warn) 13%,var(--surface))}
+.badge.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 50%,var(--line));background:color-mix(in srgb,var(--bad) 15%,var(--surface))}
 
 .hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:18px;border-radius:12px;border:1px solid var(--line);border-left:3.5px solid var(--accent);background:var(--surface);margin-bottom:14px}
 .hero-title{font-size:20px;font-weight:700;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.hero-meta{display:flex;flex-wrap:wrap;gap:14px;margin-top:6px;font-size:12.5px;color:var(--muted)}
-.hero-meta b{color:var(--fg);font-weight:600}
+.serial-box{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:6px 11px;border-radius:8px;background:var(--surface2);border:1px solid var(--line);font-size:13px}
+.serial-box b{font-family:var(--font-mono);font-size:14.5px;letter-spacing:.04em}
 
-.check-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
-@media (max-width:1024px){.check-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.chk{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 13px;display:flex;flex-direction:column;gap:6px}
-.chk-k{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
-.chk-v{font-size:14px;font-weight:700}
-.chk-s{font-size:11.5px;color:var(--muted)}
+.lock-card{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:14px 16px;display:flex;flex-direction:column;gap:7px}
+.lock-card.good{border-top:3px solid var(--good)}
+.lock-card.warn{border-top:3px solid var(--warn)}
+.lock-card.bad{border-top:3px solid var(--bad)}
+.lock-k{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.lock-d{font-size:12px;color:var(--muted);line-height:1.45}
 
-.bar{height:7px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:8px}
-.bar>i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .35s}
-.bar.good>i{background:var(--good)}
-.bar.warn>i{background:var(--warn)}
-.bar.bad>i{background:var(--bad)}
-
-.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:4px;margin-bottom:14px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
-.tab{border:0;background:none;padding:7px 12px;border-radius:7px;color:var(--muted);cursor:pointer;font-size:13px;font-weight:500}
-.tab:hover{color:var(--fg);background:var(--surface2)}
-.tab[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 16%,var(--surface2));color:var(--accent);font-weight:600}
-
-dl.kv{margin:0;display:grid;gap:0}
-dl.kv>div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:8px 2px;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);flex-wrap:wrap}
-dl.kv>div:last-child{border-bottom:0}
-dl.kv dt{color:var(--muted);font-size:13px}
-dl.kv dd{margin:0;font-weight:600;font-size:13px;text-align:right;word-break:break-word}
-
-.sp{width:100%;height:42px;display:block;margin-top:6px}
+.qr-list{display:flex;flex-direction:column;gap:0}
+.qr-row{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;padding:12px 4px;border-bottom:1px solid color-mix(in srgb,var(--line) 75%,transparent);align-items:center}
+.qr-row:last-child{border-bottom:0}
+@media (max-width:640px){.qr-row{grid-template-columns:1fr;gap:4px}}
+.qr-k{font-size:13px;color:var(--muted);font-weight:500}
+.qr-v{font-size:14px;font-weight:600;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.qr-sub{font-size:12px;color:var(--muted);font-weight:400;width:100%}
 
 /* Functional Tests */
-.test-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.test-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
 @media (max-width:900px){.test-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.tcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;text-align:left;transition:.15s;display:flex;flex-direction:column;gap:6px}
-.tcard:hover,.tcard.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
-.tcard b{font-size:14px}
+.tcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:13px;cursor:pointer;text-align:left;transition:.15s;display:flex;flex-direction:column;gap:4px}
+.tcard:hover,.tcard.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.tcard b{font-size:13.5px}
 .tcard small{font-size:12px;color:var(--muted)}
 
 /* MacBook Keyboard */
 .kb-wrap{display:flex;flex-direction:column;gap:6px;padding:14px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;overflow-x:auto}
 .kb-row{display:flex;gap:5px;min-width:740px}
-.k{flex:1;min-width:36px;height:42px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--fg);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;font-family:var(--font-mono);user-select:none;transition:transform .06s,background .08s,border-color .08s;padding:0 4px;text-align:center}
+.k{flex:1;min-width:36px;height:42px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--fg);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;font-family:var(--font-mono);user-select:none;transition:transform .06s,background .08s;padding:0 4px;text-align:center}
 .k.fn{height:30px;font-size:10.5px}
 .k.w15{flex:1.45}.k.w18{flex:1.75}.k.w2{flex:2.1}.k.w23{flex:2.4}.k.wspace{flex:5.6}
 .k.hit{background:color-mix(in srgb,var(--good) 20%,var(--surface));border-color:var(--good);color:var(--good)}
@@ -129,12 +117,13 @@ dl.kv dd{margin:0;font-weight:600;font-size:13px;text-align:right;word-break:bre
 .kb-arrows{display:grid;grid-template-columns:repeat(3,36px);grid-template-rows:repeat(2,20px);gap:2px;flex:none}
 .kb-arrows .k{height:20px;min-width:36px;font-size:10px;border-radius:4px}
 
-/* Fullscreen screen test */
+.inp{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:13px;outline:none}
+.inp:focus{border-color:var(--accent)}
+
 #scrOverlay{position:fixed;inset:0;z-index:9999;display:none;cursor:pointer;align-items:flex-end;justify-content:center;padding:24px}
 #scrOverlay.show{display:flex}
-#scrHud{background:rgba(15,23,42,.82);color:#fff;padding:10px 16px;border-radius:99px;font-size:13px;backdrop-filter:blur(8px);user-select:none;pointer-events:none}
+#scrHud{background:rgba(15,23,42,.84);color:#fff;padding:10px 16px;border-radius:99px;font-size:13px;backdrop-filter:blur(8px);user-select:none;pointer-events:none}
 
-/* Trackpad pad */
 #tpCanvas{width:100%;height:280px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);display:block;touch-action:none;cursor:crosshair}
 
 .toast{position:fixed;right:20px;bottom:20px;z-index:999;background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.35)}
@@ -148,14 +137,14 @@ dl.kv dd{margin:0;font-weight:600;font-size:13px;text-align:right;word-break:bre
     <div class="wrap">
       <div class="top">
         <div>
-          <h1 id="pageTitle">Tổng quan MacBook</h1>
-          <div class="sub" id="pageSub">Đang tải thông số hệ thống...</div>
+          <h1 id="pageTitle">Báo cáo nhanh MacBook</h1>
+          <div class="sub" id="pageSub">Đang quét cấu hình, màn hình True Tone, MDM & iCloud...</div>
         </div>
         <div class="row">
-          <button class="btn sm" id="btnTheme" title="Đổi giao diện Sáng / Tối">Sáng / Tối</button>
-          <button class="btn sm" id="btnCopy">Copy báo cáo</button>
-          <button class="btn sm pri" id="btnRefresh">Làm mới</button>
-          <button class="btn sm bad" id="btnExit">Thoát tool</button>
+          <button class="btn sm" id="btnTheme">Sáng / Tối</button>
+          <button class="btn sm pri" id="btnCopy">Copy báo cáo</button>
+          <button class="btn sm" id="btnRefresh">Quét lại</button>
+          <button class="btn sm bad" id="btnExit">Thoát</button>
         </div>
       </div>
       <div id="content"></div>
@@ -171,27 +160,15 @@ const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 
 const VIEWS = [
-  ['overview', 'Tổng quan', '<path d="M3 13h4l3-8 4 14 3-6h4"/>'],
-  ['specs',    'Thông số Mac', '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>'],
-  ['tests',    'Test chức năng', '<path d="M4 12l5 5L20 6"/>']
+  ['report', 'Báo cáo nhanh', '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'],
+  ['tests',  'Test phần cứng', '<path d="M4 12l5 5L20 6"/>']
 ];
 
-const SPEC_TABS = [
-  ['system', 'Hệ thống & Bảo mật'],
-  ['cpu',    'CPU & GPU'],
-  ['ram',    'RAM'],
-  ['disk',   'Ổ cứng SSD'],
-  ['battery','Pin & Sạc'],
-  ['display','Màn hình'],
-  ['conn',   'Kết nối & Ngoại vi']
-];
-
-let curView = 'overview';
-let curSpecTab = 'system';
-let curTest = 'screen';
+let curView = 'report';
+let curTest = 'speaker';
 let report = null;
-let liveHistory = { cpu: [], mem: [] };
 let activeAudioCtx = null;
+let activeOsc = null;
 let activeMicStream = null;
 let activeCamStream = null;
 let micRaf = 0;
@@ -207,7 +184,7 @@ function toast(msg) {
 
 function renderNav() {
   $('#nav').innerHTML = `
-    <a class="brand" href="https://laplapcantho.store" target="_blank" style="text-decoration:none;color:var(--fg)">
+    <a class="brand" href="https://laplapcantho.store" target="_blank">
       <i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 19h20"/><path d="M6.5 10.5h2.5l1.8-3.5 2.4 6.5 1.8-3h2.5"/></svg></i>
       <span>LapDoctor Mac<small>LapLapCanTho.store</small></span>
     </a>
@@ -239,7 +216,7 @@ function renderNav() {
     render();
   });
   const cp = $('#copyPhoneBtn');
-  if (cp) cp.onclick = () => { navigator.clipboard?.writeText('0978648720'); toast('Đã copy số điện thoại 0978.648.720'); };
+  if (cp) cp.onclick = () => { navigator.clipboard?.writeText('0978648720'); toast('Đã copy số 0978.648.720'); };
 }
 
 async function loadInfo(refresh = false) {
@@ -252,82 +229,56 @@ async function loadInfo(refresh = false) {
   }
 }
 
-async function pollLive() {
-  try {
-    const res = await fetch('/api/live');
-    const l = await res.json();
-    liveHistory.cpu.push(l.cpuPercent || 0);
-    liveHistory.mem.push(l.memPercent || 0);
-    if (liveHistory.cpu.length > 30) liveHistory.cpu.shift();
-    if (liveHistory.mem.length > 30) liveHistory.mem.shift();
-    updateLiveDOM(l);
-  } catch {}
-}
-
-function drawSpark(el, arr, color) {
-  if (!el || arr.length < 2) return;
-  const pts = arr.map((v, i) => {
-    const x = (i / (arr.length - 1)) * 200;
-    const y = 40 - Math.max(0, Math.min(100, v)) * 0.36;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(' ');
-  el.innerHTML = `<polyline fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>`;
-}
-
-function updateLiveDOM(l) {
-  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  set('lv-cpu', `${(l.cpuPercent||0).toFixed(1)}%`);
-  set('lv-cpu-sub', `User ${(l.cpuUser||0).toFixed(1)}% · Sys ${(l.cpuSys||0).toFixed(1)}%`);
-  set('lv-mem', `${(l.memUsedGb||0).toFixed(1)} / ${(l.memTotalGb||0).toFixed(0)} GB`);
-  set('lv-mem-sub', `${(l.memPercent||0).toFixed(1)}% đang sử dụng`);
-  set('lv-batt', `${l.batteryPercent||0}%`);
-  set('lv-batt-sub', `${l.isCharging ? 'Đang sạc' : (l.externalPower ? 'Cắm sạc' : 'Dùng pin')}${l.batteryPowerW ? ' · ' + l.batteryPowerW.toFixed(1) + 'W' : ''}${l.batteryTempC ? ' · ' + l.batteryTempC.toFixed(1) + '°C' : ''}`);
-  set('lv-up', l.uptimeText || '–');
-  drawSpark(document.getElementById('sp-cpu'), liveHistory.cpu, 'var(--accent)');
-  drawSpark(document.getElementById('sp-mem'), liveHistory.mem, 'var(--good)');
-}
-
-function kvHtml(rows) {
-  return `<dl class="kv">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd class="mono">${v}</dd></div>`).join('')}</dl>`;
-}
-
 function render() {
   if (!report) return;
-  const titles = {
-    overview: ['Tổng quan MacBook', `${report.system.modelName} · macOS ${report.system.osVersion} · Cập nhật lúc ${report.collectedAt}`],
-    specs:    ['Thông số phần cứng MacBook', `${report.system.modelIdentifier} · Serial: ${report.system.serialNumber || 'N/A'}`],
-    tests:    ['Test chức năng phần cứng', 'Kiểm tra Màn hình, Bàn phím Mac, Loa, Micro, Webcam & Trackpad']
-  };
-  $('#pageTitle').textContent = titles[curView][0];
-  $('#pageSub').textContent = titles[curView][1];
+  if (curView === 'report') {
+    $('#pageTitle').textContent = 'Báo cáo nhanh MacBook';
+    $('#pageSub').textContent = `${report.system.modelName} · macOS ${report.system.osVersion} · Quét lúc ${report.collectedAt}`;
+  } else {
+    $('#pageTitle').textContent = 'Test phần cứng MacBook';
+    $('#pageSub').textContent = 'Loa & Nhạc YouTube · Màn hình · Bàn phím Mac · Micro · Webcam · Trackpad';
+  }
 
   const mockBanner = report.isMock
-    ? `<div class="banner-mock"><b>Chế độ xem trước (${esc(report.platform)}):</b> Dữ liệu phần cứng đang là dữ liệu mẫu MacBook Pro M3 Pro. Khi chạy trên máy MacBook thật sẽ đọc thông số thực tế từ macOS.</div>`
+    ? `<div class="banner-mock"><b>Chế độ xem trước (${esc(report.platform)}):</b> Dữ liệu mẫu MacBook Air M4. Khi chạy trên MacBook thật sẽ đọc thông số thực tế.</div>`
     : '';
 
-  if (curView === 'overview') $('#content').innerHTML = mockBanner + renderOverview();
-  else if (curView === 'specs') $('#content').innerHTML = mockBanner + renderSpecs();
-  else $('#content').innerHTML = mockBanner + renderTests();
-
-  bindViewEvents();
+  $('#content').innerHTML = mockBanner + (curView === 'report' ? renderQuickReport() : renderTests());
+  bindEvents();
 }
 
-function renderOverview() {
+function renderQuickReport() {
   const r = report;
   const sec = r.security;
+  const sc = r.screenCheck || {};
   const bat = r.battery;
   const disk = r.storage[0];
-  const disp = r.displays[0];
   const gpu = r.gpus[0];
 
-  const mdmTone = sec.mdmStatus === 'clean' ? 'good' : (sec.mdmStatus === 'enrolled' ? 'bad' : 'warn');
-  const mdmText = sec.mdmStatus === 'clean' ? 'SẠCH (Không MDM)' : (sec.mdmStatus === 'enrolled' ? 'CÓ MDM / DEP!' : 'Chưa rõ');
+  // MDM status
+  const mdmTone = sec.mdmStatus === 'clean' ? 'good' : (sec.mdmStatus === 'enrolled' || sec.mdmStatus === 'bypass' ? 'bad' : 'warn');
+  const mdmBadge = sec.mdmStatus === 'clean' ? 'SẠCH — Không MDM'
+    : (sec.mdmStatus === 'bypass' ? 'CẢNH BÁO: NGHI BYPASS MDM!'
+    : (sec.mdmStatus === 'enrolled' ? 'CÓ MDM / DEP!' : 'Chưa xác định'));
 
-  const actTone = sec.activationLock === 'disabled' ? 'good' : (sec.activationLock === 'enabled' ? 'bad' : 'warn');
-  const actText = sec.activationLock === 'disabled' ? 'Tắt (An toàn)' : (sec.activationLock === 'enabled' ? 'Đang bật iCloud!' : 'Không rõ');
+  // iCloud signed-in on Mac
+  const hasAcc = (sec.icloudAccounts || []).length > 0;
+  const icTone = hasAcc ? 'warn' : 'good';
+  const icBadge = hasAcc ? `ĐANG ĐĂNG NHẬP (${sec.icloudAccounts.length} TK)` : 'SẠCH — Chưa đăng nhập';
+  const icDetail = hasAcc ? `Tài khoản: ${sec.icloudAccounts.join(', ')}` : 'Không phát hiện Apple ID đăng nhập trong máy.';
 
+  // Hidden iCloud (Activation Lock + Find My Mac)
+  const hidBad = sec.activationLock === 'enabled' || sec.findMyStatus === 'on';
+  const hidTone = hidBad ? 'bad' : (sec.activationLock === 'disabled' && sec.findMyStatus !== 'on' ? 'good' : 'warn');
+  const hidBadge = hidBad ? 'CẢNH BÁO: CÓ iCLOUD / FIND MY!' : 'SẠCH — Không iCloud ẩn';
+  const hidDetail = `Activation Lock: ${sec.activationLock === 'disabled' ? 'Tắt' : (sec.activationLock === 'enabled' ? 'ĐANG BẬT!' : 'Không rõ')} · Find My Mac: ${sec.findMyStatus === 'off' ? 'Tắt' : (sec.findMyStatus === 'on' ? 'ĐANG BẬT!' : 'Không rõ')}`;
+
+  // Screen & True Tone
+  const scrTone = sc.status === 'good' ? 'good' : (sc.status === 'warn' ? 'warn' : '');
   const batTone = !bat.present ? '' : (bat.healthPercent >= 85 ? 'good' : (bat.healthPercent >= 78 ? 'warn' : 'bad'));
-  const diskTone = !disk ? '' : (String(disk.smartStatus).toLowerCase().includes('verif') ? 'good' : 'bad');
+
+  const chipLine = `${esc(r.cpu.chip || r.cpu.brand)}`;
+  const cpuGpuBadge = `${r.cpu.physicalCores} nhân CPU` + (gpu && gpu.cores ? ` · ${esc(gpu.cores)} nhân GPU` : (gpu ? ` · ${esc(gpu.name)}` : ''));
 
   return `
     <div class="hero">
@@ -335,225 +286,103 @@ function renderOverview() {
         <div class="hero-title">
           <span>${esc(r.system.modelName)}</span>
           <span class="badge">${esc(r.system.modelIdentifier)}</span>
-          <span class="badge">${esc(r.cpu.architecture)}</span>
+          <span class="badge">macOS ${esc(r.system.osVersion)}</span>
         </div>
-        <div class="hero-meta">
-          <span>Chip: <b>${esc(r.cpu.chip || r.cpu.brand)}</b></span>
-          <span>RAM: <b>${r.memory.totalGb.toFixed(0)} GB</b></span>
-          <span>SSD: <b>${disk ? disk.totalGb.toFixed(0) + ' GB' : 'N/A'}</b></span>
-          <span>Serial: <b class="mono">${esc(r.system.serialNumber || 'N/A')}</b></span>
-          <span>macOS: <b>${esc(r.system.osVersion)} (${esc(r.system.osBuild)})</b></span>
+        <div class="serial-box">
+          <span class="muted">Serial:</span>
+          <b>${esc(r.system.serialNumber || 'Không đọc được')}</b>
+          <button class="btn sm" id="copySerialBtn">Copy</button>
+          <a class="btn sm" href="https://checkcoverage.apple.com/" target="_blank">Check Apple ↗</a>
         </div>
       </div>
       <div class="row">
-        <button class="btn pri" data-jump="tests">Bắt đầu Test chức năng →</button>
+        <button class="btn pri" data-jump="tests">Test phần cứng & Loa YouTube →</button>
       </div>
     </div>
 
-    <div class="check-strip">
-      <div class="chk">
-        <div class="chk-k">MDM / DEP (Khóa cty)</div>
-        <div class="chk-v"><span class="badge ${mdmTone}">${mdmText}</span></div>
-        <div class="chk-s">${esc(sec.mdmDetail || '–')}</div>
+    <div class="grid g3" style="margin-bottom:14px">
+      <div class="lock-card ${mdmTone}">
+        <div class="lock-k">1. Check MDM / DEP / Bypass</div>
+        <div><span class="badge ${mdmTone}">${mdmBadge}</span></div>
+        <div class="lock-d">${esc(sec.mdmDetail || '–')}</div>
       </div>
-      <div class="chk">
-        <div class="chk-k">Activation Lock</div>
-        <div class="chk-v"><span class="badge ${actTone}">${actText}</span></div>
-        <div class="chk-s">Khóa kích hoạt iCloud</div>
+      <div class="lock-card ${icTone}">
+        <div class="lock-k">2. iCloud trong máy</div>
+        <div><span class="badge ${icTone}">${icBadge}</span></div>
+        <div class="lock-d">${esc(icDetail)}</div>
       </div>
-      <div class="chk">
-        <div class="chk-k">Sức khỏe Pin</div>
-        <div class="chk-v">${bat.present ? `<span class="badge ${batTone}">${bat.healthPercent.toFixed(1)}% · ${bat.cycleCount} lần</span>` : '<span class="badge">Máy bàn</span>'}</div>
-        <div class="chk-s">${bat.present ? esc(bat.condition) : 'Không dùng pin'}</div>
-      </div>
-      <div class="chk">
-        <div class="chk-k">Ổ cứng S.M.A.R.T</div>
-        <div class="chk-v">${disk ? `<span class="badge ${diskTone}">${esc(disk.smartStatus)}</span>` : '<span class="badge">N/A</span>'}</div>
-        <div class="chk-s">${disk ? `${disk.freeGb.toFixed(0)} GB trống / ${disk.totalGb.toFixed(0)} GB` : '–'}</div>
-      </div>
-      <div class="chk">
-        <div class="chk-k">FileVault · SIP</div>
-        <div class="chk-v" style="font-size:12.5px">${esc(sec.fileVault || '–')}</div>
-        <div class="chk-s">SIP: ${esc(sec.sip || '–')}</div>
+      <div class="lock-card ${hidTone}">
+        <div class="lock-k">3. iCloud ẩn (Activation Lock & Find My)</div>
+        <div><span class="badge ${hidTone}">${hidBadge}</span></div>
+        <div class="lock-d">${esc(hidDetail)}</div>
       </div>
     </div>
 
-    <div class="grid g4" style="margin-bottom:14px">
-      <div class="card">
-        <h3>CPU Realtime</h3>
-        <div class="big mono" id="lv-cpu">–</div>
-        <div class="muted" id="lv-cpu-sub">Đang đo...</div>
-        <svg class="sp" id="sp-cpu" viewBox="0 0 200 44" preserveAspectRatio="none"></svg>
-      </div>
-      <div class="card">
-        <h3>RAM Realtime</h3>
-        <div class="big mono" id="lv-mem">${r.memory.totalGb.toFixed(0)} GB</div>
-        <div class="muted" id="lv-mem-sub">${esc(r.memory.type)}</div>
-        <svg class="sp" id="sp-mem" viewBox="0 0 200 44" preserveAspectRatio="none"></svg>
-      </div>
-      <div class="card">
-        <h3>Pin & Nguồn</h3>
-        <div class="big mono" id="lv-batt">${bat.present ? bat.percent + '%' : 'AC'}</div>
-        <div class="muted" id="lv-batt-sub">${bat.present ? esc(bat.stateText) : 'Nguồn điện trực tiếp'}</div>
-        ${bat.present ? `<div class="bar ${batTone}"><i style="width:${Math.min(100, bat.healthPercent)}%"></i></div>` : ''}
-      </div>
-      <div class="card">
-        <h3>Thời gian hoạt động</h3>
-        <div class="big mono" style="font-size:20px" id="lv-up">${esc(r.system.uptimeText)}</div>
-        <div class="muted">Hostname: ${esc(r.system.hostname)}</div>
-      </div>
-    </div>
-
-    <div class="grid g2">
-      <div class="card">
-        <h3>Cấu hình chính <button class="btn sm" data-jump="specs">Xem chi tiết</button></h3>
-        ${kvHtml([
-          ['Chip / CPU', esc(r.cpu.chip || r.cpu.brand)],
-          ['Số nhân CPU', `${r.cpu.physicalCores} nhân vật lý / ${r.cpu.logicalCores} luồng`],
-          ['Đồ họa (GPU)', gpu ? `${esc(gpu.name)}${gpu.cores ? ' (' + esc(gpu.cores) + ' nhân)' : ''}` : 'N/A'],
-          ['Màn hình', disp ? `${esc(disp.name)} — ${esc(disp.resolution)}` : 'N/A'],
-          ['Bộ nhớ RAM', `${r.memory.totalGb.toFixed(0)} GB (${esc(r.memory.type)})`],
-          ['Ổ cứng chính', disk ? `${esc(disk.name)} (${disk.totalGb.toFixed(0)} GB)` : 'N/A']
-        ])}
-      </div>
-      <div class="card">
-        <h3>Tóm tắt Pin & Ngoại vi</h3>
-        ${kvHtml([
-          ['Chu kỳ sạc (Cycle)', bat.present ? `${bat.cycleCount} / ${bat.designCycle} lần` : 'Không có pin'],
-          ['Dung lượng Pin', bat.present ? `${bat.maxCapacity} / ${bat.designCapacity} mAh (${bat.healthPercent.toFixed(1)}%)` : '–'],
-          ['Bộ sạc (Adapter)', bat.adapterWatts ? `${bat.adapterWatts}W ${esc(bat.adapterName)}` : (bat.externalPower ? 'Đang cắm sạc' : 'Không cắm sạc')],
-          ['Wi-Fi', esc(r.network.wifiCard || r.network.wifiInterface || 'N/A')],
-          ['Camera', esc((r.peripherals.cameras || []).join(', ') || 'N/A')],
-          ['Bluetooth', esc(r.peripherals.bluetooth || 'N/A')]
-        ])}
+    <div class="card">
+      <h3>Báo cáo cấu hình & Tình trạng máy</h3>
+      <div class="qr-list">
+        <div class="qr-row">
+          <div class="qr-k">Chip · CPU · GPU</div>
+          <div class="qr-v">
+            <span>${chipLine}</span>
+            <span class="badge good">${cpuGpuBadge}</span>
+          </div>
+        </div>
+        <div class="qr-row">
+          <div class="qr-k">Bộ nhớ RAM</div>
+          <div class="qr-v">
+            <span class="mono">${r.memory.totalGb.toFixed(0)} GB</span>
+            <span class="badge">${esc(r.memory.type)}</span>
+          </div>
+        </div>
+        <div class="qr-row">
+          <div class="qr-k">Ổ cứng SSD</div>
+          <div class="qr-v">
+            <span class="mono">${disk ? disk.totalGb.toFixed(0) + ' GB' : 'N/A'}</span>
+            ${disk ? `<span class="badge ${String(disk.smartStatus).toLowerCase().includes('verif')?'good':'bad'}">SMART: ${esc(disk.smartStatus)}</span>` : ''}
+            ${disk ? `<div class="qr-sub">${esc(disk.name)} · Còn trống ${disk.freeGb.toFixed(0)} GB (${(100 - disk.usedPercent).toFixed(0)}%)</div>` : ''}
+          </div>
+        </div>
+        <div class="qr-row">
+          <div class="qr-k">Màn hình & True Tone</div>
+          <div class="qr-v">
+            <span class="badge ${scrTone}">${esc(sc.verdict || 'Chưa xác định')}</span>
+            <span class="badge">True Tone: ${esc(sc.trueToneState || '–')}</span>
+            <div class="qr-sub">${esc(sc.builtInName || 'Màn hình chính')} · Độ phân giải: <b class="mono">${esc(sc.resolution || '–')}</b>${sc.retina ? ' · Retina' : ''} · Cảm biến ánh sáng: ${sc.ambientSensor ? 'Có' : 'Không thấy'}</div>
+          </div>
+        </div>
+        <div class="qr-row">
+          <div class="qr-k">Pin & Chu kỳ sạc</div>
+          <div class="qr-v">
+            ${bat.present ? `
+              <span class="badge ${batTone}">Sức khỏe ${bat.healthPercent.toFixed(1)}%</span>
+              <span class="badge">${bat.cycleCount} lần sạc</span>
+              <span class="badge">${esc(bat.condition)}</span>
+              <div class="qr-sub">Mức hiện tại: ${bat.percent}% (${esc(bat.stateText)})${bat.adapterWatts ? ' · Sạc ' + bat.adapterWatts + 'W' : ''}${bat.temperatureC ? ' · ' + bat.temperatureC.toFixed(1) + '°C' : ''}</div>
+            ` : '<span class="badge">Máy bàn (Không pin)</span>'}
+          </div>
+        </div>
+        <div class="qr-row">
+          <div class="qr-k">Hệ điều hành & Bảo mật</div>
+          <div class="qr-v">
+            <span>macOS ${esc(r.system.osVersion)} (${esc(r.system.osBuild)})</span>
+            <span class="badge">FileVault: ${esc(sec.fileVault || '–')}</span>
+            <span class="badge">SIP: ${esc(sec.sip || '–')}</span>
+          </div>
+        </div>
       </div>
     </div>
   `;
 }
 
-function renderSpecs() {
-  const r = report;
-  const tabsHtml = `<div class="tabs">${SPEC_TABS.map(([id, name]) =>
-    `<button class="tab" data-stab="${id}" aria-selected="${curSpecTab===id}">${name}</button>`
-  ).join('')}</div>`;
-
-  let body = '';
-  if (curSpecTab === 'system') {
-    body = `<div class="grid g2">
-      <div class="card"><h3>Thông tin MacBook</h3>${kvHtml([
-        ['Tên máy', esc(r.system.modelName)],
-        ['Model Identifier', esc(r.system.modelIdentifier)],
-        ['Mã máy (Model Number)', esc(r.system.modelNumber || '–')],
-        ['Số Serial', esc(r.system.serialNumber || '–')],
-        ['Hardware UUID', esc(r.system.hardwareUuid || '–')],
-        ['Phiên bản macOS', `${esc(r.system.osVersion)} (${esc(r.system.osBuild)})`],
-        ['Tên máy (Hostname)', esc(r.system.hostname)],
-        ['Uptime', esc(r.system.uptimeText)]
-      ])}</div>
-      <div class="card"><h3>Kiểm tra Bảo mật & Khóa máy</h3>${kvHtml([
-        ['MDM / DEP', esc(r.security.mdmDetail || r.security.mdmStatus)],
-        ['Activation Lock (iCloud)', esc(r.system.activationLock)],
-        ['FileVault (Mã hóa ổ)', esc(r.security.fileVault || '–')],
-        ['SIP (System Integrity)', esc(r.security.sip || '–')],
-        ['Gatekeeper', esc(r.security.gatekeeper || '–')]
-      ])}</div>
-    </div>`;
-  } else if (curSpecTab === 'cpu') {
-    body = `<div class="grid g2">
-      <div class="card"><h3>Bộ xử lý (CPU / Chip)</h3>${kvHtml([
-        ['Chip / Model', esc(r.cpu.chip || r.cpu.brand)],
-        ['Kiến trúc', esc(r.cpu.architecture)],
-        ['Số nhân vật lý', String(r.cpu.physicalCores)],
-        ['Số luồng logic', String(r.cpu.logicalCores)],
-        ['Chi tiết nhân', esc(r.cpu.coreDetail || '–')]
-      ])}</div>
-      <div class="card"><h3>Đồ họa (GPU)</h3>${r.gpus.length ? r.gpus.map(g => kvHtml([
-        ['Tên GPU', esc(g.name)],
-        ['Hãng', esc(g.vendor || '–')],
-        ['Số nhân GPU', esc(g.cores || '–')],
-        ['VRAM', esc(g.vram || 'Dùng chung Unified Memory')],
-        ['Hỗ trợ Metal', esc(g.metal || '–')],
-        ['Kết nối Bus', esc(g.bus || '–')]
-      ])).join('<hr style="border:0;border-top:1px solid var(--line);margin:10px 0">') : '<div class="muted">Không có dữ liệu GPU</div>'}</div>
-    </div>`;
-  } else if (curSpecTab === 'ram') {
-    body = `<div class="card"><h3>Bộ nhớ RAM</h3>${kvHtml([
-      ['Tổng dung lượng', `${r.memory.totalGb.toFixed(0)} GB`],
-      ['Loại RAM', esc(r.memory.type)],
-      ['Nhà sản xuất', esc(r.memory.manufacturer || 'Apple / Tích hợp')]
-    ])}${r.memory.slots && r.memory.slots.length ? `<div style="margin-top:14px"><h3>Các khe RAM</h3>${r.memory.slots.map(s =>
-      kvHtml([[s.name || 'Khe RAM', `${esc(s.size)} · ${esc(s.type)} · ${esc(s.speed)} (${esc(s.status)})`]])
-    ).join('')}</div>` : ''}</div>`;
-  } else if (curSpecTab === 'disk') {
-    body = `<div class="grid g2">${r.storage.length ? r.storage.map(d => `
-      <div class="card">
-        <h3>${esc(d.name)} <span class="badge ${String(d.smartStatus).toLowerCase().includes('verif')?'good':'bad'}">SMART: ${esc(d.smartStatus)}</span></h3>
-        ${kvHtml([
-          ['Phân vùng', `${esc(d.volumeName)} (${esc(d.mountPoint)})`],
-          ['Tổng dung lượng', `${d.totalGb.toFixed(1)} GB`],
-          ['Đã dùng / Còn trống', `${d.usedGb.toFixed(1)} GB / ${d.freeGb.toFixed(1)} GB (${d.usedPercent.toFixed(0)}%)`],
-          ['Chuẩn kết nối', esc(d.protocol || '–')],
-          ['Loại ổ / Định dạng', `${esc(d.mediumType || 'SSD')} · ${esc(d.fileSystem || 'APFS')}`]
-        ])}
-        <div class="bar ${d.usedPercent>85?'warn':'good'}"><i style="width:${Math.min(100, d.usedPercent)}%"></i></div>
-      </div>
-    `).join('') : '<div class="card">Không đọc được ổ cứng</div>'}</div>`;
-  } else if (curSpecTab === 'battery') {
-    const b = r.battery;
-    body = b.present ? `<div class="card">
-      <h3>Thông số Pin & Sạc MacBook <span class="badge ${b.healthPercent>=85?'good':(b.healthPercent>=78?'warn':'bad')}">${b.healthPercent.toFixed(1)}% Sức khỏe</span></h3>
-      ${kvHtml([
-        ['Tình trạng Pin', esc(b.condition)],
-        ['Trạng thái nguồn', esc(b.stateText)],
-        ['Mức pin hiện tại', `${b.percent}%`],
-        ['Số chu kỳ sạc (Cycle Count)', `${b.cycleCount} / ${b.designCycle} lần`],
-        ['Dung lượng thiết kế (Design)', `${b.designCapacity} mAh`],
-        ['Dung lượng tối đa hiện tại', `${b.maxCapacity} mAh (${b.healthPercent.toFixed(1)}%)`],
-        ['Nhiệt độ Pin', b.temperatureC ? `${b.temperatureC.toFixed(1)} °C` : '–'],
-        ['Điện áp / Dòng điện', `${b.voltageMv} mV / ${b.amperageMa} mA (${b.powerWatts.toFixed(1)} W)`],
-        ['Bộ sạc đang cắm', b.adapterWatts ? `${b.adapterWatts}W ${esc(b.adapterName)}` : 'Không cắm sạc']
-      ])}
-    </div>` : `<div class="card">Máy Mac để bàn (không có pin tích hợp).</div>`;
-  } else if (curSpecTab === 'display') {
-    body = `<div class="grid g2">${r.displays.length ? r.displays.map(d => `
-      <div class="card">
-        <h3>${esc(d.name)} ${d.retina ? '<span class="badge good">Retina</span>' : ''}</h3>
-        ${kvHtml([
-          ['Độ phân giải gốc', esc(d.resolution || '–')],
-          ['Độ phân giải hiển thị (UI)', esc(d.uiResolution || '–')],
-          ['Loại tấm nền', esc(d.type || '–')],
-          ['Màn hình tích hợp', d.builtIn ? 'Có (Built-in)' : 'Màn hình ngoài']
-        ])}
-      </div>
-    `).join('') : '<div class="card">Không đọc được màn hình</div>'}</div>`;
-  } else {
-    body = `<div class="grid g2">
-      <div class="card"><h3>Mạng & Wi-Fi</h3>${kvHtml([
-        ['Card Wi-Fi', esc(r.network.wifiCard || '–')],
-        ['Giao diện', esc(r.network.wifiInterface || '–')],
-        ['Địa chỉ MAC', esc(r.network.wifiMac || '–')],
-        ['IP nội bộ', esc((r.network.localIps || []).join(', ') || '–')]
-      ])}</div>
-      <div class="card"><h3>Bluetooth, Camera, Âm thanh & USB</h3>${kvHtml([
-        ['Bluetooth', esc(r.peripherals.bluetooth || '–')],
-        ['Camera', esc((r.peripherals.cameras || []).join(', ') || '–')],
-        ['Thiết bị âm thanh', esc((r.peripherals.audioDevices || []).join(', ') || '–')],
-        ['Thiết bị USB', esc((r.peripherals.usbDevices || []).slice(0, 8).join(', ') || '–')]
-      ])}</div>
-    </div>`;
-  }
-
-  return tabsHtml + body;
-}
-
 function renderTests() {
   const cards = [
-    ['screen',   '1. Màn hình',   'Điểm chết, hở sáng, ám màu toàn màn hình'],
-    ['keyboard', '2. Bàn phím Mac','Layout MacBook (⌘ ⌥ ⌃ fn), đếm phím nhấn'],
-    ['speaker',  '3. Loa L/R',    'Tách kênh Trái / Phải, Stereo & Quét tần số'],
-    ['mic',      '4. Micro',      'Đo sóng âm realtime + Ghi âm phát lại 4s'],
-    ['webcam',   '5. Webcam',     'Kiểm tra FaceTime HD Camera, lật gương & chụp'],
-    ['trackpad', '6. Trackpad',   'Vẽ cảm ứng, Click Trái/Phải & Cuộn 2 ngón']
+    ['speaker',  '1. Loa & Nhạc YouTube', 'Trái/Phải, Bass 80Hz, Quét tần số & YouTube'],
+    ['screen',   '2. Màn hình',           'Điểm chết, hở sáng, ám màu toàn màn hình'],
+    ['keyboard', '3. Bàn phím MacBook',   'Layout Mac (⌘ ⌥ ⌃ fn), sáng phím & đếm phím'],
+    ['mic',      '4. Micro',              'Đo sóng âm realtime + Ghi âm 4s phát lại'],
+    ['webcam',   '5. Webcam FaceTime',    'Mở camera, độ phân giải & lật gương'],
+    ['trackpad', '6. Trackpad',           'Vẽ cảm ứng, Click 2 ngón & Cuộn 2 ngón']
   ];
   return `
     <div class="test-grid">
@@ -568,16 +397,17 @@ function renderTests() {
   `;
 }
 
-function bindViewEvents() {
+function bindEvents() {
   $$('[data-jump]').forEach(b => b.onclick = () => {
     curView = b.dataset.jump;
     renderNav();
     render();
   });
-  $$('[data-stab]').forEach(b => b.onclick = () => {
-    curSpecTab = b.dataset.stab;
-    render();
-  });
+  const cs = $('#copySerialBtn');
+  if (cs && report) cs.onclick = () => {
+    navigator.clipboard?.writeText(report.system.serialNumber || '');
+    toast('Đã copy Serial: ' + (report.system.serialNumber || ''));
+  };
   $$('[data-test]').forEach(b => b.onclick = () => {
     stopMediaTests();
     curTest = b.dataset.test;
@@ -587,6 +417,8 @@ function bindViewEvents() {
 }
 
 function stopMediaTests() {
+  try { if (activeOsc) activeOsc.stop(); } catch {}
+  activeOsc = null;
   if (activeAudioCtx) { try { activeAudioCtx.close(); } catch {} activeAudioCtx = null; }
   if (activeMicStream) { activeMicStream.getTracks().forEach(t => t.stop()); activeMicStream = null; }
   if (activeCamStream) { activeCamStream.getTracks().forEach(t => t.stop()); activeCamStream = null; }
@@ -599,7 +431,107 @@ function mountTestStage() {
   const stage = $('#testStage');
   if (!stage) return;
 
-  if (curTest === 'screen') {
+  if (curTest === 'speaker') {
+    stage.innerHTML = `
+      <h3>Kiểm tra Loa & Phát nhạc YouTube (Giống bản Windows)</h3>
+      <div class="row" style="margin-bottom:12px">
+        <button class="btn pri" data-p="-1">◀ Chỉ Loa Trái</button>
+        <button class="btn pri" data-p="0">◀ Cả 2 Loa ▶</button>
+        <button class="btn pri" data-p="1">Chỉ Loa Phải ▶</button>
+        <button class="btn" id="spkBass">Test Bass rè loa (80 Hz)</button>
+        <button class="btn" id="spkSweep">Quét 20 Hz → 16 kHz</button>
+        <button class="btn bad" id="spkStop">Dừng sóng âm</button>
+      </div>
+      <div class="row" style="margin-bottom:16px">
+        <label for="fq" class="muted">Tần số phát: <b id="fqv" class="mono" style="color:var(--fg)">440 Hz</b></label>
+        <input id="fq" type="range" min="35" max="16000" value="440" style="flex:1;min-width:180px;accent-color:var(--accent)">
+      </div>
+
+      <div style="border-top:1px solid var(--line);padding-top:14px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px">🎵 Phát nhạc / Video Test Loa từ YouTube</div>
+        <div class="row" style="margin-bottom:10px">
+          <button class="btn sm pri" data-yt="vBYNgRRCk0E">▶ Bài Test Loa 1</button>
+          <button class="btn sm pri" data-yt="scXkNTXh4l8">▶ Bài Test Loa 2</button>
+          <button class="btn sm pri" data-yt="VVXMWvwnN9o">▶ Bài Test Loa 3</button>
+          <button class="btn sm bad" id="ytStopBtn" style="display:none">■ Tắt YouTube</button>
+          <a class="btn sm" id="ytExtBtn" target="_blank" style="display:none">↗ Mở YouTube ngoài</a>
+        </div>
+        <div class="row" style="flex-wrap:nowrap;margin-bottom:10px">
+          <input id="ytUrlIn" class="inp" style="flex:1;min-width:0" placeholder="Hoặc dán bất kỳ link YouTube nào (youtube.com/watch?v=... / youtu.be/...)">
+          <button class="btn sm" id="ytPlayUrl">▶ Phát link</button>
+        </div>
+        <div id="ytWrap" style="display:none;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000;aspect-ratio:16/9;max-height:320px;width:100%"></div>
+      </div>
+    `;
+
+    const ytWrap = $('#ytWrap'), ytStop = $('#ytStopBtn'), ytExt = $('#ytExtBtn');
+    const stopOsc = () => {
+      try { if (activeOsc) activeOsc.stop(); } catch {}
+      activeOsc = null;
+    };
+    const stopYt = () => {
+      ytWrap.innerHTML = '';
+      ytWrap.style.display = 'none';
+      ytStop.style.display = 'none';
+      ytExt.style.display = 'none';
+    };
+    const highlightPan = p => {
+      $$('[data-p]').forEach(b => {
+        b.classList.toggle('good', +b.dataset.p === p);
+        b.classList.toggle('pri', +b.dataset.p !== p);
+      });
+    };
+    const playTone = (freq, pan, gain = 0.22) => {
+      stopOsc(); stopYt();
+      highlightPan(pan);
+      activeAudioCtx = activeAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const osc = activeAudioCtx.createOscillator();
+      const g = activeAudioCtx.createGain();
+      g.gain.value = gain;
+      osc.frequency.value = freq;
+      osc.connect(g);
+      if (activeAudioCtx.createStereoPanner) {
+        const sp = activeAudioCtx.createStereoPanner();
+        sp.pan.value = pan;
+        g.connect(sp);
+        sp.connect(activeAudioCtx.destination);
+      } else {
+        g.connect(activeAudioCtx.destination);
+      }
+      osc.start();
+      activeOsc = osc;
+    };
+    const extractYtId = raw => {
+      const s = String(raw || '').trim();
+      if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+      const m = s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
+      return m ? m[1] : '';
+    };
+    const playYt = idOrUrl => {
+      const vid = extractYtId(idOrUrl);
+      if (!vid) return toast('Link YouTube không hợp lệ!');
+      stopOsc();
+      ytWrap.style.display = 'block';
+      ytStop.style.display = 'inline-flex';
+      ytExt.style.display = 'inline-flex';
+      ytExt.href = 'https://www.youtube.com/watch?v=' + vid;
+      ytWrap.innerHTML = `<iframe src="https://www.youtube.com/embed/${vid}?autoplay=1&rel=0" style="width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+    };
+
+    $$('[data-p]').forEach(b => b.onclick = () => playTone(+$('#fq').value, +b.dataset.p));
+    $('#spkBass').onclick = () => { $('#fq').value = 80; $('#fqv').textContent = '80 Hz'; playTone(80, 0, 0.35); };
+    $('#fq').oninput = e => { $('#fqv').textContent = e.target.value + ' Hz'; if (activeOsc) activeOsc.frequency.value = +e.target.value; };
+    $('#spkSweep').onclick = () => {
+      playTone(30, 0, 0.22);
+      if (activeOsc && activeAudioCtx) activeOsc.frequency.exponentialRampToValueAtTime(15000, activeAudioCtx.currentTime + 10);
+    };
+    $('#spkStop').onclick = stopOsc;
+    $$('[data-yt]').forEach(b => b.onclick = () => playYt(b.dataset.yt));
+    $('#ytPlayUrl').onclick = () => playYt($('#ytUrlIn').value);
+    ytStop.onclick = stopYt;
+  }
+
+  else if (curTest === 'screen') {
     const colors = [
       ['Đen (Hở sáng)', '#000000'],
       ['Trắng (Ám màu / Đốm sáng)', '#ffffff'],
@@ -613,7 +545,7 @@ function mountTestStage() {
     ];
     stage.innerHTML = `
       <h3>Kiểm tra màn hình Retina / Điểm chết / Hở sáng</h3>
-      <p class="muted" style="margin:0 0 12px">Bấm <b>Bắt đầu Toàn màn hình</b>, sau đó click chuột hoặc bấm phím <b>Mũi tên / Space</b> để chuyển màu. Nhấn <b>ESC</b> để thoát.</p>
+      <p class="muted" style="margin:0 0 12px">Bấm <b>Bắt đầu Toàn màn hình</b>, sau đó click chuột hoặc bấm phím <b>Mũi tên / Space</b> để đổi màu. Nhấn <b>ESC</b> để thoát.</p>
       <div class="row" style="margin-bottom:14px">
         <button class="btn pri" id="startScrBtn">Bắt đầu Toàn màn hình</button>
       </div>
@@ -628,15 +560,8 @@ function mountTestStage() {
       ov.style.background = colors[idx][1];
       hud.textContent = `${colors[idx][0]} (${idx+1}/${colors.length}) — Click / Phím mũi tên để đổi · ESC để thoát`;
     };
-    const openFs = i => {
-      ov.classList.add('show');
-      showColor(i);
-      ov.requestFullscreen?.().catch(() => {});
-    };
-    const closeFs = () => {
-      ov.classList.remove('show');
-      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
-    };
+    const openFs = i => { ov.classList.add('show'); showColor(i); ov.requestFullscreen?.().catch(() => {}); };
+    const closeFs = () => { ov.classList.remove('show'); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); };
     $('#startScrBtn').onclick = () => openFs(0);
     $$('.scr-pick').forEach(b => b.onclick = () => openFs(Number(b.dataset.i)));
     ov.onclick = () => showColor(idx + 1);
@@ -660,7 +585,7 @@ function mountTestStage() {
     stage.innerHTML = `
       <h3>Kiểm tra Bàn phím MacBook <span class="badge good" id="kbStat">0 phím đã test</span></h3>
       <div class="row" style="justify-content:space-between;margin-bottom:10px">
-        <span class="muted">Phím đang nhấn giữ sẽ sáng <b style="color:var(--accent)">Xanh dương</b>, phím đã test chuyển <b style="color:var(--good)">Xanh lá</b>. Last key: <b class="mono" id="kbLast">–</b></span>
+        <span class="muted">Đang nhấn: <b style="color:var(--accent)">Xanh dương</b> · Đã test: <b style="color:var(--good)">Xanh lá</b> · Phím vừa bấm: <b class="mono" id="kbLast">–</b></span>
         <button class="btn sm" id="kbReset">Reset bàn phím</button>
       </div>
       <div class="kb-wrap">
@@ -688,54 +613,10 @@ function mountTestStage() {
     };
   }
 
-  else if (curTest === 'speaker') {
-    stage.innerHTML = `
-      <h3>Kiểm tra Loa MacBook (Trái / Phải / Chống rè)</h3>
-      <p class="muted" style="margin:0 0 12px">Bấm từng nút để kiểm tra âm lượng, độ cân bằng kênh Trái/Phải và độ trong của loa (không bị rè ở âm trầm/cao).</p>
-      <div class="row">
-        <button class="btn pri" id="spkL">Loa TRÁI (Left)</button>
-        <button class="btn pri" id="spkR">Loa PHẢI (Right)</button>
-        <button class="btn" id="spkBoth">Cả 2 loa (Stereo)</button>
-        <button class="btn" id="spkSweep">Quét tần số (Bass → Treble)</button>
-        <button class="btn bad" id="spkStop">Dừng</button>
-      </div>
-      <div class="muted" id="spkMsg" style="margin-top:12px">Sẵn sàng phát âm thanh kiểm tra.</div>
-    `;
-    const playTone = (pan, sweep = false) => {
-      stopMediaTests();
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      activeAudioCtx = ctx;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-      osc.type = 'sine';
-      if (sweep) {
-        osc.frequency.setValueAtTime(120, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(3200, ctx.currentTime + 3.2);
-      } else {
-        osc.frequency.setValueAtTime(440, ctx.currentTime);
-        osc.frequency.setValueAtTime(554.37, ctx.currentTime + 0.35);
-        osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.7);
-      }
-      gain.gain.setValueAtTime(0.22, ctx.currentTime);
-      osc.connect(gain);
-      if (panner) { panner.pan.value = pan; gain.connect(panner); panner.connect(ctx.destination); }
-      else gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + (sweep ? 3.3 : 1.2));
-      $('#spkMsg').textContent = sweep ? 'Đang quét tần số 120Hz → 3200Hz...' : (pan < 0 ? 'Đang phát loa TRÁI...' : pan > 0 ? 'Đang phát loa PHẢI...' : 'Đang phát cả 2 loa...');
-    };
-    $('#spkL').onclick = () => playTone(-1);
-    $('#spkR').onclick = () => playTone(1);
-    $('#spkBoth').onclick = () => playTone(0);
-    $('#spkSweep').onclick = () => playTone(0, true);
-    $('#spkStop').onclick = () => { stopMediaTests(); $('#spkMsg').textContent = 'Đã dừng.'; };
-  }
-
   else if (curTest === 'mic') {
     stage.innerHTML = `
       <h3>Kiểm tra Micro MacBook</h3>
-      <p class="muted" style="margin:0 0 12px">Bấm <b>Bật Micro</b> và nói thử để xem sóng âm. Bấm <b>Ghi âm 4 giây & Phát lại</b> để nghe chất lượng thu thực tế.</p>
+      <p class="muted" style="margin:0 0 12px">Bấm <b>Bật Micro</b> và nói thử để xem sóng âm. Bấm <b>Ghi âm 4s & Phát lại</b> để nghe chất lượng thu thực tế.</p>
       <div class="row" style="margin-bottom:12px">
         <button class="btn pri" id="micStart">Bật Micro</button>
         <button class="btn" id="micRec" disabled>Ghi âm 4s & Phát lại</button>
@@ -780,8 +661,7 @@ function mountTestStage() {
       mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
       mr.onstop = () => {
         const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
-        const url = URL.createObjectURL(blob);
-        $('#micPlayWrap').innerHTML = `<audio controls autoplay src="${url}" style="width:100%"></audio>`;
+        $('#micPlayWrap').innerHTML = `<audio controls autoplay src="${URL.createObjectURL(blob)}" style="width:100%"></audio>`;
       };
       mr.start();
       toast('Đang ghi âm 4 giây... Hãy nói thử!');
@@ -833,9 +713,7 @@ function mountTestStage() {
     const g = c.getContext('2d');
     let lc = 0, rc = 0, sc = 0, last = null;
     c.oncontextmenu = e => { e.preventDefault(); rc++; $('#tpR').textContent = `Click Phải (2 ngón): ${rc}`; $('#tpR').classList.add('good'); };
-    c.onmousedown = e => {
-      if (e.button === 0) { lc++; $('#tpL').textContent = `Click Trái: ${lc}`; $('#tpL').classList.add('good'); }
-    };
+    c.onmousedown = e => { if (e.button === 0) { lc++; $('#tpL').textContent = `Click Trái: ${lc}`; $('#tpL').classList.add('good'); } };
     c.onmousemove = e => {
       const rect = c.getBoundingClientRect();
       const x = (e.clientX - rect.left) * (c.width / rect.width);
@@ -868,10 +746,10 @@ $('#btnCopy').onclick = async () => {
   if (!report) return;
   try {
     await navigator.clipboard.writeText(report.plainText);
-    toast('Đã copy báo cáo cấu hình MacBook!');
+    toast('Đã copy Báo cáo nhanh MacBook!');
   } catch { toast('Không thể copy tự động'); }
 };
-$('#btnRefresh').onclick = () => { toast('Đang quét lại phần cứng...'); loadInfo(true); };
+$('#btnRefresh').onclick = () => { toast('Đang quét lại...'); loadInfo(true); };
 $('#btnExit').onclick = async () => {
   try { await fetch('/api/shutdown', { method: 'POST' }); } catch {}
   document.body.innerHTML = '<div style="display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px"><div><h2>Đã đóng LapDoctor Mac</h2><p style="color:var(--muted)">Bạn có thể đóng tab trình duyệt này.</p></div></div>';
@@ -881,8 +759,6 @@ const savedTheme = localStorage.getItem('ld_mac_theme');
 if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
 renderNav();
 loadInfo(false);
-pollLive();
-setInterval(pollLive, 2500);
 </script>
 </body>
 </html>

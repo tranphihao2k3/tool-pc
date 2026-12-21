@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"net"
 	"os"
 	"os/exec"
 	"regexp"
@@ -68,18 +67,12 @@ func CollectHardwareReport(version string) *HardwareReport {
 	r.Memory.TotalBytes = memBytes
 	r.Memory.TotalGB = float64(memBytes) / (1024 * 1024 * 1024)
 
-	// Query system_profiler in a single batch call for speed
-	spRaw := runCmd(12*time.Second, "system_profiler", "-json",
+	spRaw := runCmd(10*time.Second, "system_profiler", "-json",
 		"SPHardwareDataType",
 		"SPDisplaysDataType",
 		"SPMemoryDataType",
 		"SPStorageDataType",
 		"SPPowerDataType",
-		"SPAirPortDataType",
-		"SPBluetoothDataType",
-		"SPCameraDataType",
-		"SPAudioDataType",
-		"SPUSBDataType",
 	)
 	if spRaw != "" {
 		var sp map[string]json.RawMessage
@@ -89,22 +82,12 @@ func CollectHardwareReport(version string) *HardwareReport {
 			parseMemorySP(sp["SPMemoryDataType"], r)
 			parseStorageSP(sp["SPStorageDataType"], r)
 			parsePowerSP(sp["SPPowerDataType"], r)
-			parseNetworkSP(sp["SPAirPortDataType"], r)
-			parseBluetoothSP(sp["SPBluetoothDataType"], r)
-			parseCameraSP(sp["SPCameraDataType"], r)
-			parseAudioSP(sp["SPAudioDataType"], r)
-			parseUSBSP(sp["SPUSBDataType"], r)
 		}
 	}
 
-	// Enrich battery from ioreg (much more accurate for health, wattage, temp)
 	enrichBatteryFromIOReg(&r.Battery)
-
-	// Enrich security checks (MDM/DEP, FileVault, SIP, Gatekeeper)
+	collectScreenCheck(r)
 	collectSecurity(r)
-
-	// Local IPs
-	r.Network.LocalIPs = getLocalIPs()
 
 	if r.System.ModelName == "" {
 		r.System.ModelName = r.System.ModelIdentifier
@@ -114,7 +97,7 @@ func CollectHardwareReport(version string) *HardwareReport {
 	}
 	if r.Memory.Type == "" {
 		if runtime.GOARCH == "arm64" {
-			r.Memory.Type = "Unified Memory (Apple Silicon)"
+			r.Memory.Type = "Unified Memory"
 		} else {
 			r.Memory.Type = "DDR"
 		}
@@ -161,8 +144,7 @@ func numVal(m map[string]any, keys ...string) float64 {
 			case float64:
 				return t
 			case string:
-				clean := strings.TrimSpace(t)
-				if f, err := strconv.ParseFloat(clean, 64); err == nil {
+				if f, err := strconv.ParseFloat(strings.TrimSpace(t), 64); err == nil {
 					return f
 				}
 			}
@@ -183,7 +165,6 @@ func parseHardwareSP(raw json.RawMessage, r *HardwareReport) {
 	}
 	r.System.ModelNumber = strVal(h, "model_number")
 	r.System.SerialNumber = strVal(h, "serial_number")
-	r.System.HardwareUUID = strVal(h, "platform_UUID")
 	if chip := strVal(h, "chip_type", "cpu_type"); chip != "" {
 		r.CPU.Chip = chip
 	}
@@ -196,7 +177,7 @@ func parseHardwareSP(raw json.RawMessage, r *HardwareReport) {
 		r.System.ActivationLock = "Tắt (An toàn)"
 		r.Security.ActivationLock = "disabled"
 	case strings.Contains(act, "enabled"):
-		r.System.ActivationLock = "Đang bật (Có iCloud)"
+		r.System.ActivationLock = "Đang bật (Có iCloud!)"
 		r.Security.ActivationLock = "enabled"
 	default:
 		r.System.ActivationLock = "Không xác định"
@@ -205,15 +186,13 @@ func parseHardwareSP(raw json.RawMessage, r *HardwareReport) {
 }
 
 func parseDisplaysSP(raw json.RawMessage, r *HardwareReport) {
-	items := asMapSlice(raw)
-	for _, g := range items {
+	for _, g := range asMapSlice(raw) {
 		gpu := GPUInfo{
 			Name:   strVal(g, "sppci_model", "_name"),
 			Vendor: strVal(g, "spdisplays_vendor"),
 			Cores:  strVal(g, "sppci_cores"),
 			VRAM:   strVal(g, "spdisplays_vram", "spdisplays_vram_shared"),
 			Metal:  strVal(g, "spdisplays_mtlgpufamilysupport", "spdisplays_metal"),
-			Bus:    strVal(g, "sppci_bus"),
 		}
 		if gpu.Name != "" {
 			r.GPUs = append(r.GPUs, gpu)
@@ -240,7 +219,7 @@ func parseDisplaysSP(raw json.RawMessage, r *HardwareReport) {
 					Retina:     retina,
 				}
 				if d.Name == "" {
-					d.Name = "Display"
+					d.Name = "Built-in Display"
 				}
 				r.Displays = append(r.Displays, d)
 			}
@@ -249,41 +228,19 @@ func parseDisplaysSP(raw json.RawMessage, r *HardwareReport) {
 }
 
 func parseMemorySP(raw json.RawMessage, r *HardwareReport) {
-	items := asMapSlice(raw)
-	for _, m := range items {
+	for _, m := range asMapSlice(raw) {
 		if t := strVal(m, "dimm_type"); t != "" && r.Memory.Type == "" {
 			r.Memory.Type = t
 		}
 		if man := strVal(m, "dimm_manufacturer"); man != "" && r.Memory.Manufacturer == "" {
 			r.Memory.Manufacturer = man
 		}
-		if slots, ok := m["_items"].([]any); ok {
-			for _, sAny := range slots {
-				sm, ok := sAny.(map[string]any)
-				if !ok {
-					continue
-				}
-				slot := MemorySlot{
-					Name:         strVal(sm, "_name"),
-					Size:         strVal(sm, "dimm_size"),
-					Type:         strVal(sm, "dimm_type"),
-					Speed:        strVal(sm, "dimm_speed"),
-					Manufacturer: strVal(sm, "dimm_manufacturer"),
-					Status:       strVal(sm, "dimm_status"),
-				}
-				if slot.Type != "" && r.Memory.Type == "" {
-					r.Memory.Type = slot.Type
-				}
-				r.Memory.Slots = append(r.Memory.Slots, slot)
-			}
-		}
 	}
 }
 
 func parseStorageSP(raw json.RawMessage, r *HardwareReport) {
-	items := asMapSlice(raw)
 	seen := map[string]bool{}
-	for _, s := range items {
+	for _, s := range asMapSlice(raw) {
 		mount := strVal(s, "mount_point")
 		volName := strVal(s, "_name")
 		sizeBytes := numVal(s, "size_in_bytes")
@@ -291,13 +248,10 @@ func parseStorageSP(raw json.RawMessage, r *HardwareReport) {
 		if sizeBytes <= 0 {
 			continue
 		}
-		// Deduplicate APFS snapshots/system volumes sharing the same physical size
-		key := fmt.Sprintf("%s|%.0f", mount, sizeBytes)
-		if mount == "" || strings.HasPrefix(mount, "/System/Volumes/") {
-			if mount != "/System/Volumes/Data" {
-				continue
-			}
+		if mount == "" || (strings.HasPrefix(mount, "/System/Volumes/") && mount != "/System/Volumes/Data") {
+			continue
 		}
+		key := fmt.Sprintf("%s|%.0f", mount, sizeBytes)
 		if seen[key] {
 			continue
 		}
@@ -332,8 +286,7 @@ func parseStorageSP(raw json.RawMessage, r *HardwareReport) {
 }
 
 func parsePowerSP(raw json.RawMessage, r *HardwareReport) {
-	items := asMapSlice(raw)
-	for _, p := range items {
+	for _, p := range asMapSlice(raw) {
 		name := strVal(p, "_name")
 		if name == "spbattery_information" {
 			r.Battery.Present = true
@@ -409,7 +362,6 @@ func enrichBatteryFromIOReg(b *BatteryInfo) {
 	if v, ok := ints["DesignCapacity"]; ok && v > 0 {
 		b.DesignCapacity = v
 	}
-	// On Apple Silicon, MaxCapacity is percentage (e.g. 92) while AppleRawMaxCapacity is mAh!
 	if rawMax, ok := ints["AppleRawMaxCapacity"]; ok && rawMax > 100 {
 		b.MaxCapacity = rawMax
 	} else if maxC, ok := ints["MaxCapacity"]; ok && maxC > 100 {
@@ -429,7 +381,6 @@ func enrichBatteryFromIOReg(b *BatteryInfo) {
 		}
 		b.Percent = p
 	}
-
 	if b.HealthPercent <= 0 && b.DesignCapacity > 0 && b.MaxCapacity > 0 {
 		h := float64(b.MaxCapacity) / float64(b.DesignCapacity) * 100
 		if h > 105 {
@@ -438,10 +389,9 @@ func enrichBatteryFromIOReg(b *BatteryInfo) {
 		b.HealthPercent = math.Round(h*10) / 10
 	}
 	if temp, ok := ints["Temperature"]; ok && temp > 0 {
-		// AppleSmartBattery reports Temperature in 0.01 Kelvin or 0.01 C depending on model
 		tC := float64(temp) / 100.0
 		if tC > 200 {
-			tC = tC - 273.15
+			tC -= 273.15
 		}
 		b.TemperatureC = math.Round(tC*10) / 10
 	}
@@ -474,165 +424,187 @@ func enrichBatteryFromIOReg(b *BatteryInfo) {
 	case b.IsCharging:
 		b.StateText = "Đang sạc"
 	case b.ExternalPower:
-		b.StateText = "Cắm sạc (Đầy / Giữ pin)"
+		b.StateText = "Cắm sạc"
 	default:
 		b.StateText = "Đang dùng pin"
 	}
 }
 
-func parseNetworkSP(raw json.RawMessage, r *HardwareReport) {
-	items := asMapSlice(raw)
-	for _, n := range items {
-		if ifaces, ok := n["spairport_airport_interfaces"].([]any); ok {
-			for _, iAny := range ifaces {
-				im, ok := iAny.(map[string]any)
-				if !ok {
-					continue
-				}
-				r.Network.WifiInterface = strVal(im, "_name")
-				r.Network.WifiCard = strVal(im, "spairport_wireless_card_type")
-				r.Network.WifiMAC = strVal(im, "spairport_wireless_mac_address")
-				break
-			}
+func collectScreenCheck(r *HardwareReport) {
+	sc := ScreenCheck{
+		Status:        "info",
+		TrueToneState: "Chưa xác định",
+	}
+
+	var builtIn *DisplayInfo
+	for i := range r.Displays {
+		if r.Displays[i].BuiltIn {
+			builtIn = &r.Displays[i]
+			break
 		}
 	}
-}
+	if builtIn == nil && len(r.Displays) > 0 {
+		builtIn = &r.Displays[0]
+	}
+	if builtIn != nil {
+		sc.BuiltInName = builtIn.Name
+		sc.Resolution = builtIn.Resolution
+		sc.Retina = builtIn.Retina
+	}
 
-func parseBluetoothSP(raw json.RawMessage, r *HardwareReport) {
-	items := asMapSlice(raw)
-	if len(items) == 0 {
+	// Check CoreBrightness plist for True Tone (CBColorAdaptationEnabled)
+	cb := runCmd(2*time.Second, "defaults", "read", "/Library/Preferences/com.apple.CoreBrightness")
+	cbLow := strings.ToLower(cb)
+	hasTrueToneKey := strings.Contains(cbLow, "cbcoloradaptationenabled")
+	trueToneOn := strings.Contains(cbLow, "cbcoloradaptationenabled = 1")
+
+	// Check Ambient Light Sensor in IORegistry (lost when non-genuine screen is swapped without programmer)
+	alsOut := runCmd(2*time.Second, "sh", "-c", "ioreg -l | grep -i -m 1 -E 'AmbientLightSensor|AppleLMUController|ALS'")
+	sc.AmbientSensor = strings.TrimSpace(alsOut) != ""
+
+	if builtIn != nil && !builtIn.BuiltIn {
+		sc.Status = "info"
+		sc.Verdict = "Màn hình ngoài"
+		sc.TrueToneState = "Tùy màn hình"
+		sc.Note = "Máy đang xuất hình ra màn hình rời."
+		r.ScreenCheck = sc
 		return
 	}
-	if ctrl, ok := items[0]["controller_properties"].(map[string]any); ok {
-		state := strVal(ctrl, "controller_state")
-		chip := strVal(ctrl, "controller_chipset")
-		if chip != "" {
-			r.Peripherals.Bluetooth = fmt.Sprintf("%s (%s)", chip, state)
+
+	if hasTrueToneKey && sc.AmbientSensor {
+		sc.Status = "good"
+		if trueToneOn {
+			sc.TrueToneState = "Có hỗ trợ (Đang bật)"
 		} else {
-			r.Peripherals.Bluetooth = state
+			sc.TrueToneState = "Có hỗ trợ (Đang tắt)"
 		}
+		sc.Verdict = "Màn hình Zin (Có True Tone & Cảm biến ánh sáng)"
+		sc.Note = "True Tone và cảm biến ánh sáng hoạt động bình thường — dấu hiệu màn hình gốc theo máy."
+	} else if hasTrueToneKey || sc.AmbientSensor {
+		sc.Status = "good"
+		if trueToneOn {
+			sc.TrueToneState = "Đang bật"
+		} else if hasTrueToneKey {
+			sc.TrueToneState = "Có hỗ trợ"
+		} else {
+			sc.TrueToneState = "Cần kiểm tra trong Cài đặt > Màn hình"
+		}
+		sc.Verdict = "Bình thường (Có cảm biến / True Tone)"
+		sc.Note = "Vào Cài đặt > Màn hình để gạt thử công tắc True Tone xác nhận thêm."
+	} else {
+		sc.Status = "warn"
+		sc.TrueToneState = "Không phát hiện True Tone"
+		sc.Verdict = "Cảnh báo: Không thấy True Tone (Kiểm tra màn thay / đời cũ)"
+		sc.Note = "MacBook từ 2018 trở lên nếu mất mục True Tone trong Cài đặt > Màn hình thường do đã thay màn hình không chép mã."
 	}
+
+	r.ScreenCheck = sc
 }
 
-func parseCameraSP(raw json.RawMessage, r *HardwareReport) {
-	for _, c := range asMapSlice(raw) {
-		if n := strVal(c, "_name"); n != "" {
-			r.Peripherals.Cameras = append(r.Peripherals.Cameras, n)
-		}
-	}
-}
-
-func parseAudioSP(raw json.RawMessage, r *HardwareReport) {
-	for _, a := range asMapSlice(raw) {
-		if devs, ok := a["_items"].([]any); ok {
-			for _, dAny := range devs {
-				dm, ok := dAny.(map[string]any)
-				if !ok {
-					continue
-				}
-				if n := strVal(dm, "_name"); n != "" {
-					r.Peripherals.AudioDevs = append(r.Peripherals.AudioDevs, n)
-				}
-			}
-		}
-	}
-}
-
-func parseUSBSP(raw json.RawMessage, r *HardwareReport) {
-	var walk func(items []any)
-	walk = func(items []any) {
-		for _, it := range items {
-			m, ok := it.(map[string]any)
-			if !ok {
-				continue
-			}
-			if sub, ok := m["_items"].([]any); ok {
-				walk(sub)
-			} else if n := strVal(m, "_name"); n != "" {
-				r.Peripherals.USBDevices = append(r.Peripherals.USBDevices, n)
-			}
-		}
-	}
-	for _, bus := range asMapSlice(raw) {
-		if sub, ok := bus["_items"].([]any); ok {
-			walk(sub)
-		}
-	}
-}
+var reAppleID = regexp.MustCompile(`AccountID\s*=\s*"?([^";\n]+)"?`)
 
 func collectSecurity(r *HardwareReport) {
-	// 1. MDM / DEP check
+	// 1. Check /etc/hosts for MDM bypass entries
+	if hostsRaw, err := os.ReadFile("/etc/hosts"); err == nil {
+		mdmHosts := []string{
+			"albert.apple.com",
+			"iprofiles.apple.com",
+			"mdmenrollment.apple.com",
+			"deviceenrollment.apple.com",
+			"gdmf.apple.com",
+		}
+		for _, line := range strings.Split(string(hostsRaw), "\n") {
+			trimmed := strings.TrimSpace(line)
+			if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+				continue
+			}
+			low := strings.ToLower(trimmed)
+			for _, h := range mdmHosts {
+				if strings.Contains(low, h) {
+					r.Security.HostsBlocked = append(r.Security.HostsBlocked, h)
+				}
+			}
+		}
+	}
+
+	// 2. Check .cloudConfigHasActivationRecord (hidden MDM/DEP trace)
+	if _, err := os.Stat("/var/db/ConfigurationProfiles/Settings/.cloudConfigHasActivationRecord"); err == nil {
+		r.Security.CloudRecord = true
+	}
+
+	// 3. MDM / DEP status via profiles
 	prof := runCmd(3*time.Second, "profiles", "status", "-type", "enrollment")
 	low := strings.ToLower(prof)
 	switch {
-	case prof == "":
-		r.Security.MDMStatus = "unknown"
-		r.Security.MDMDetail = "Không đọc được trạng thái profiles"
+	case len(r.Security.HostsBlocked) > 0:
+		r.Security.MDMStatus = "bypass"
+		r.Security.MDMDetail = "Phát hiện chặn domain Apple trong /etc/hosts: " + strings.Join(r.Security.HostsBlocked, ", ")
 	case strings.Contains(low, "enrolled via dep: yes") || strings.Contains(low, "mdm enrollment: yes"):
 		r.Security.MDMStatus = "enrolled"
 		r.Security.DEPEnrolled = strings.Contains(low, "enrolled via dep: yes")
 		r.Security.MDMEnrolled = strings.Contains(low, "mdm enrollment: yes")
 		r.Security.MDMDetail = strings.ReplaceAll(prof, "\n", " | ")
+	case r.Security.CloudRecord:
+		r.Security.MDMStatus = "bypass"
+		r.Security.MDMDetail = "Có file .cloudConfigHasActivationRecord (dấu vết máy từng dính DEP/MDM)"
 	case strings.Contains(low, "enrolled via dep: no") && strings.Contains(low, "mdm enrollment: no"):
 		r.Security.MDMStatus = "clean"
-		r.Security.MDMDetail = "Không đăng ký DEP, không quản lý MDM"
+		r.Security.MDMDetail = "Không DEP · Không MDM · File hosts sạch"
 	default:
 		r.Security.MDMStatus = "unknown"
-		r.Security.MDMDetail = strings.ReplaceAll(prof, "\n", " | ")
+		if prof != "" {
+			r.Security.MDMDetail = strings.ReplaceAll(prof, "\n", " | ")
+		} else {
+			r.Security.MDMDetail = "Không đọc được trạng thái profiles"
+		}
 	}
 
-	// 2. FileVault
+	// 4. iCloud signed-in accounts on this Mac
+	mm := runCmd(2*time.Second, "defaults", "read", "MobileMeAccounts", "Accounts")
+	if mm != "" {
+		seenID := map[string]bool{}
+		for _, m := range reAppleID.FindAllStringSubmatch(mm, -1) {
+			id := strings.TrimSpace(m[1])
+			if id != "" && !seenID[id] {
+				seenID[id] = true
+				r.Security.ICloudAccounts = append(r.Security.ICloudAccounts, id)
+			}
+		}
+	}
+	if len(r.Security.ICloudAccounts) > 0 {
+		r.Security.ICloudStatus = "signed_in"
+	} else {
+		r.Security.ICloudStatus = "clean"
+	}
+
+	// 5. Find My Mac token in NVRAM (detects hidden iCloud / Find My)
+	nv := runCmd(2*time.Second, "nvram", "-p")
+	if strings.Contains(strings.ToLower(nv), "fmm-mobileme-token") {
+		r.Security.FindMyStatus = "on"
+	} else if nv != "" {
+		r.Security.FindMyStatus = "off"
+	} else {
+		r.Security.FindMyStatus = "unknown"
+	}
+
+	// 6. FileVault & SIP
 	fv := runCmd(2*time.Second, "fdesetup", "status")
 	if strings.Contains(strings.ToLower(fv), "is on") {
-		r.Security.FileVault = "Đang bật (On)"
+		r.Security.FileVault = "Bật"
 	} else if strings.Contains(strings.ToLower(fv), "is off") {
-		r.Security.FileVault = "Tắt (Off)"
+		r.Security.FileVault = "Tắt"
 	} else {
 		r.Security.FileVault = fv
 	}
 
-	// 3. SIP
 	sip := runCmd(2*time.Second, "csrutil", "status")
 	if strings.Contains(strings.ToLower(sip), "enabled") {
-		r.Security.SIP = "Bật (Enabled)"
+		r.Security.SIP = "Bật"
 	} else if strings.Contains(strings.ToLower(sip), "disabled") {
-		r.Security.SIP = "Tắt (Disabled)"
+		r.Security.SIP = "Tắt"
 	} else {
 		r.Security.SIP = sip
 	}
-
-	// 4. Gatekeeper
-	gk := runCmd(2*time.Second, "spctl", "--status")
-	if strings.Contains(strings.ToLower(gk), "enabled") {
-		r.Security.Gatekeeper = "Bật"
-	} else if strings.Contains(strings.ToLower(gk), "disabled") {
-		r.Security.Gatekeeper = "Tắt"
-	} else {
-		r.Security.Gatekeeper = gk
-	}
-}
-
-func getLocalIPs() []string {
-	var ips []string
-	ifaces, err := net.Interfaces()
-	if err != nil {
-		return ips
-	}
-	for _, iface := range ifaces {
-		if iface.Flags&net.FlagUp == 0 || iface.Flags&net.FlagLoopback != 0 {
-			continue
-		}
-		addrs, err := iface.Addrs()
-		if err != nil {
-			continue
-		}
-		for _, a := range addrs {
-			if ipnet, ok := a.(*net.IPNet); ok && ipnet.IP.To4() != nil {
-				ips = append(ips, fmt.Sprintf("%s (%s)", ipnet.IP.String(), iface.Name))
-			}
-		}
-	}
-	return ips
 }
 
 var reBootSec = regexp.MustCompile(`sec\s*=\s*(\d+)`)
@@ -658,15 +630,10 @@ var (
 )
 
 func CollectLiveTelemetry() *LiveTelemetry {
-	t := &LiveTelemetry{
-		Timestamp: time.Now().UnixMilli(),
-	}
+	t := &LiveTelemetry{Timestamp: time.Now().UnixMilli()}
 
-	// CPU via top -l 1 -n 0 -s 0
 	topOut := runCmd(2*time.Second, "top", "-l", "1", "-n", "0", "-s", "0")
 	if m := reTopCPU.FindStringSubmatch(topOut); len(m) == 4 {
-		t.CPUUser, _ = strconv.ParseFloat(m[1], 64)
-		t.CPUSys, _ = strconv.ParseFloat(m[2], 64)
 		idle, _ := strconv.ParseFloat(m[3], 64)
 		t.CPUPercent = math.Round((100.0-idle)*10) / 10
 		if t.CPUPercent < 0 {
@@ -674,7 +641,6 @@ func CollectLiveTelemetry() *LiveTelemetry {
 		}
 	}
 
-	// Memory via vm_stat + hw.memsize
 	totalBytes := float64(sysctlInt64("hw.memsize"))
 	t.MemTotalGB = math.Round((totalBytes/(1024*1024*1024))*10) / 10
 	vmOut := runCmd(2*time.Second, "vm_stat")
@@ -692,14 +658,12 @@ func CollectLiveTelemetry() *LiveTelemetry {
 			}
 		}
 	}
-	usedPages := pages["Pages active"] + pages["Pages wired down"] + pages["Pages occupied by compressor"]
-	usedBytes := usedPages * pageSize
+	usedBytes := (pages["Pages active"] + pages["Pages wired down"] + pages["Pages occupied by compressor"]) * pageSize
 	if totalBytes > 0 && usedBytes > 0 {
 		t.MemUsedGB = math.Round((usedBytes/(1024*1024*1024))*10) / 10
 		t.MemPercent = math.Round((usedBytes/totalBytes)*1000) / 10
 	}
 
-	// Battery live
 	var b BatteryInfo
 	enrichBatteryFromIOReg(&b)
 	t.BatteryPct = b.Percent
@@ -707,9 +671,6 @@ func CollectLiveTelemetry() *LiveTelemetry {
 	t.BatteryPowerW = b.PowerWatts
 	t.IsCharging = b.IsCharging
 	t.ExternalPower = b.ExternalPower
-
-	up := getUptimeSeconds()
-	t.UptimeSeconds = up
-	t.UptimeText = formatUptime(up)
+	t.UptimeText = formatUptime(getUptimeSeconds())
 	return t
 }

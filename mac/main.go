@@ -21,7 +21,7 @@ import (
 //go:embed ui/index.html
 var embeddedUI []byte
 
-var appVersion = "v1.0.0-mac"
+var appVersion = "v1.2.23-mac"
 
 type AppState struct {
 	mu     sync.RWMutex
@@ -53,11 +53,10 @@ func main() {
 
 	fmt.Println("====================================================")
 	fmt.Printf("  LapDoctor Mac %s (%s/%s)\n", appVersion, runtime.GOOS, runtime.GOARCH)
-	fmt.Println("  LapLapCanTho.store — Kiem tra & Test MacBook")
+	fmt.Println("  LapLapCanTho.store — Bao Cao Nhanh & Test MacBook")
 	fmt.Println("====================================================")
-	fmt.Println("Dang doc thong so phan cung MacBook...")
+	fmt.Println("Dang quet cau hinh, man hinh True Tone, MDM & iCloud...")
 
-	// Warm up hardware report before opening browser
 	state.GetReport(true)
 
 	addr := fmt.Sprintf("127.0.0.1:%d", *port)
@@ -89,8 +88,7 @@ func main() {
 	})
 
 	mux.HandleFunc("/api/live", func(w http.ResponseWriter, r *http.Request) {
-		live := CollectLiveTelemetry()
-		writeJSON(w, live)
+		writeJSON(w, CollectLiveTelemetry())
 	})
 
 	mux.HandleFunc("/api/report", func(w http.ResponseWriter, r *http.Request) {
@@ -122,7 +120,7 @@ func main() {
 		}
 	}()
 
-	fmt.Printf("San sang! Giao dien dang chay tai: %s\n", url)
+	fmt.Printf("San sang! Giao dien dang mo tai: %s\n", url)
 	fmt.Println("Nhan Ctrl+C trong Terminal (hoac bam 'Thoat tool' tren web) de dong.")
 
 	if !*noOpen {
@@ -188,54 +186,55 @@ func formatUptime(sec int64) string {
 
 func buildPlainTextReport(r *HardwareReport) string {
 	var b strings.Builder
-	b.WriteString("=== BÁO CÁO KIỂM TRA MACBOOK (LapLapCanTho.store) ===\n")
-	b.WriteString(fmt.Sprintf("Thời gian: %s\n", r.CollectedAt))
-	b.WriteString(fmt.Sprintf("Model: %s (%s)\n", r.System.ModelName, r.System.ModelIdentifier))
-	if r.System.ModelNumber != "" {
-		b.WriteString(fmt.Sprintf("Mã máy: %s\n", r.System.ModelNumber))
-	}
+	b.WriteString("=== BÁO CÁO NHANH MACBOOK (LapLapCanTho.store) ===\n")
+	b.WriteString(fmt.Sprintf("Máy: %s (%s)\n", r.System.ModelName, r.System.ModelIdentifier))
 	b.WriteString(fmt.Sprintf("Serial: %s\n", r.System.SerialNumber))
-	b.WriteString(fmt.Sprintf("macOS: %s (%s)\n", r.System.OSVersion, r.System.OSBuild))
+
 	chip := r.CPU.Chip
 	if chip == "" {
 		chip = r.CPU.Brand
 	}
-	b.WriteString(fmt.Sprintf("CPU / Chip: %s (%d nhân vật lý / %d luồng)\n", chip, r.CPU.PhysicalCore, r.CPU.LogicalCore))
-	b.WriteString(fmt.Sprintf("RAM: %.0f GB %s\n", r.Memory.TotalGB, r.Memory.Type))
-	for _, g := range r.GPUs {
-		extra := ""
-		if g.Cores != "" {
-			extra = " (" + g.Cores + " nhân GPU)"
-		} else if g.VRAM != "" {
-			extra = " (" + g.VRAM + ")"
+	gpuInfo := ""
+	if len(r.GPUs) > 0 {
+		if r.GPUs[0].Cores != "" {
+			gpuInfo = fmt.Sprintf(" / %s nhân GPU", r.GPUs[0].Cores)
+		} else {
+			gpuInfo = " / GPU: " + r.GPUs[0].Name
 		}
-		b.WriteString(fmt.Sprintf("GPU: %s%s\n", g.Name, extra))
 	}
-	for _, d := range r.Displays {
-		tag := ""
-		if d.Retina {
-			tag = " [Retina]"
-		}
-		b.WriteString(fmt.Sprintf("Màn hình: %s — %s%s\n", d.Name, d.Resolution, tag))
+	b.WriteString(fmt.Sprintf("Chip: %s (%d nhân CPU%s)\n", chip, r.CPU.PhysicalCore, gpuInfo))
+	b.WriteString(fmt.Sprintf("RAM: %.0f GB (%s)\n", r.Memory.TotalGB, r.Memory.Type))
+	if len(r.Storage) > 0 {
+		s := r.Storage[0]
+		b.WriteString(fmt.Sprintf("Ổ cứng: %.0f GB SSD (Trống %.0f GB | SMART: %s)\n", s.TotalGB, s.FreeGB, s.SmartStatus))
 	}
-	for _, s := range r.Storage {
-		b.WriteString(fmt.Sprintf("Ổ cứng: %s — %.0f GB (trống %.1f GB) | SMART: %s\n", s.Name, s.TotalGB, s.FreeGB, s.SmartStatus))
-	}
+	b.WriteString(fmt.Sprintf("Màn hình: %s | True Tone: %s | %s\n", r.ScreenCheck.Resolution, r.ScreenCheck.TrueToneState, r.ScreenCheck.Verdict))
 	if r.Battery.Present {
-		b.WriteString(fmt.Sprintf("Pin: Sức khỏe %.1f%% | Chu kỳ sạc: %d lần | Tình trạng: %s | Mức hiện tại: %d%%\n",
-			r.Battery.HealthPercent, r.Battery.CycleCount, r.Battery.Condition, r.Battery.Percent))
-	} else {
-		b.WriteString("Pin: Máy bàn (Mac mini / iMac / Mac Studio)\n")
+		b.WriteString(fmt.Sprintf("Pin: %.1f%% sức khỏe | %d lần sạc (%s)\n", r.Battery.HealthPercent, r.Battery.CycleCount, r.Battery.Condition))
 	}
-	mdmLabel := "Không rõ"
+
+	mdmText := "Sạch (Không MDM / Không Bypass)"
 	switch r.Security.MDMStatus {
-	case "clean":
-		mdmLabel = "Sạch (Không MDM / Không DEP)"
 	case "enrolled":
-		mdmLabel = "CÓ MDM / DEP (" + r.Security.MDMDetail + ")"
+		mdmText = "CÓ MDM / DEP!"
+	case "bypass":
+		mdmText = "NGHI NGỜ BYPASS MDM (Chặn hosts Apple)!"
+	case "unknown":
+		mdmText = "Không rõ"
 	}
-	b.WriteString(fmt.Sprintf("MDM / DEP: %s\n", mdmLabel))
-	b.WriteString(fmt.Sprintf("Activation Lock: %s | FileVault: %s | SIP: %s\n",
-		r.Security.ActivationLock, r.Security.FileVault, r.Security.SIP))
+	b.WriteString(fmt.Sprintf("MDM / DEP: %s\n", mdmText))
+
+	if len(r.Security.ICloudAccounts) > 0 {
+		b.WriteString(fmt.Sprintf("iCloud trong máy: ĐANG ĐĂNG NHẬP (%s)\n", strings.Join(r.Security.ICloudAccounts, ", ")))
+	} else {
+		b.WriteString("iCloud trong máy: Sạch (Chưa đăng nhập)\n")
+	}
+
+	hiddenText := "Sạch (Activation Lock Tắt · Find My Tắt)"
+	if r.Security.ActivationLock == "enabled" || r.Security.FindMyStatus == "on" {
+		hiddenText = fmt.Sprintf("CẢNH BÁO (Activation Lock: %s | Find My: %s)", r.Security.ActivationLock, r.Security.FindMyStatus)
+	}
+	b.WriteString(fmt.Sprintf("iCloud ẩn / Find My: %s\n", hiddenText))
+	b.WriteString(fmt.Sprintf("macOS: %s (%s)\n", r.System.OSVersion, r.System.OSBuild))
 	return b.String()
 }
