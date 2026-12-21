@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -2269,6 +2271,222 @@ namespace LapDoctor
                 _prog.Logs.Add("[" + DateTime.Now.ToString("HH:mm:ss") + "] " + msg);
                 if (_prog.Logs.Count > 120) _prog.Logs.RemoveAt(0);
             }
+        }
+
+        private readonly Dictionary<string, byte[]> _iconMemCache = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+
+        public byte[] GetAppIconPng(string id)
+        {
+            if (string.IsNullOrWhiteSpace(id)) return null;
+            id = id.Trim();
+            lock (_iconMemCache)
+            {
+                byte[] cached;
+                if (_iconMemCache.TryGetValue(id, out cached)) return cached;
+            }
+
+            string iconDir = Path.Combine(SaveDirectory, ".icons");
+            string diskCache = Path.Combine(iconDir, id + ".png");
+            try
+            {
+                if (File.Exists(diskCache))
+                {
+                    byte[] b = File.ReadAllBytes(diskCache);
+                    if (b != null && b.Length > 32)
+                    {
+                        lock (_iconMemCache) { _iconMemCache[id] = b; }
+                        return b;
+                    }
+                }
+            }
+            catch { }
+
+            var app = _catalog.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
+            if (app == null) return null;
+
+            byte[] png = null;
+
+            // 1. Trích xuất từ file .exe đã cài trên máy (Registry DisplayIcon / Portable)
+            string exePath = FindInstalledIconSource(app);
+            if (!string.IsNullOrEmpty(exePath))
+                png = ExtractExeIconPng(exePath);
+
+            // 2. Trích xuất từ bộ cài .exe đã lưu sẵn trong thư mục apps/
+            if (png == null && !string.IsNullOrEmpty(app.FileName))
+            {
+                string cachedSetup = Path.Combine(SaveDirectory, app.FileName);
+                if (File.Exists(cachedSetup) && cachedSetup.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                    png = ExtractExeIconPng(cachedSetup);
+            }
+
+            // 3. Tải logo từ domain chính chủ (cache lại dùng offline lần sau)
+            if (png == null)
+            {
+                string dom = ResolveAppDomain(app);
+                if (!string.IsNullOrEmpty(dom))
+                    png = DownloadDomainFavicon(dom);
+            }
+
+            if (png != null && png.Length > 32)
+            {
+                try
+                {
+                    Directory.CreateDirectory(iconDir);
+                    File.WriteAllBytes(diskCache, png);
+                }
+                catch { }
+                lock (_iconMemCache) { _iconMemCache[id] = png; }
+                return png;
+            }
+            return null;
+        }
+
+        private static string FindInstalledIconSource(AppCatalogItem app)
+        {
+            if (app.IsZipPortable && !string.IsNullOrEmpty(app.ZipExeName))
+            {
+                string p1 = Path.Combine(@"C:\Program Files\LapDoctorApps", app.Id, app.ZipExeName);
+                string p2 = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LapDoctorApps", app.Id, app.ZipExeName);
+                if (File.Exists(p1)) return p1;
+                if (File.Exists(p2)) return p2;
+            }
+            if (app.DetectKeywords == null || app.DetectKeywords.Length == 0) return "";
+
+            string[] regPaths = {
+                @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
+                @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
+            };
+            RegistryKey[] hives = { Registry.LocalMachine, Registry.CurrentUser };
+            foreach (var hive in hives)
+            {
+                foreach (var rp in regPaths)
+                {
+                    try
+                    {
+                        using (var rk = hive.OpenSubKey(rp))
+                        {
+                            if (rk == null) continue;
+                            foreach (var sub in rk.GetSubKeyNames())
+                            {
+                                using (var sk = rk.OpenSubKey(sub))
+                                {
+                                    if (sk == null) continue;
+                                    string dn = Convert.ToString(sk.GetValue("DisplayName") ?? "").Trim();
+                                    if (string.IsNullOrEmpty(dn)) continue;
+                                    bool hit = false;
+                                    foreach (var kw in app.DetectKeywords)
+                                        if (dn.IndexOf(kw, StringComparison.OrdinalIgnoreCase) >= 0) { hit = true; break; }
+                                    if (!hit) continue;
+
+                                    string ico = Convert.ToString(sk.GetValue("DisplayIcon") ?? "").Trim().Trim('"');
+                                    if (!string.IsNullOrEmpty(ico))
+                                    {
+                                        int comma = ico.LastIndexOf(',');
+                                        if (comma > 2) ico = ico.Substring(0, comma).Trim().Trim('"');
+                                        if (File.Exists(ico)) return ico;
+                                    }
+                                    string loc = Convert.ToString(sk.GetValue("InstallLocation") ?? "").Trim().Trim('"');
+                                    if (!string.IsNullOrEmpty(loc) && Directory.Exists(loc) && !string.IsNullOrEmpty(app.FileName))
+                                    {
+                                        string cand = Path.Combine(loc, app.FileName);
+                                        if (File.Exists(cand)) return cand;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    catch { }
+                }
+            }
+            return "";
+        }
+
+        private static byte[] ExtractExeIconPng(string filePath)
+        {
+            try
+            {
+                using (var ico = Icon.ExtractAssociatedIcon(filePath))
+                {
+                    if (ico == null) return null;
+                    using (var bmp = ico.ToBitmap())
+                    using (var ms = new MemoryStream())
+                    {
+                        bmp.Save(ms, ImageFormat.Png);
+                        return ms.ToArray();
+                    }
+                }
+            }
+            catch { return null; }
+        }
+
+        private static string ResolveAppDomain(AppCatalogItem app)
+        {
+            string id = (app.Id ?? "").ToLowerInvariant();
+            if (id.Contains("chrome")) return "google.com";
+            if (id.Contains("coccoc")) return "coccoc.com";
+            if (id.Contains("zalo")) return "zalo.me";
+            if (id.Contains("evkey")) return "evkeyvn.com";
+            if (id.Contains("unikey")) return "unikey.org";
+            if (id.Contains("winrar")) return "win-rar.com";
+            if (id.Contains("7zip")) return "7-zip.org";
+            if (id.Contains("vlc")) return "videolan.org";
+            if (id.Contains("foxit")) return "foxit.com";
+            if (id.Contains("sumatra")) return "sumatrapdfreader.org";
+            if (id.Contains("ultraviewer")) return "ultraviewer.net";
+            if (id.Contains("anydesk")) return "anydesk.com";
+            if (id.Contains("teamviewer")) return "teamviewer.com";
+            if (id.Contains("revo")) return "revouninstaller.com";
+            if (id.Contains("crystal")) return "crystalmark.info";
+            if (id.Contains("cpuz") || id.Contains("hwmonitor")) return "cpuid.com";
+            if (id.Contains("gpu_z") || id.Contains("gpuz")) return "techpowerup.com";
+            if (id.Contains("telegram")) return "telegram.org";
+            if (id.Contains("zoom")) return "zoom.us";
+            if (id.Contains("notepad")) return "notepad-plus-plus.org";
+            if (id.Contains("vscode")) return "code.visualstudio.com";
+            if (id.Contains("vcredist") || id.Contains("dotnet") || id.Contains("directx") || id.Contains("dxweb") || id.Contains("office") || id.Contains("edge") || id.Contains("teams") || id.Contains("onedrive")) return "microsoft.com";
+            string brand = (app.BrandMatch ?? "").ToUpperInvariant();
+            if (brand == "ASUS" || id.Contains("asus")) return "asus.com";
+            if (brand == "DELL" || id.Contains("dell")) return "dell.com";
+            if (brand == "HP" || id.Contains("hp")) return "hp.com";
+            if (brand == "LENOVO" || id.Contains("lenovo")) return "lenovo.com";
+            if (brand == "ACER" || id.Contains("acer")) return "acer.com";
+            if (brand == "MSI" || id.Contains("msi")) return "msi.com";
+            if (brand == "NVIDIA" || id.Contains("nvidia")) return "nvidia.com";
+
+            string u = !string.IsNullOrEmpty(app.PortalUrl) ? app.PortalUrl : app.DirectUrl;
+            if (!string.IsNullOrEmpty(u))
+            {
+                try
+                {
+                    string h = new Uri(u).Host.ToLowerInvariant();
+                    if (!h.Contains("github") && !h.Contains("sourceforge") && !h.Contains("cloudfront"))
+                        return h;
+                }
+                catch { }
+            }
+            return "";
+        }
+
+        private static byte[] DownloadDomainFavicon(string domain)
+        {
+            try
+            {
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+                var req = (HttpWebRequest)WebRequest.Create("https://www.google.com/s2/favicons?domain=" + Uri.EscapeDataString(domain) + "&sz=64");
+                req.Timeout = 3000;
+                req.ReadWriteTimeout = 3000;
+                req.UserAgent = "Mozilla/5.0";
+                using (var resp = (HttpWebResponse)req.GetResponse())
+                using (var st = resp.GetResponseStream())
+                using (var ms = new MemoryStream())
+                {
+                    if (st == null) return null;
+                    st.CopyTo(ms);
+                    byte[] data = ms.ToArray();
+                    return data.Length > 80 ? data : null;
+                }
+            }
+            catch { return null; }
         }
 
         public void Dispose()

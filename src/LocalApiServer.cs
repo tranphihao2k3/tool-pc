@@ -118,6 +118,25 @@ namespace LapDoctor
                             WriteHttpResponse(ns, "200 OK", "text/html; charset=utf-8", htmlBytes);
                             return;
                         }
+                        if (path == "/api/apps/icon")
+                        {
+                            string id = "";
+                            foreach (string kvp in query.Split('&'))
+                            {
+                                int eq = kvp.IndexOf('=');
+                                if (eq > 0 && string.Equals(kvp.Substring(0, eq), "id", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    id = Uri.UnescapeDataString(kvp.Substring(eq + 1).Replace('+', ' '));
+                                    break;
+                                }
+                            }
+                            byte[] png = _apps != null ? _apps.GetAppIconPng(id) : null;
+                            if (png != null && png.Length > 0)
+                                WriteHttpResponse(ns, "200 OK", "image/png", png);
+                            else
+                                WriteHttpResponse(ns, "404 Not Found", "text/plain", new byte[0]);
+                            return;
+                        }
 
                         object apiResult = RouteApi(method, path, query, body);
                         string json = JsonLite.Serialize(apiResult);
@@ -197,6 +216,20 @@ namespace LapDoctor
                     live["stress"] = _stress.GetAllState();
                     live["burnin"] = _burnIn.GetState();
                     return live;
+                }
+                if (path == "/api/fans/controls")
+                {
+                    return _hw.GetFanControlsSnapshot();
+                }
+                if (path == "/api/fans/set")
+                {
+                    var args = JsonLite.ParseFlatObject(body);
+                    string id = args.ContainsKey("id") ? args["id"] : "";
+                    string mode = args.ContainsKey("mode") ? args["mode"] : "manual";
+                    float pct = 50f;
+                    if (args.ContainsKey("pct"))
+                        float.TryParse(args["pct"], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out pct);
+                    return _hw.SetFanControl(id, mode, pct);
                 }
                 if (path == "/api/burnin/state")
                 {

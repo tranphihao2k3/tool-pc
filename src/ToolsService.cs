@@ -4294,6 +4294,16 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
                     CancelFingerprintTouch();
                     return Ok("Đã hủy quét vân tay.");
 
+                case "face_test_start":
+                    return StartFaceIdTest();
+
+                case "face_test_state":
+                    return GetFaceIdTestState();
+
+                case "face_cancel":
+                    CancelFaceIdTest();
+                    return Ok("Đã dừng quét Face ID.");
+
                 case "spk_bal_left":
                     return SetSpeakerBalance(-1);
 
@@ -4912,7 +4922,7 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
             catch { }
         }
 
-        private static List<WINBIO_UNIT_SCHEMA> EnumFingerprintUnits()
+        private static List<WINBIO_UNIT_SCHEMA> EnumBiometricUnitsByFactor(uint factor)
         {
             var list = new List<WINBIO_UNIT_SCHEMA>();
             IntPtr arr = IntPtr.Zero;
@@ -4920,7 +4930,7 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
             {
                 EnsureWbioServiceRunning();
                 UIntPtr cnt;
-                uint hr = WinBioEnumBiometricUnits(0x00000008u, out arr, out cnt);
+                uint hr = WinBioEnumBiometricUnits(factor, out arr, out cnt);
                 if (hr == 0 && arr != IntPtr.Zero)
                 {
                     int n = (int)cnt.ToUInt64();
@@ -4941,11 +4951,27 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
             return list;
         }
 
+        private static List<WINBIO_UNIT_SCHEMA> EnumFingerprintUnits()
+        {
+            return EnumBiometricUnitsByFactor(0x00000008u); // WINBIO_TYPE_FINGERPRINT
+        }
+
+        private static List<WINBIO_UNIT_SCHEMA> EnumFaceUnits()
+        {
+            return EnumBiometricUnitsByFactor(0x00000002u); // WINBIO_TYPE_FACIAL_FEATURES (Windows Hello Face ID)
+        }
+
         private Dictionary<string, object> ProbeBiometricDevices()
         {
             var bioDevs = new List<string>();
+            var items = new List<Dictionary<string, object>>();
             var wbfUnits = EnumFingerprintUnits();
+            var faceUnits = EnumFaceUnits();
             string wbfName = "";
+            string faceName = "";
+            bool hasIrCam = false;
+            string irCamName = "";
+            bool hasHelloFaceSw = false;
 
             foreach (var u in wbfUnits)
             {
@@ -4954,22 +4980,70 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
                               : ((u.Manufacturer ?? "") + " " + (u.Model ?? "")).Trim());
                 if (string.IsNullOrWhiteSpace(label)) label = "Cảm biến Vân tay WBF";
                 if (string.IsNullOrEmpty(wbfName)) wbfName = label;
-                bioDevs.Add(string.Format("{0} (WBF Unit #{1} · {2} · Sẵn sàng quét)", label, u.UnitId, subType));
+                string full = string.Format("{0} (WBF Unit #{1} · {2})", label, u.UnitId, subType);
+                bioDevs.Add(full);
+                items.Add(new Dictionary<string, object> { { "name", full }, { "badge", "WBF Vân tay · Sẵn sàng" }, { "tone", "good" }, { "kind", "fp" } });
+            }
+
+            foreach (var u in faceUnits)
+            {
+                string label = (!string.IsNullOrWhiteSpace(u.Description) ? u.Description.Trim()
+                              : ((u.Manufacturer ?? "") + " " + (u.Model ?? "")).Trim());
+                if (string.IsNullOrWhiteSpace(label)) label = "Windows Hello Face ID (IR)";
+                if (string.IsNullOrEmpty(faceName)) faceName = label;
+                string full = string.Format("{0} (WBF Face Unit #{1})", label, u.UnitId);
+                bioDevs.Add(full);
+                items.Add(new Dictionary<string, object> { { "name", full }, { "badge", "Face ID · Sẵn sàng" }, { "tone", "good" }, { "kind", "face" } });
             }
 
             try
             {
                 using (var s = new ManagementObjectSearcher(
-                    "SELECT Name, Status, PNPClass FROM Win32_PnPEntity WHERE PNPClass='Biometric' OR Name LIKE '%Fingerprint%' OR Name LIKE '%Goodix%' OR Name LIKE '%ELAN WBF%' OR Name LIKE '%Synaptics%' OR Name LIKE '%FocalTech%' OR Name LIKE '%Validity%' OR Name LIKE '%IR Camera%' OR Name LIKE '%Hello%'"))
+                    "SELECT Name, Status, PNPClass, ConfigManagerErrorCode FROM Win32_PnPEntity WHERE PNPClass='Biometric' OR PNPClass='Camera' OR PNPClass='Image' OR Name LIKE '%Fingerprint%' OR Name LIKE '%Goodix%' OR Name LIKE '%ELAN WBF%' OR Name LIKE '%Synaptics%' OR Name LIKE '%FocalTech%' OR Name LIKE '%Validity%' OR Name LIKE '%IR %' OR Name LIKE '% IR%' OR Name LIKE '%Infrared%' OR Name LIKE '%Hello%' OR Name LIKE '%Facial%' OR Name LIKE '%RealSense%'"))
                 {
                     foreach (ManagementObject mo in s.Get())
                     {
                         string nm = Convert.ToString(mo["Name"] ?? "").Trim();
                         if (string.IsNullOrEmpty(nm)) continue;
-                        // Tránh trùng dòng với WBF Unit đã liệt kê ở trên
+                        string pnpClass = Convert.ToString(mo["PNPClass"] ?? "").Trim();
+                        int errCode = 0;
+                        try { errCode = Convert.ToInt32(mo["ConfigManagerErrorCode"] ?? 0); } catch { }
+
+                        bool isIr = nm.IndexOf("IR ", StringComparison.OrdinalIgnoreCase) >= 0
+                                 || nm.EndsWith(" IR", StringComparison.OrdinalIgnoreCase)
+                                 || nm.IndexOf("IR Camera", StringComparison.OrdinalIgnoreCase) >= 0
+                                 || nm.IndexOf("Infrared", StringComparison.OrdinalIgnoreCase) >= 0
+                                 || nm.IndexOf("RGB-IR", StringComparison.OrdinalIgnoreCase) >= 0
+                                 || nm.IndexOf("RealSense", StringComparison.OrdinalIgnoreCase) >= 0;
+                        bool isHelloSw = nm.IndexOf("Hello Face", StringComparison.OrdinalIgnoreCase) >= 0
+                                      || nm.IndexOf("Facial Recognition", StringComparison.OrdinalIgnoreCase) >= 0;
+                        bool isBio = string.Equals(pnpClass, "Biometric", StringComparison.OrdinalIgnoreCase)
+                                  || nm.IndexOf("Fingerprint", StringComparison.OrdinalIgnoreCase) >= 0
+                                  || nm.IndexOf("Goodix", StringComparison.OrdinalIgnoreCase) >= 0
+                                  || nm.IndexOf("ELAN WBF", StringComparison.OrdinalIgnoreCase) >= 0
+                                  || nm.IndexOf("Synaptics", StringComparison.OrdinalIgnoreCase) >= 0
+                                  || nm.IndexOf("FocalTech", StringComparison.OrdinalIgnoreCase) >= 0
+                                  || nm.IndexOf("Validity", StringComparison.OrdinalIgnoreCase) >= 0;
+
+                        // Bỏ qua webcam RGB thường không phải IR/Biometric
+                        if (!isIr && !isHelloSw && !isBio) continue;
+
+                        if (isIr)
+                        {
+                            hasIrCam = true;
+                            if (string.IsNullOrEmpty(irCamName)) irCamName = nm;
+                        }
+                        if (isHelloSw) hasHelloFaceSw = true;
+
                         if (bioDevs.Any(x => x.IndexOf(nm, StringComparison.OrdinalIgnoreCase) >= 0)) continue;
-                        string st = Convert.ToString(mo["Status"] ?? "OK");
+                        string st = errCode == 0 ? Convert.ToString(mo["Status"] ?? "OK") : ("Lỗi Driver #" + errCode);
                         bioDevs.Add(nm + " (" + st + ")");
+
+                        string badge = errCode != 0 ? ("Lỗi Driver #" + errCode)
+                                     : (isIr ? (faceUnits.Count > 0 ? "Camera Hồng ngoại IR" : "Có Camera IR · Chưa kích hoạt WBF Face")
+                                     : (isHelloSw ? "Driver Windows Hello Face" : "Thiết bị sinh trắc"));
+                        string tone = errCode != 0 ? "bad" : (isIr && faceUnits.Count == 0 ? "warn" : "good");
+                        items.Add(new Dictionary<string, object> { { "name", nm }, { "badge", badge }, { "tone", tone }, { "kind", (isIr || isHelloSw) ? "face" : "fp" } });
                     }
                 }
             }
@@ -4979,10 +5053,289 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
             {
                 { "ok", true },
                 { "devices", bioDevs },
+                { "items", items },
                 { "hasFpUnit", wbfUnits.Count > 0 },
                 { "unitCount", wbfUnits.Count },
-                { "sensorName", wbfName }
+                { "sensorName", wbfName },
+                { "hasFaceUnit", faceUnits.Count > 0 },
+                { "faceUnitCount", faceUnits.Count },
+                { "faceSensorName", !string.IsNullOrEmpty(faceName) ? faceName : irCamName },
+                { "hasIrCamera", hasIrCam },
+                { "irCameraName", irCamName },
+                { "hasHelloFaceDriver", hasHelloFaceSw || faceUnits.Count > 0 }
             };
+        }
+
+        // ===================== WINBIO FACE ID (WINDOWS HELLO IR) LIVE SCANNER =====================
+        private readonly object _faceLock = new object();
+        private volatile uint _activeFaceSession = 0;
+        private volatile bool _faceCancelFlag = false;
+        private bool _faceRunning = false;
+        private bool _faceDone = false;
+        private bool _faceOk = false;
+        private bool _faceNeedStreamFallback = false;
+        private string _facePhase = "idle"; // idle | scanning | stream | done | warn | error
+        private string _facePrompt = "Sẵn sàng kiểm tra Face ID (Hồng ngoại IR)";
+        private string _faceDetail = "Nhìn thẳng vào cụm Camera IR phía trên màn hình để kiểm tra đèn hồng ngoại & nhận diện khuôn mặt.";
+        private string _faceSensorName = "";
+
+        private void CancelFaceIdTest()
+        {
+            _faceCancelFlag = true;
+            uint h = _activeFaceSession;
+            if (h != 0)
+            {
+                try { WinBioCancel(h); } catch { }
+            }
+            lock (_faceLock)
+            {
+                if (_faceRunning)
+                {
+                    _faceRunning = false;
+                    _facePhase = "idle";
+                    _facePrompt = "Đã dừng quét Face ID";
+                }
+            }
+            ReleaseSensorWindowFocus();
+        }
+
+        public Dictionary<string, object> GetFaceIdTestState()
+        {
+            lock (_faceLock)
+            {
+                return new Dictionary<string, object>
+                {
+                    { "ok", _faceOk },
+                    { "running", _faceRunning },
+                    { "done", _faceDone },
+                    { "fallbackStream", _faceNeedStreamFallback },
+                    { "phase", _facePhase },
+                    { "prompt", _facePrompt },
+                    { "detail", _faceDetail },
+                    { "sensorName", _faceSensorName }
+                };
+            }
+        }
+
+        private Dictionary<string, object> StartFaceIdTest()
+        {
+            CancelFingerprintTouch();
+            CancelFaceIdTest();
+            Thread.Sleep(60);
+
+            var units = EnumFaceUnits();
+            if (units.Count == 0)
+            {
+                lock (_faceLock)
+                {
+                    _faceRunning = false;
+                    _faceDone = false;
+                    _faceOk = false;
+                    _faceNeedStreamFallback = true;
+                    _facePhase = "stream";
+                    _facePrompt = "Chuyển sang chế độ xem trực tiếp Camera Hồng ngoại (IR)";
+                    _faceDetail = "Máy chưa đăng ký WBF Face Unit (hoặc chỉ mở luồng UVC IR) — đang mở trực tiếp hình ảnh Camera IR để kiểm tra mắt hồng ngoại.";
+                }
+                return new Dictionary<string, object> { { "ok", false }, { "fallbackStream", true }, { "state", GetFaceIdTestState() } };
+            }
+
+            uint targetUnit = units[0].UnitId;
+            string sName = (!string.IsNullOrWhiteSpace(units[0].Description) ? units[0].Description.Trim()
+                           : ((units[0].Manufacturer ?? "") + " " + (units[0].Model ?? "")).Trim());
+            if (string.IsNullOrWhiteSpace(sName)) sName = "Windows Hello Face IR";
+
+            lock (_faceLock)
+            {
+                _faceCancelFlag = false;
+                _faceRunning = true;
+                _faceDone = false;
+                _faceOk = false;
+                _faceNeedStreamFallback = false;
+                _facePhase = "scanning";
+                _faceSensorName = sName;
+                _facePrompt = "Đang bật đèn hồng ngoại IR · Hãy nhìn thẳng vào Camera…";
+                _faceDetail = "Cảm biến: " + sName + " (Đèn LED đỏ hồng ngoại cạnh webcam sẽ chớp sáng khi đang quét).";
+            }
+
+            var th = new Thread(() => RunFaceIdTestWorker(targetUnit, sName))
+            {
+                IsBackground = true,
+                Name = "WinBioFaceIdWorker"
+            };
+            th.Start();
+
+            return new Dictionary<string, object> { { "ok", true }, { "state", GetFaceIdTestState() } };
+        }
+
+        private void RunFaceIdTestWorker(uint targetUnit, string sensorName)
+        {
+            uint session = 0;
+            IntPtr identityBuf = Marshal.AllocHGlobal(256);
+            bool enrollActive = false;
+            try
+            {
+                EnsureWbioServiceRunning();
+                AcquireSensorWindowFocus();
+
+                uint hr = WinBioOpenSession(0x00000002u, 1u, 0u, IntPtr.Zero, UIntPtr.Zero, new IntPtr(1), out session);
+                if (hr != 0 || session == 0)
+                {
+                    lock (_faceLock)
+                    {
+                        _faceRunning = false;
+                        _faceDone = false;
+                        _faceOk = false;
+                        _faceNeedStreamFallback = true;
+                        _facePhase = "stream";
+                        _facePrompt = "Đang mở luồng hình ảnh Camera IR trực tiếp…";
+                        _faceDetail = "Phiên WBF Face trả mã 0x" + hr.ToString("X8") + " — tự động chuyển sang xem trực tiếp Camera IR.";
+                    }
+                    return;
+                }
+
+                _activeFaceSession = session;
+
+                var timeoutTimer = new System.Threading.Timer(_ =>
+                {
+                    try { if (_activeFaceSession != 0) WinBioCancel(_activeFaceSession); } catch { }
+                }, null, 16000, System.Threading.Timeout.Infinite);
+
+                try
+                {
+                    // Tier 1: Thử WinBioEnrollBegin + WinBioEnrollCapture (luôn Discard, không lưu dữ liệu vào máy khách)
+                    uint eHr = WinBioEnrollBegin(session, 1, targetUnit);
+                    if (eHr == 0)
+                    {
+                        enrollActive = true;
+                        int attempts = 0;
+                        while (!_faceCancelFlag && attempts < 4)
+                        {
+                            attempts++;
+                            AcquireSensorWindowFocus();
+                            uint reject = 0;
+                            uint cHr = WinBioEnrollCapture(session, out reject);
+                            if (cHr == 0u || cHr == 0x00098001u || cHr == 0x8009802Bu)
+                            {
+                                lock (_faceLock)
+                                {
+                                    _faceRunning = false;
+                                    _faceDone = true;
+                                    _faceOk = true;
+                                    _facePhase = "done";
+                                    _facePrompt = "Face ID & Camera Hồng ngoại hoạt động tốt";
+                                    _faceDetail = "Cảm biến " + sensorName + " đã bật đèn IR và nhận diện cấu trúc khuôn mặt 3D thành công (0% dữ liệu lưu vào máy).";
+                                }
+                                return;
+                            }
+                            if (cHr == 0x80098008u) // BAD_CAPTURE (chưa thấy rõ mặt trong khung IR)
+                            {
+                                lock (_faceLock)
+                                {
+                                    _facePhase = "warn";
+                                    _facePrompt = "Đèn IR đang quét — hãy đưa khuôn mặt vào chính giữa trước màn hình…";
+                                    _faceDetail = "Cảm biến hồng ngoại đã thu hình nhưng chưa thấy rõ khuôn mặt (mã chi tiết: " + reject + ").";
+                                }
+                                continue;
+                            }
+                            break;
+                        }
+                        try { WinBioEnrollDiscard(session); } catch { }
+                        enrollActive = false;
+                    }
+
+                    // Tier 2: WinBioIdentify (bật đèn IR quét nhận diện khuôn mặt thật, kể cả khuôn mặt lạ trả UNKNOWN_ID / NO_MATCH!)
+                    if (!_faceCancelFlag)
+                    {
+                        int idTries = 0;
+                        while (!_faceCancelFlag && idTries < 3)
+                        {
+                            idTries++;
+                            AcquireSensorWindowFocus();
+                            uint uId;
+                            byte subF;
+                            uint reject;
+                            var sw = Stopwatch.StartNew();
+                            uint idHr = WinBioIdentify(session, out uId, identityBuf, out subF, out reject);
+                            sw.Stop();
+
+                            if (idHr == 0u || idHr == 0x80098003u || idHr == 0x80098005u)
+                            {
+                                lock (_faceLock)
+                                {
+                                    _faceRunning = false;
+                                    _faceDone = true;
+                                    _faceOk = true;
+                                    _facePhase = "done";
+                                    _facePrompt = "Face ID & Camera Hồng ngoại hoạt động tốt";
+                                    _faceDetail = "Cảm biến " + sensorName + " đã bật đèn IR và quét nhận diện khuôn mặt thành công.";
+                                }
+                                return;
+                            }
+                            if (idHr == 0x80098008u)
+                            {
+                                lock (_faceLock)
+                                {
+                                    _facePhase = "warn";
+                                    _facePrompt = "Đèn IR đang quét — hãy giữ khuôn mặt cách màn hình 35–55 cm…";
+                                }
+                                continue;
+                            }
+                            // Nếu máy chưa từng cài PIN/Face (NO_ENROLLMENTS / < 120ms) -> chuyển sang mở trực tiếp luồng hình Camera IR!
+                            if (sw.ElapsedMilliseconds < 120 || idHr == 0x8009801Fu || idHr == 0x80098015u || idHr == 0x80070005u)
+                            {
+                                lock (_faceLock)
+                                {
+                                    _faceRunning = false;
+                                    _faceDone = false;
+                                    _faceOk = false;
+                                    _faceNeedStreamFallback = true;
+                                    _facePhase = "stream";
+                                    _facePrompt = "Máy chưa đặt mã PIN — Tự mở xem trực tiếp Camera Hồng ngoại (IR)";
+                                    _faceDetail = "Windows yêu cầu tạo mã PIN trước khi quét WBF Face; app tự chuyển sang mở trực tiếp ống kính Camera IR để bạn kiểm tra đèn hồng ngoại.";
+                                }
+                                return;
+                            }
+                            break;
+                        }
+                    }
+
+                    if (_faceCancelFlag) return;
+
+                    lock (_faceLock)
+                    {
+                        _faceRunning = false;
+                        _faceDone = true;
+                        _faceOk = false;
+                        _facePhase = "warn";
+                        _facePrompt = "Hết thời gian chờ quét Face ID";
+                        _faceDetail = "Hãy đảm bảo không có miếng gạt che webcam, ngồi đối diện màn hình rồi bấm Quét lại hoặc Mở Camera IR.";
+                    }
+                }
+                finally
+                {
+                    try { timeoutTimer.Dispose(); } catch { }
+                }
+            }
+            catch (Exception ex)
+            {
+                lock (_faceLock)
+                {
+                    _faceRunning = false;
+                    _faceDone = false;
+                    _faceNeedStreamFallback = true;
+                    _facePhase = "stream";
+                    _facePrompt = "Chuyển sang xem trực tiếp Camera IR";
+                    _faceDetail = ex.Message;
+                }
+            }
+            finally
+            {
+                if (enrollActive && session != 0) { try { WinBioEnrollDiscard(session); } catch { } }
+                _activeFaceSession = 0;
+                if (session != 0) { try { WinBioCloseSession(session); } catch { } }
+                Marshal.FreeHGlobal(identityBuf);
+                ReleaseSensorWindowFocus();
+            }
         }
 
         private void AcquireSensorWindowFocus()

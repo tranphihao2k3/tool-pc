@@ -42,6 +42,8 @@ namespace LapDoctor
         private List<Dictionary<string, string>> _lastProblemDevs = new List<Dictionary<string, string>>();
         private BatteryDetail _lastBattery = new BatteryDetail();
         private int _specsVersion = 1;
+        private readonly object _lhmLock = new object();
+        private readonly HashSet<string> _modifiedFanControlIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private int _scanSeq = 0;
         private volatile bool _isReady = false;
         private volatile string _initStatus = "Đang tải thông số phần cứng…";
@@ -115,7 +117,7 @@ namespace LapDoctor
                         { "biosVendor", "—" }, { "biosVer", "—" }, { "biosDate", "—" }, { "bootMode", "—" },
                         { "secureBoot", "—" }, { "tpm", "—" }, { "os", Environment.OSVersion.VersionString },
                         { "arch", Environment.Is64BitOperatingSystem ? "64-bit (x64)" : "32-bit (x86)" },
-                        { "installDate", "—" }, { "uptime", uptimeStr }, { "activation", "—" },
+                        { "installDate", "—" }, { "uptime", uptimeStr }, { "activation", "—" }, { "activationTone", "" }, { "activationDetail", "" },
                         { "oemKey", "—" }, { "defender", "—" }, { "biosPassState", "unknown" }, { "biosPassDetail", "Đang kiểm tra…" }, { "problemDevices", new List<Dictionary<string, object>>() }
                     }},
                     { "battery", new Dictionary<string, object> {
@@ -920,8 +922,10 @@ namespace LapDoctor
                     bool secureBoot = CheckSecureBoot();
                     string tpmInfo = CheckTpm();
                     bool defenderOn = CheckDefender();
-                    string winActivation = CheckActivationQuick();
                     string oemKey = ReadOemProductKey();
+                    bool hasOemBiosKey = !string.IsNullOrEmpty(oemKey) && !oemKey.StartsWith("Không", StringComparison.OrdinalIgnoreCase) && oemKey != "—";
+                    string winActivation, winActTone, winActDetail;
+                    CheckActivationDetailed(hasOemBiosKey, out winActivation, out winActTone, out winActDetail);
                     var problemDevs = ReadProblematicDevices();
                     string biosPassState, biosPassDetail;
                     DetectBiosPassword(out biosPassState, out biosPassDetail);
@@ -946,6 +950,8 @@ namespace LapDoctor
                         { "installDate", osInstallDate },
                         { "uptime", uptimeStr },
                         { "activation", winActivation },
+                        { "activationTone", winActTone },
+                        { "activationDetail", winActDetail },
                         { "oemKey", oemKey },
                         { "defender", defenderOn ? "Đang bật bảo vệ thời gian thực" : "Tắt hoặc dùng Antivirus khác" },
                         { "problemDevices", problemDevs }
@@ -3008,25 +3014,358 @@ namespace LapDoctor
             return false;
         }
 
-        private static string CheckActivationQuick()
+        private static bool IsGenericDefaultKey(string partialKey)
         {
+            if (string.IsNullOrEmpty(partialKey)) return false;
+            string k = partialKey.Trim().ToUpperInvariant();
+            // Các đuôi key Generic RTM / HWID / GVLK mặc định của Microsoft (Win 10/11 Home, Pro, SL, Edu, Ent, LTSC)
+            string[] gen = {
+                "3V66T", "8HVX7", "6F4BT", "PKCKT", "8HV2C", "7CFBY", "R7VHC", "WFG99", "27GG4", "DX38H", "2YV77", "BFK7F",
+                "T83GX", "74X9J", "C467G", "2B7V9", "47899", "MH37W", "DPH2V", "WBPRV", "6MWKP"
+            };
+            for (int i = 0; i < gen.Length; i++)
+                if (k == gen[i]) return true;
+            return false;
+        }
+
+        private static bool IsSuspectKmsHost(string host, bool isDomainJoined)
+        {
+            if (string.IsNullOrEmpty(host)) return false;
+            string h = host.Trim().ToLowerInvariant();
+            if (h.StartsWith("127.") || h == "localhost" || h == "::1" || h == "0.0.0.0" || h.StartsWith("10.0.0."))
+                return true;
+            string[] badDomains = {
+                "msguides", "digiboy", "lotro", "03k.org", "landian", "s8.uk.to",
+                "kms.", ".kms", "v0v.bid", "chinapyg", "cangshui", "loli", "xpace", "pykms", "vlmcsd"
+            };
+            for (int i = 0; i < badDomains.Length; i++)
+                if (h.Contains(badDomains[i])) return true;
+
+            System.Net.IPAddress ip;
+            if (!isDomainJoined && System.Net.IPAddress.TryParse(h, out ip))
+                return true;
+
+            return !isDomainJoined;
+        }
+
+        private static void AddUnique(List<string> list, string val)
+        {
+            if (string.IsNullOrWhiteSpace(val)) return;
+            val = val.Trim();
+            for (int i = 0; i < list.Count; i++)
+                if (string.Equals(list[i], val, StringComparison.OrdinalIgnoreCase)) return;
+            list.Add(val);
+        }
+
+        private static void CheckActivationDetailed(bool hasOemBiosKey, out string text, out string tone, out string detail)
+        {
+            text = "Chưa kích hoạt bản quyền";
+            tone = "bad";
+            detail = "Windows chưa được kích hoạt hoặc không đọc được trạng thái bản quyền.";
             try
             {
-                using (var s = new ManagementObjectSearcher("SELECT LicenseStatus, Name FROM SoftwareLicensingProduct WHERE PartialProductKey IS NOT NULL"))
+                bool isDomainJoined = false;
+                try
+                {
+                    using (var cs = new ManagementObjectSearcher("SELECT PartOfDomain FROM Win32_ComputerSystem"))
+                    {
+                        foreach (ManagementObject mo in cs.Get())
+                        {
+                            if (mo["PartOfDomain"] != null && Convert.ToBoolean(mo["PartOfDomain"])) isDomainJoined = true;
+                        }
+                    }
+                }
+                catch { }
+
+                var kmsHosts = new List<string>();
+                var crackTraces = new List<string>();
+
+                // 1. Quét Registry SoftwareProtectionPlatform (cả khóa gốc lẫn subkey AppId như Windows / Office) & IFEO Hook
+                try
+                {
+                    using (var rk = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SoftwareProtectionPlatform"))
+                    {
+                        if (rk != null)
+                        {
+                            AddUnique(kmsHosts, Convert.ToString(rk.GetValue("KeyManagementServiceName") ?? ""));
+                            foreach (string subName in rk.GetSubKeyNames())
+                            {
+                                try
+                                {
+                                    using (var sub = rk.OpenSubKey(subName))
+                                    {
+                                        if (sub != null)
+                                        {
+                                            AddUnique(kmsHosts, Convert.ToString(sub.GetValue("KeyManagementServiceName") ?? ""));
+                                            foreach (string sub2Name in sub.GetSubKeyNames())
+                                            {
+                                                using (var sub2 = sub.OpenSubKey(sub2Name))
+                                                {
+                                                    if (sub2 != null)
+                                                        AddUnique(kmsHosts, Convert.ToString(sub2.GetValue("KeyManagementServiceName") ?? ""));
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                catch { }
+                            }
+                        }
+                    }
+                    using (var ifeo = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\SppExtComObj.exe"))
+                    {
+                        if (ifeo != null && (ifeo.GetValue("VerifierDlls") != null || ifeo.GetValue("Debugger") != null))
+                            AddUnique(crackTraces, "IFEO Hook SppExtComObj");
+                    }
+                }
+                catch { }
+
+                // 2. Quét Service giả lập KMS
+                try
+                {
+                    string[] crackSvcs = { "SECOH-QAD", "KMSELDI", "AutoPico", "vlmcsd", "KMS-R@1n", "KMSServerService" };
+                    using (var svcs = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services"))
+                    {
+                        if (svcs != null)
+                        {
+                            foreach (string sc in crackSvcs)
+                            {
+                                using (var sub = svcs.OpenSubKey(sc))
+                                {
+                                    if (sub != null) AddUnique(crackTraces, "Service " + sc);
+                                }
+                            }
+                        }
+                    }
+                }
+                catch { }
+
+                // 3. Quét File, Thư mục & Scheduled Tasks của các tool Crack / Online KMS (MAS, KMSpico, KMSAuto, Ohook)
+                try
+                {
+                    string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+                    string sys32 = Environment.SystemDirectory;
+                    string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+                    string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+                    string pData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+
+                    if (Directory.Exists(Path.Combine(pf, "Activation-Renewal"))
+                        || (!string.IsNullOrEmpty(pf86) && Directory.Exists(Path.Combine(pf86, "Activation-Renewal")))
+                        || File.Exists(Path.Combine(sys32, @"Tasks\Activation-Renewal")))
+                        AddUnique(crackTraces, "Task Activation-Renewal");
+
+                    if (File.Exists(Path.Combine(winDir, "SECOH-QAD.exe")) || Directory.Exists(Path.Combine(pf, "KMSpico")))
+                        AddUnique(crackTraces, "KMSpico");
+
+                    if (Directory.Exists(Path.Combine(pData, "KMSAutoS")) || Directory.Exists(Path.Combine(pData, "KMSAuto")) || Directory.Exists(Path.Combine(winDir, "KMSAutoS")))
+                        AddUnique(crackTraces, "KMSAuto");
+
+                    if (File.Exists(Path.Combine(sys32, "SppExtComObjHook.dll")) || File.Exists(Path.Combine(sys32, "SppExtComObjPatcher.exe")))
+                        AddUnique(crackTraces, "SppExtComObjHook");
+
+                    if (File.Exists(Path.Combine(sys32, "sppcs.dll")) || File.Exists(Path.Combine(pf, @"Microsoft Office\root\vfs\System\sppcs.dll")))
+                        AddUnique(crackTraces, "Ohook DLL");
+
+                    string tasksDir = Path.Combine(sys32, "Tasks");
+                    if (Directory.Exists(tasksDir))
+                    {
+                        foreach (string tf in Directory.GetFiles(tasksDir))
+                        {
+                            string tn = Path.GetFileName(tf) ?? "";
+                            if (tn.IndexOf("KMS", StringComparison.OrdinalIgnoreCase) >= 0
+                                || tn.IndexOf("AutoPico", StringComparison.OrdinalIgnoreCase) >= 0
+                                || tn.IndexOf("R@1n", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                AddUnique(crackTraces, "Task " + tn);
+                            }
+                        }
+                    }
+                }
+                catch { }
+
+                // 4. Quét WMI SoftwareLicensingService + toàn bộ SoftwareLicensingProduct (cả Windows & Office)
+                try
+                {
+                    using (var sls = new ManagementObjectSearcher("SELECT KeyManagementServiceMachine, DiscoveredKeyManagementServiceMachineName, DiscoveredKeyManagementServiceMachineIpAddress FROM SoftwareLicensingService"))
+                    {
+                        foreach (ManagementObject mo in sls.Get())
+                        {
+                            AddUnique(kmsHosts, Convert.ToString(mo["KeyManagementServiceMachine"] ?? ""));
+                            AddUnique(kmsHosts, Convert.ToString(mo["DiscoveredKeyManagementServiceMachineName"] ?? ""));
+                            AddUnique(kmsHosts, Convert.ToString(mo["DiscoveredKeyManagementServiceMachineIpAddress"] ?? ""));
+                        }
+                    }
+                }
+                catch { }
+
+                bool foundWin = false;
+                int winSt = 0;
+                string winDesc = "", winPartial = "";
+                uint winGraceMin = 0;
+                bool hasOfficeKms = false;
+
+                using (var s = new ManagementObjectSearcher("SELECT LicenseStatus, Name, Description, PartialProductKey, GracePeriodRemaining, KeyManagementServiceMachine, DiscoveredKeyManagementServiceMachineName, DiscoveredKeyManagementServiceMachineIpAddress FROM SoftwareLicensingProduct WHERE PartialProductKey IS NOT NULL"))
                 {
                     foreach (ManagementObject mo in s.Get())
                     {
                         string n = Convert.ToString(mo["Name"] ?? "");
+                        string desc = Convert.ToString(mo["Description"] ?? "");
+                        int st = 0;
+                        try { st = Convert.ToInt32(mo["LicenseStatus"]); } catch { }
+                        string pk = Convert.ToString(mo["PartialProductKey"] ?? "").Trim();
+                        uint gm = 0;
+                        try { gm = Convert.ToUInt32(mo["GracePeriodRemaining"] ?? 0); } catch { }
+
+                        AddUnique(kmsHosts, Convert.ToString(mo["KeyManagementServiceMachine"] ?? ""));
+                        AddUnique(kmsHosts, Convert.ToString(mo["DiscoveredKeyManagementServiceMachineName"] ?? ""));
+                        AddUnique(kmsHosts, Convert.ToString(mo["DiscoveredKeyManagementServiceMachineIpAddress"] ?? ""));
+
                         if (n.IndexOf("Windows", StringComparison.OrdinalIgnoreCase) >= 0)
                         {
-                            int st = Convert.ToInt32(mo["LicenseStatus"]);
-                            if (st == 1) return "Đã kích hoạt bản quyền";
+                            if (!foundWin || (st == 1 && winSt != 1))
+                            {
+                                foundWin = true;
+                                winSt = st;
+                                winDesc = desc;
+                                winPartial = pk;
+                                winGraceMin = gm;
+                            }
+                        }
+                        else if (st == 1 && desc.IndexOf("KMS", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            hasOfficeKms = true;
                         }
                     }
                 }
+
+                string suspectHost = "";
+                for (int i = 0; i < kmsHosts.Count; i++)
+                {
+                    if (IsSuspectKmsHost(kmsHosts[i], isDomainJoined))
+                    {
+                        suspectHost = kmsHosts[i];
+                        break;
+                    }
+                }
+                string primaryHost = !string.IsNullOrEmpty(suspectHost) ? suspectHost : (kmsHosts.Count > 0 ? kmsHosts[0] : "");
+
+                var evParts = new List<string>();
+                if (!string.IsNullOrEmpty(suspectHost)) evParts.Add("Server KMS: " + suspectHost);
+                for (int i = 0; i < crackTraces.Count; i++) evParts.Add(crackTraces[i]);
+                if (hasOfficeKms && string.IsNullOrEmpty(suspectHost)) evParts.Add("Office KMS");
+                string evText = string.Join(" · ", evParts.ToArray());
+                bool hasCrackEvidence = !string.IsNullOrEmpty(suspectHost) || crackTraces.Count > 0;
+
+                if (!foundWin) return;
+
+                if (winSt == 1)
+                {
+                    string dUp = winDesc.ToUpperInvariant();
+                    int daysLeft = (int)Math.Round(winGraceMin / 1440.0);
+                    bool isGenKey = IsGenericDefaultKey(winPartial);
+                    string keyTag = !string.IsNullOrEmpty(winPartial) ? "*-" + winPartial : "—";
+
+                    // A. Windows đang chạy kênh KMS hoặc KMS38
+                    if (dUp.Contains("VOLUME_KMSCLIENT") || dUp.Contains("KMS") || winGraceMin > 260000)
+                    {
+                        if (winGraceMin > 260000)
+                        {
+                            tone = "bad";
+                            text = "Key lậu / Crack KMS38";
+                            detail = "Kích hoạt bằng KMS38 (hạn tới 2038 · Key " + keyTag + ")" + (!string.IsNullOrEmpty(evText) ? " · " + evText : "") + " — không phải bản quyền chính hãng.";
+                            return;
+                        }
+                        if (hasCrackEvidence || !isDomainJoined)
+                        {
+                            tone = "bad";
+                            text = "Key lậu / Crack KMS" + (daysLeft > 0 ? " (Còn " + daysLeft + " ngày)" : "");
+                            detail = "Kích hoạt qua KMS không chính thức (" + (!string.IsNullOrEmpty(evText) ? evText : "Kênh VOLUME_KMSCLIENT trên máy cá nhân") + " · Key " + keyTag + ").";
+                            return;
+                        }
+                        tone = "warn";
+                        text = "KMS Doanh nghiệp" + (daysLeft > 0 ? " (Còn " + daysLeft + " ngày)" : "");
+                        detail = "Máy thuộc Domain · Máy chủ KMS: " + (!string.IsNullOrEmpty(primaryHost) ? primaryHost : "Nội bộ") + " · Tự hết hạn sau 180 ngày nếu không gia hạn.";
+                        return;
+                    }
+
+                    // B. Windows báo RETAIL/MAK/OEM nhưng máy có dấu vết KMS Crack / Tool kích hoạt (VD: MAS HWID + Online KMS)
+                    if (hasCrackEvidence)
+                    {
+                        if (!hasOemBiosKey && (isGenKey || dUp.Contains("VOLUME_MAK")))
+                        {
+                            tone = "bad";
+                            text = "Key lậu / Kích hoạt Tool KMS";
+                            detail = "Phát hiện công cụ Crack KMS (" + evText + ") · Windows dùng Key Generic (" + keyTag + ", không có key OEM gốc trong BIOS).";
+                            return;
+                        }
+                        if (hasOemBiosKey && dUp.Contains("OEM"))
+                        {
+                            tone = "warn";
+                            text = "Win OEM gốc · Máy có Crack KMS";
+                            detail = "Windows có key OEM gốc theo main (" + keyTag + "), nhưng phát hiện Crack KMS trên hệ thống (" + evText + ").";
+                            return;
+                        }
+                        tone = "bad";
+                        text = "Nghi vấn Crack / Tool KMS (" + keyTag + ")";
+                        detail = "Phát hiện dấu vết KMS Crack trên máy (" + evText + ").";
+                        return;
+                    }
+
+                    // C. Máy sạch không có dấu vết KMS Crack
+                    if (dUp.Contains("OEM") || (hasOemBiosKey && winGraceMin == 0 && !isGenKey))
+                    {
+                        tone = "good";
+                        text = "Bản quyền gốc (OEM theo máy)";
+                        detail = "Kênh OEM — bản quyền chính hãng nhúng trong BIOS (" + keyTag + ").";
+                        return;
+                    }
+                    if (dUp.Contains("VOLUME_MAK"))
+                    {
+                        tone = "warn";
+                        text = "Key Volume MAK (" + keyTag + ")";
+                        detail = "Kênh VOLUME_MAK — key doanh nghiệp kích hoạt theo lượt (không phải OEM theo máy).";
+                        return;
+                    }
+                    if (isGenKey && !hasOemBiosKey)
+                    {
+                        tone = "warn";
+                        text = "Digital License (Key Generic " + keyTag + ")";
+                        detail = "Dùng key mặc định Microsoft (" + keyTag + "), không có key OEM trong BIOS — kích hoạt kỹ thuật số hoặc tool HWID.";
+                        return;
+                    }
+                    if (winGraceMin == 0 || dUp.Contains("RETAIL"))
+                    {
+                        tone = "good";
+                        text = hasOemBiosKey
+                            ? "Bản quyền gốc (OEM / Digital · " + keyTag + ")"
+                            : "Bản quyền vĩnh viễn (Retail · " + keyTag + ")";
+                        detail = hasOemBiosKey
+                            ? "Máy có sẵn key OEM gốc trong BIOS · Đang kích hoạt Digital License (" + keyTag + ")."
+                            : "Kênh RETAIL — key bản quyền riêng biệt kích hoạt vĩnh viễn (" + keyTag + ").";
+                        return;
+                    }
+
+                    tone = "warn";
+                    text = "Kích hoạt có thời hạn (" + daysLeft + " ngày)";
+                    detail = !string.IsNullOrEmpty(winDesc) ? winDesc : "Bản quyền có thời hạn.";
+                    return;
+                }
+                if (winSt == 2 || winSt == 3)
+                {
+                    tone = "warn";
+                    text = "Đang trong thời gian dùng thử";
+                    detail = "Windows chưa kích hoạt vĩnh viễn (Grace Period).";
+                    return;
+                }
+                if (winSt == 5)
+                {
+                    tone = "bad";
+                    text = "Hết hạn / Chưa kích hoạt bản quyền";
+                    detail = "Windows báo Notification (LicenseStatus = 5)" + (!string.IsNullOrEmpty(evText) ? " · " + evText : "") + ".";
+                    return;
+                }
             }
             catch { }
-            return "Chưa kích hoạt hoặc kiểm tra thủ công";
         }
 
         private static string ReadOemProductKey()
@@ -3093,10 +3432,237 @@ namespace LapDoctor
             return string.IsNullOrEmpty(s) ? "—" : s;
         }
 
+        private static void CollectFanControlSensors(IHardware hw, List<Tuple<IHardware, ISensor>> list, bool doUpdate)
+        {
+            if (hw == null) return;
+            if (doUpdate) { try { hw.Update(); } catch { } }
+            try
+            {
+                if (hw.Sensors != null)
+                {
+                    foreach (var s in hw.Sensors)
+                    {
+                        if (s != null && s.SensorType == SensorType.Control && s.Control != null)
+                            list.Add(Tuple.Create(hw, s));
+                    }
+                }
+            }
+            catch { }
+            try
+            {
+                if (hw.SubHardware != null)
+                {
+                    foreach (var sub in hw.SubHardware)
+                        CollectFanControlSensors(sub, list, doUpdate);
+                }
+            }
+            catch { }
+        }
+
+        private List<Dictionary<string, object>> BuildFanControlsList(bool doUpdate)
+        {
+            var result = new List<Dictionary<string, object>>();
+            if (_computer == null) return result;
+            var found = new List<Tuple<IHardware, ISensor>>();
+            foreach (var hw in _computer.Hardware)
+            {
+                if (hw.HardwareType == HardwareType.Motherboard ||
+                    hw.HardwareType == HardwareType.SuperIO ||
+                    hw.HardwareType == HardwareType.Cooler ||
+                    hw.HardwareType == HardwareType.GpuNvidia ||
+                    hw.HardwareType == HardwareType.GpuAmd ||
+                    hw.HardwareType == HardwareType.GpuIntel)
+                {
+                    CollectFanControlSensors(hw, found, doUpdate);
+                }
+            }
+            foreach (var item in found)
+            {
+                var hw = item.Item1;
+                var s = item.Item2;
+                var ctrl = s.Control;
+                if (ctrl == null) continue;
+                bool isManual = ctrl.ControlMode == ControlMode.Software;
+                float curPct = isManual ? ctrl.SoftwareValue : (s.Value.HasValue ? s.Value.Value : 0f);
+                float minPct = ctrl.MinSoftwareValue;
+                float maxPct = ctrl.MaxSoftwareValue;
+                if (maxPct <= minPct) { minPct = 0f; maxPct = 100f; }
+                string hwLabel = hw.Name ?? hw.HardwareType.ToString();
+                string kind = (hw.HardwareType == HardwareType.GpuNvidia || hw.HardwareType == HardwareType.GpuAmd || hw.HardwareType == HardwareType.GpuIntel)
+                    ? "GPU"
+                    : (hw.HardwareType == HardwareType.Cooler ? "Cooler" : "Mainboard / SuperIO");
+                result.Add(new Dictionary<string, object>
+                {
+                    { "id", s.Identifier.ToString() },
+                    { "name", string.IsNullOrWhiteSpace(s.Name) ? "Quạt hệ thống" : s.Name },
+                    { "hwName", hwLabel },
+                    { "kind", kind },
+                    { "pct", Math.Round(Math.Max(0f, Math.Min(100f, curPct)), 0) },
+                    { "isManual", isManual },
+                    { "minPct", Math.Round(minPct, 0) },
+                    { "maxPct", Math.Round(maxPct, 0) }
+                });
+            }
+            return result;
+        }
+
+        public Dictionary<string, object> GetFanControlsSnapshot()
+        {
+            var controls = new List<Dictionary<string, object>>();
+            lock (_lhmLock)
+            {
+                try { controls = BuildFanControlsList(true); } catch { }
+            }
+            var live = GetLiveSnapshot();
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "isAdmin", IsAdmin },
+                { "fans", live.ContainsKey("fans") ? live["fans"] : new List<Dictionary<string, object>>() },
+                { "fanSource", live.ContainsKey("fanSource") ? live["fanSource"] : "" },
+                { "controls", controls }
+            };
+        }
+
+        public Dictionary<string, object> SetFanControl(string id, string mode, float pct)
+        {
+            string m = (mode ?? "").Trim().ToLowerInvariant();
+            if (_computer == null)
+            {
+                return new Dictionary<string, object>
+                {
+                    { "ok", false },
+                    { "message", "Chưa khởi tạo bộ đọc cảm biến phần cứng." },
+                    { "controls", new List<Dictionary<string, object>>() }
+                };
+            }
+
+            lock (_lhmLock)
+            {
+                var found = new List<Tuple<IHardware, ISensor>>();
+                foreach (var hw in _computer.Hardware)
+                {
+                    if (hw.HardwareType == HardwareType.Motherboard ||
+                        hw.HardwareType == HardwareType.SuperIO ||
+                        hw.HardwareType == HardwareType.Cooler ||
+                        hw.HardwareType == HardwareType.GpuNvidia ||
+                        hw.HardwareType == HardwareType.GpuAmd ||
+                        hw.HardwareType == HardwareType.GpuIntel)
+                    {
+                        CollectFanControlSensors(hw, found, false);
+                    }
+                }
+
+                if (m == "auto_all")
+                {
+                    int resetCount = 0;
+                    foreach (var item in found)
+                    {
+                        try
+                        {
+                            item.Item2.Control.SetDefault();
+                            resetCount++;
+                        }
+                        catch { }
+                    }
+                    _modifiedFanControlIds.Clear();
+                    return new Dictionary<string, object>
+                    {
+                        { "ok", true },
+                        { "message", resetCount > 0 ? ("Đã đưa " + resetCount + " kênh quạt về chế độ Tự động (BIOS / Driver).") : "Không có kênh quạt nào đang mở điều khiển." },
+                        { "controls", BuildFanControlsList(true) }
+                    };
+                }
+
+                ISensor target = null;
+                foreach (var item in found)
+                {
+                    if (string.Equals(item.Item2.Identifier.ToString(), id ?? "", StringComparison.OrdinalIgnoreCase))
+                    {
+                        target = item.Item2;
+                        break;
+                    }
+                }
+
+                if (target == null || target.Control == null)
+                {
+                    return new Dictionary<string, object>
+                    {
+                        { "ok", false },
+                        { "message", "Không tìm thấy kênh quạt tương ứng (phần cứng có thể đã khóa hoặc đổi cảm biến)." },
+                        { "controls", BuildFanControlsList(true) }
+                    };
+                }
+
+                try
+                {
+                    if (m == "auto" || m == "default")
+                    {
+                        target.Control.SetDefault();
+                        _modifiedFanControlIds.Remove(target.Identifier.ToString());
+                        return new Dictionary<string, object>
+                        {
+                            { "ok", true },
+                            { "message", "Đã chuyển " + target.Name + " về chế độ Tự động (BIOS / Driver)." },
+                            { "controls", BuildFanControlsList(true) }
+                        };
+                    }
+                    else
+                    {
+                        float minV = target.Control.MinSoftwareValue;
+                        float maxV = target.Control.MaxSoftwareValue;
+                        if (maxV <= minV) { minV = 0f; maxV = 100f; }
+                        float clamped = Math.Max(minV, Math.Min(maxV, pct));
+                        target.Control.SetSoftware(clamped);
+                        _modifiedFanControlIds.Add(target.Identifier.ToString());
+                        return new Dictionary<string, object>
+                        {
+                            { "ok", true },
+                            { "message", "Đã đặt " + target.Name + " ở mức " + Math.Round(clamped, 0) + "% (thủ công)." },
+                            { "controls", BuildFanControlsList(true) }
+                        };
+                    }
+                }
+                catch (Exception ex)
+                {
+                    return new Dictionary<string, object>
+                    {
+                        { "ok", false },
+                        { "message", "Không thể ghi tốc độ quạt (" + ex.Message + ")." },
+                        { "controls", BuildFanControlsList(true) }
+                    };
+                }
+            }
+        }
+
+        private void ResetAllFanControls()
+        {
+            if (_computer == null || _modifiedFanControlIds.Count == 0) return;
+            lock (_lhmLock)
+            {
+                try
+                {
+                    var found = new List<Tuple<IHardware, ISensor>>();
+                    foreach (var hw in _computer.Hardware)
+                        CollectFanControlSensors(hw, found, false);
+                    foreach (var item in found)
+                    {
+                        if (_modifiedFanControlIds.Contains(item.Item2.Identifier.ToString()))
+                        {
+                            try { item.Item2.Control.SetDefault(); } catch { }
+                        }
+                    }
+                    _modifiedFanControlIds.Clear();
+                }
+                catch { }
+            }
+        }
+
         public void Dispose()
         {
             _disposed = true;
             try { if (_pollTimer != null) _pollTimer.Dispose(); } catch { }
+            try { ResetAllFanControls(); } catch { }
             try { if (_computer != null) _computer.Close(); } catch { }
             foreach (var c in _threadPerfCounters) { try { c.Dispose(); } catch { } }
             foreach (var c in _threadLoadCounters) { try { c.Dispose(); } catch { } }
