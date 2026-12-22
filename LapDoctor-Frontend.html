@@ -3720,6 +3720,8 @@ async function stopStress(k, why='Dừng thủ công'){
   }
 }
 
+const SC_USER_KEYS = ['dur', 'inten', 'limit', 'preset', 'path', 'diskIdx'];
+
 function syncStressState(st){
   if(!st) return;
   const keys = ['cpu','ram','gpu','disk'];
@@ -3729,7 +3731,16 @@ function syncStressState(st){
   const prevWebgl = !!SC.gpu.webglFallback;
   for(const k of keys){
     if(!st[k]) continue;
-    Object.assign(SC[k], st[k]);
+    const incoming = st[k];
+    if(incoming.running || incoming.preparing){
+      Object.assign(SC[k], incoming);
+    } else {
+      const saved = {};
+      for(const f of SC_USER_KEYS){
+        if(SC[k][f] !== undefined) saved[f] = SC[k][f];
+      }
+      Object.assign(SC[k], incoming, saved);
+    }
   }
   const changedDone = keys.some(k => prevRunning[k] && !SC[k].running);
   const prepDone = prevPrep && !SC.gpu.preparing;
@@ -3772,7 +3783,7 @@ function stressCard(k, idx, title, sub, extraCtlHtml='', advHtml=''){
         <div class="stx-stats">${live4}</div>
         <div class="stx-prog">
           <div class="bar"><i class="pg" style="width:${Math.min(100,(s.el/Math.max(1,s.dur))*100)}%"></i></div>
-          <span class="stx-prog-t"><span class="tm">${mmss(s.el)}</span> / ${mmss(s.dur)}</span>
+          <span class="stx-prog-t"><span class="tm">${mmss(s.el)}</span> / <span class="tdur">${mmss(s.dur)}</span></span>
         </div>
       </div>
       <div class="stx-ctl">
@@ -4204,9 +4215,10 @@ function updateStressLiveDom(){
   for(const k of ['cpu','ram','gpu','disk']){
     const c = $('#st-'+k); if(!c) continue;
     const s = SC[k];
-    const pg = $('.pg',c), tm = $('.tm',c);
+    const pg = $('.pg',c), tm = $('.tm',c), td = $('.tdur',c);
     if(pg) pg.style.width = Math.min(100, (s.el / Math.max(1,s.dur)) * 100) + '%';
     if(tm) tm.textContent = mmss(s.el);
+    if(td) td.textContent = mmss(s.dur);
     if(k === 'ram'){
       const n = Math.floor(Math.min(1, s.el / Math.max(1,s.dur)) * 160);
       $$('#ramgrid i', c).forEach((e,i) => e.classList.toggle('d', (s.running || s.res) ? i < n : false));
@@ -6023,7 +6035,7 @@ function renderQc(){
 let APP_SET = { autoStart:false, autoLunar:false, isAdmin:false, exePath:'', appDir:'' };
 let UPD = {
   checked:false, checking:false, hasUpdate:false,
-  currentVersion:'v1.2.24', latestVersion:'', releaseName:'', notes:'',
+  currentVersion:'v1.2.25', latestVersion:'', releaseName:'', notes:'',
   releaseUrl:'https://github.com/tranphihao2k3/tool-pc/releases/latest',
   sizeMb:0, publishedAt:'', state:'idle', pct:0, dlMb:0, totMb:0, speed:0, message:''
 };
@@ -6184,7 +6196,7 @@ function renderSettings(){
     <div class="set-top">
       <div class="row" style="gap:8px">
         <span class="chip ${APP_SET.isAdmin?'good':'warn'}">${APP_SET.isAdmin?'Quyền Administrator':'Chế độ thường'}</span>
-        <span class="chip acc">Portable ${esc(UPD.currentVersion || 'v1.2.24')}</span>
+        <span class="chip acc">Portable ${esc(UPD.currentVersion || 'v1.2.25')}</span>
         <span class="hint">${esc(APP_SET.exePath || 'LapTool.exe')}</span>
       </div>
       <div class="row" style="gap:6px">
@@ -6202,7 +6214,7 @@ function renderSettings(){
             <b>${UPD.hasUpdate
               ? `Đã có phiên bản mới ${esc(UPD.latestVersion)} <span class="chip good" style="margin-left:6px">Mới</span>`
               : (UPD.checked
-                  ? `Bạn đang dùng phiên bản mới nhất (${esc(UPD.currentVersion || 'v1.2.24')})`
+                  ? `Bạn đang dùng phiên bản mới nhất (${esc(UPD.currentVersion || 'v1.2.25')})`
                   : `Kiểm tra phiên bản mới từ GitHub Releases`)}</b>
             <small id="updStateMsg">${esc(UPD.message || (UPD.hasUpdate ? (UPD.releaseName + (UPD.publishedAt ? ' · ' + UPD.publishedAt : '')) : 'Tự tải tệp LapTool.exe mới (~5 MB), xác thực chữ ký PE và tự khởi động lại chỉ với 1 lần bấm.'))}</small>
             ${(UPD.hasUpdate && UPD.notes) ? `<pre class="cmd" style="margin-top:8px;max-height:125px;overflow:auto;white-space:pre-wrap;font-size:12px">${esc(UPD.notes)}</pre>` : ''}
@@ -8166,7 +8178,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', async e => {
   const t = e.target, c = t.dataset.chg; if(!c) return;
   const k = t.dataset.k;
-  if(c==='dur') SC[k].dur = +t.value;
+  if(c==='dur'){ SC[k].dur = +t.value; updateStressLiveDom(); }
   else if(c==='inten') SC[k].inten = +t.value;
   else if(c==='limit') SC[k].limit = +t.value;
   else if(c==='preset') SC[k].preset = t.value;
