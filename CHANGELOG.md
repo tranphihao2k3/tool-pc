@@ -1,6 +1,6 @@
 # Nhật Ký Phiên Bản (Changelog) — LapTool (`LapLapCanTho.store`)
 
-Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và sửa lỗi phần cứng từ phiên bản đầu tiên **`v1.0.0`** đến **`v1.2.27`**.
+Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và sửa lỗi phần cứng từ phiên bản đầu tiên **`v1.0.0`** đến **`v1.2.28`**.
 
 ---
 
@@ -8,6 +8,7 @@ Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và s�
 
 | Phiên bản | Ngày | Nhóm thay đổi chính | Tóm tắt nổi bật |
 | :--- | :---: | :--- | :--- |
+| **[v1.2.28](#v1228--2026-12-23)** | 2026-12-23 | Burn-In 24H | Thêm tùy chọn tick **Test VGA (3D)** (tắt để chạy 0% GPU), siết chặt tự ngắt quá nhiệt GPU cho cả iGPU/dGPU & tối ưu nền 3D mượt 30–60 FPS |
 | **[v1.2.27](#v1227--2026-12-23)** | 2026-12-23 | UI · Tổng quan · Test | Chỉ số sức khỏe hiện `??` khi đang tải & hiệu ứng đếm tăng dần khi tải xong; làm gọn danh sách Test chức năng (bỏ dòng mô tả dài) |
 | **[v1.2.26](#v1226--2026-12-23)** | 2026-12-23 | UI · Tiện ích PC · Test | 5 Preset tối ưu (5 màu + chạy từng bước + Khôi phục mặc định), nút Làm mới theo từng tab, 13 tag lỗi màn hình, Bỏ qua mục test không lưu phiếu, làm gọn UI Stress Test & làm nổi nút Bắt đầu/Tải về |
 | **[v1.2.25](#v1225--2026-12-22)** | 2026-12-22 | Stress Test | Giữ nguyên thời lượng Stress GPU/FurMark người dùng chọn khi poll realtime |
@@ -43,6 +44,13 @@ Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và s�
 ---
 
 ## Chi tiết cập nhật theo từng phiên bản
+
+### `v1.2.28` — 2026-12-23
+- **Treo Test Máy Dài Hạn (Burn-In 24H):**
+  - Thêm ô tick **`Test VGA (3D)`**: khi bỏ tick sẽ tắt hẳn WebGL 3D (dùng nền tối tĩnh 0% tải GPU) và tắt hidden GPU worker, phù hợp khi chỉ cần treo test CPU/RAM/SSD/Mạng hoặc tránh ép tải máy nghi lỗi chip VGA.
+  - Siết chặt cơ chế bảo vệ quá nhiệt GPU: tự ngắt khẩn cấp + báo động đỏ + hú còi khi nhiệt độ GPU vượt ngưỡng liên tục 3 giây cho cả card rời lẫn iGPU có cảm biến nhiệt.
+  - Nới trần FPS nền 3D lên mượt **30–60 FPS** (tối ưu shader `mediump`, giảm octave `fbm` 4 → 3, giữ mát bằng độ phân giải nội bộ gọn thay vì bóp giật 10–15 FPS).
+  - Bảo toàn tùy chọn người dùng tick/nhập trước khi bấm Bắt đầu (không bị live-poll ghi đè).
 
 ### `v1.2.27` — 2026-12-23
 - **Chỉ số sức khỏe hệ thống (Tổng quan):**

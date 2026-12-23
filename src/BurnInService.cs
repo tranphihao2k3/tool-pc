@@ -59,6 +59,7 @@ namespace LapDoctor
         private bool _checkStuckKey = true;
         private bool _checkNetwork = true;
         private bool _soundAlert = true;
+        private bool _testGpu = true;
 
         // Dynamic Thermal Governor (keeps machine cool & fans quiet)
         private volatile int _thermalScalePct = 100;     // 0..100 for CPU & RAM
@@ -200,7 +201,7 @@ namespace LapDoctor
                     { "elapsed", _elapsedSec },
                     { "remaining", rem },
                     { "hasDiscreteGpu", _hasDiscreteGpu },
-                    { "testGpu", _hasDiscreteGpu },
+                    { "testGpu", _testGpu },
                     { "gpuName", _primaryGpuName },
                     { "intensity", _intensity },
                     { "intensityLabel", GetIntensityLabel(_intensity) },
@@ -282,6 +283,8 @@ namespace LapDoctor
                 if (args.ContainsKey("checkStuckKey")) _checkStuckKey = args["checkStuckKey"] != "0" && args["checkStuckKey"] != "false";
                 if (args.ContainsKey("checkNetwork")) _checkNetwork = args["checkNetwork"] != "0" && args["checkNetwork"] != "false";
                 if (args.ContainsKey("soundAlert")) _soundAlert = args["soundAlert"] != "0" && args["soundAlert"] != "false";
+                if (args.ContainsKey("testGpu")) _testGpu = args["testGpu"] != "0" && args["testGpu"] != "false";
+                else _testGpu = true;
 
                 ComputeThermalTargetsLocked();
 
@@ -358,9 +361,9 @@ namespace LapDoctor
                 _checkpointPath = Path.Combine(logDir, "burnin_checkpoint_" + _startedAt.ToString("yyyyMMdd_HHmmss") + ".log");
 
                 string netStartTxt = !_checkNetwork ? "Tắt giám sát" : (_netOnline ? ("Online (" + _netAdapterName + ")") : "Chờ kết nối");
-                string gpuModeTxt = _hasDiscreteGpu ? ("Card rời: " + _primaryGpuName) : "Máy văn phòng (Bỏ qua GPU)";
+                string gpuModeTxt = !_testGpu ? "Tắt test VGA (0% GPU)" : (_hasDiscreteGpu ? ("Card rời: " + _primaryGpuName) : ("VGA tích hợp: " + _primaryGpuName));
                 string thermTxt = _thermalControl
-                    ? (_hasDiscreteGpu ? string.Format("Bật (CPU≤{0}°C / GPU≤{1}°C)", _cpuTargetTemp, _gpuTargetTemp) : string.Format("Bật (CPU≤{0}°C)", _cpuTargetTemp))
+                    ? ((_hasDiscreteGpu || _testGpu) ? string.Format("Bật (CPU≤{0}°C / GPU≤{1}°C)", _cpuTargetTemp, _gpuTargetTemp) : string.Format("Bật (CPU≤{0}°C)", _cpuTargetTemp))
                     : "Tắt";
                 LogEvent(string.Format("Bắt đầu Treo Test ({0}) · Mức: {1} · {2} · Giữ mát: {3} · SSD đầu: {4}% · Pin đầu: {5} · Mạng: {6}",
                     FormatHms(_durationSec), GetIntensityLabel(_intensity), gpuModeTxt, thermTxt, _startDiskHealth, _hasBattery ? (_startBatHealth.ToString("0.0") + "%") : "Máy bàn", netStartTxt));
@@ -731,9 +734,9 @@ namespace LapDoctor
                     _thermalStatusText = "Tắt điều tiết (chỉ ngắt quá nhiệt)";
                 }
 
-                // Temperature fault check (3 consecutive seconds over threshold)
-                if (ct >= _cpuTempLimit) _hotCpuStreak++; else _hotCpuStreak = 0;
-                if (_hasDiscreteGpu && gt >= _gpuTempLimit) _hotGpuStreak++; else _hotGpuStreak = 0;
+                // Temperature fault check (3 consecutive seconds over threshold — protects both dGPU and iGPU)
+                if (ct > 0 && ct >= _cpuTempLimit) _hotCpuStreak++; else _hotCpuStreak = 0;
+                if (gt > 0 && gt >= _gpuTempLimit) _hotGpuStreak++; else _hotGpuStreak = 0;
 
                 if (_hotCpuStreak >= 3)
                 {
@@ -1289,7 +1292,13 @@ namespace LapDoctor
                     cpuAvg > 0 ? (cpuAvg.ToString("0.0") + "°C") : "—",
                     _cpuMaxT > 0 ? (_cpuMaxT.ToString("0.0") + "°C") : "—",
                     _cpuMaxT < _cpuTempLimit ? "Ổn định" : "Quá nhiệt!");
-                if (_hasDiscreteGpu)
+                if (!_testGpu)
+                {
+                    sb.AppendFormat("<tr><td><b>VGA / Đồ họa ({0})</b></td><td>Tắt test VGA</td><td>{1}</td><td>Bỏ qua (0% tải GPU)</td></tr>",
+                        Html(_primaryGpuName),
+                        _gpuTempSamples > 0 ? string.Format("Avg: {0:0.0}°C · Max: <b>{1:0.0}°C</b>", gpuAvg, _gpuMaxT) : "Không chạy tải đồ họa 3D");
+                }
+                else if (_hasDiscreteGpu)
                 {
                     sb.AppendFormat("<tr><td><b>Card đồ họa rời ({0})</b></td><td>Min: {1}</td><td>Avg: {2} · Max: <b>{3}</b></td><td>{4}</td></tr>",
                         Html(_primaryGpuName),

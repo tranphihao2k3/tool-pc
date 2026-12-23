@@ -18,8 +18,8 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyDescription("Cong cu kiem tra thong so, test phan cung, stress test & toi uu Laptop/PC Portable - Tran Phi Hao")]
 [assembly: AssemblyCompany("LapLapCanTho.store - Tran Phi Hao")]
 [assembly: AssemblyProduct("LapLapCanTho.store")]
-[assembly: AssemblyVersion("1.2.27.0")]
-[assembly: AssemblyFileVersion("1.2.27.0")]
+[assembly: AssemblyVersion("1.2.28.0")]
+[assembly: AssemblyFileVersion("1.2.28.0")]
 
 namespace LapDoctor
 {
