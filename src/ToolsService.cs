@@ -573,6 +573,12 @@ namespace LapDoctor
                 case "opt_preset":
                     return ExecuteOptimizationPreset(args.ContainsKey("preset") ? args["preset"] : "basic");
 
+                case "opt_step":
+                    return ExecuteOptimizationStep(args.ContainsKey("step") ? args["step"] : "");
+
+                case "opt_restore_defaults":
+                    return ExecuteOptimizationRestoreDefaults();
+
                 case "ram_free":
                     double freedMb = FreeWorkingSetMemory();
                     return Ok("Đã giải phóng " + freedMb.ToString("0") + " MB RAM chờ!");
@@ -873,6 +879,9 @@ namespace LapDoctor
                 case "toggle_defender":
                     return ToggleWindowsDefenderStandard(args.ContainsKey("on") && (args["on"] == "true" || args["on"] == "1"));
 
+                case "toggle_security_both":
+                    return ToggleDefenderAndFirewall(args.ContainsKey("on") && (args["on"] == "true" || args["on"] == "1"));
+
                 case "open_defender_ui":
                     return OpenWindowsSecuritySettings();
 
@@ -883,7 +892,15 @@ namespace LapDoctor
                     return RebootToUefiBios();
 
                 case "export_report":
-                    return ExportFullHtmlReport(args.ContainsKey("testsJson") ? args["testsJson"] : "{}");
+                    return ExportFullHtmlReport(
+                        args.ContainsKey("testsJson") ? args["testsJson"] : "{}",
+                        args.ContainsKey("faultsJson") ? args["faultsJson"] : "{}");
+
+                case "get_fault_notes":
+                    return GetSavedHardwareFaults();
+
+                case "save_fault_notes":
+                    return SaveHardwareFaults(args);
 
                 case "install_pawnio":
                     return InstallPawnIoDriver();
@@ -1034,6 +1051,532 @@ namespace LapDoctor
             ApplySystemTweak("diagOff", true);
             return Ok(string.Format("Đã áp dụng Preset CƠ BẢN: Dọn {0:0.1} MB tệp tạm, làm mới DNS, tắt Telemetry & giải phóng {1:0} MB RAM chờ!",
                 bytes / 1048576.0, freedRamMb));
+        }
+
+        private static void SetRegDword(RegistryKey root, string subKey, string name, int val)
+        {
+            try
+            {
+                using (var rk = root.CreateSubKey(subKey))
+                {
+                    if (rk != null) rk.SetValue(name, val, RegistryValueKind.DWord);
+                }
+            }
+            catch { }
+        }
+
+        private static void SetRegStr(RegistryKey root, string subKey, string name, string val)
+        {
+            try
+            {
+                using (var rk = root.CreateSubKey(subKey))
+                {
+                    if (rk != null) rk.SetValue(name, val, RegistryValueKind.String);
+                }
+            }
+            catch { }
+        }
+
+        private static bool IsDomainJoined()
+        {
+            try
+            {
+                string dom = System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().DomainName;
+                return !string.IsNullOrWhiteSpace(dom);
+            }
+            catch { return false; }
+        }
+
+        private bool HasSystemBattery()
+        {
+            try
+            {
+                var sp = _hw.GetSpecsSnapshot(false);
+                if (sp != null && sp.ContainsKey("battery") && sp["battery"] is Dictionary<string, object>)
+                {
+                    var bat = (Dictionary<string, object>)sp["battery"];
+                    if (bat.ContainsKey("hasBattery")) return Convert.ToBoolean(bat["hasBattery"]);
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        private Dictionary<string, object> ApplyHostsBlock(string tag, string[] domains, string label)
+        {
+            if (!_hw.IsAdmin) return Fail("Cần quyền Admin để cập nhật tệp Hosts.");
+            try
+            {
+                string hostsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"drivers\etc\hosts");
+                string content = File.Exists(hostsPath) ? File.ReadAllText(hostsPath, Encoding.UTF8) : "";
+                string startMark = "# >>> LapTool-" + tag + "-Start";
+                string endMark = "# <<< LapTool-" + tag + "-End";
+                int sIdx = content.IndexOf(startMark, StringComparison.OrdinalIgnoreCase);
+                int eIdx = content.IndexOf(endMark, StringComparison.OrdinalIgnoreCase);
+                if (sIdx >= 0 && eIdx > sIdx)
+                {
+                    content = (content.Substring(0, sIdx).TrimEnd() + "\r\n" + content.Substring(eIdx + endMark.Length).TrimStart()).Trim();
+                }
+                var sb = new StringBuilder();
+                sb.AppendLine(content.TrimEnd());
+                sb.AppendLine();
+                sb.AppendLine(startMark);
+                foreach (var d in domains) sb.AppendLine("0.0.0.0 " + d);
+                sb.AppendLine(endMark);
+                File.WriteAllText(hostsPath, sb.ToString(), Encoding.UTF8);
+                RunCmdCapture("ipconfig.exe", "/flushdns", 2500);
+                return Ok(string.Format("Đã chặn {0} tên miền ({1}) qua Hosts & làm mới DNS.", domains.Length, label));
+            }
+            catch (Exception ex) { return Fail("Lỗi cập nhật Hosts: " + ex.Message); }
+        }
+
+        private Dictionary<string, object> RemoveBloatPackages(string[] pkgPatterns, string label)
+        {
+            try
+            {
+                string arr = string.Join(",", pkgPatterns.Select(p => "'" + p.Replace("'", "") + "'").ToArray());
+                string ps = "$pkgs = @(" + arr + "); $removed = 0; "
+                    + "foreach($p in $pkgs){ "
+                    + "  $found = Get-AppxPackage -Name $p -ErrorAction SilentlyContinue; "
+                    + "  foreach($f in $found){ try { Remove-AppxPackage -Package $f.PackageFullName -ErrorAction SilentlyContinue; $removed++ } catch {} } "
+                    + "}; Write-Output ('REMOVED=' + $removed)";
+                string outTxt = RunCmdCapture("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + ps + "\"", 45000);
+                int cnt = 0;
+                var m = Regex.Match(outTxt ?? "", @"REMOVED=(\d+)");
+                if (m.Success) int.TryParse(m.Groups[1].Value, out cnt);
+                return Ok(cnt > 0
+                    ? string.Format("Đã gỡ {0} ứng dụng rác ({1}).", cnt, label)
+                    : string.Format("Không còn ứng dụng thừa cần gỡ ({0}).", label));
+            }
+            catch (Exception ex) { return Fail("Lỗi gỡ ứng dụng: " + ex.Message); }
+        }
+
+        private Dictionary<string, object> ExecuteOptimizationStep(string stepId)
+        {
+            string step = (stepId ?? "").Trim().ToLowerInvariant();
+            try
+            {
+                switch (step)
+                {
+                    case "ui_basic":
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "HideFileExt", 0);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "LaunchTo", 1);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarDa", 0);
+                        return Ok("Đã hiện đuôi file, mở This PC mặc định & gọn thanh Taskbar (giữ nguyên Search & Hibernate).");
+
+                    case "ui_office":
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "HideFileExt", 0);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "LaunchTo", 1);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarDa", 0);
+                        SetRegStr(Registry.CurrentUser, @"Control Panel\Desktop", "MenuShowDelay", "150");
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-338387Enabled", 0);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "RotatingLockScreenOverlayEnabled", 0);
+                        return Ok("Đã tinh chỉnh giao diện Explorer, giảm độ trễ menu & tắt gợi ý màn hình khóa.");
+
+                    case "ui_maxspeed":
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "HideFileExt", 0);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "LaunchTo", 1);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarDa", 0);
+                        SetRegStr(Registry.CurrentUser, @"Control Panel\Desktop", "MenuShowDelay", "0");
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 0);
+                        ApplySystemTweak("perfVisuals", true);
+                        return Ok("Đã tắt hiệu ứng trong suốt, giảm độ trễ menu về 0ms & tối ưu tốc độ phản hồi giao diện.");
+
+                    case "clean_junk":
+                    {
+                        long bytes = 0; int cnt = 0;
+                        CleanFolderSafe(Path.GetTempPath(), ref bytes, ref cnt);
+                        CleanFolderSafe(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp"), ref bytes, ref cnt);
+                        string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                        CleanFolderSafe(Path.Combine(localApp, "D3DSCache"), ref bytes, ref cnt);
+                        double freedRam = FreeWorkingSetMemory();
+                        return Ok(string.Format("Đã dọn {0:0.1} MB ({1} tệp rác) & giải phóng {2:0} MB RAM chờ.", bytes / 1048576.0, cnt, freedRam));
+                    }
+
+                    case "clean_wu":
+                    {
+                        if (!_hw.IsAdmin) return Fail("Cần quyền Admin để xóa cache Windows Update.");
+                        RunCmdCapture("net.exe", "stop wuauserv", 6000);
+                        RunCmdCapture("net.exe", "stop bits", 6000);
+                        long bytes = 0; int cnt = 0;
+                        string wuDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"SoftwareDistribution\Download");
+                        CleanFolderSafe(wuDir, ref bytes, ref cnt);
+                        RunCmdCapture("net.exe", "start bits", 4000);
+                        RunCmdCapture("net.exe", "start wuauserv", 4000);
+                        return Ok(string.Format("Đã dọn {0:0.1} MB ({1} tệp) bộ nhớ đệm Windows Update.", bytes / 1048576.0, cnt));
+                    }
+
+                    case "clean_font_cache":
+                    {
+                        if (!_hw.IsAdmin) return Fail("Cần quyền Admin để xóa cache Font.");
+                        RunCmdCapture("net.exe", "stop FontCache", 5000);
+                        long bytes = 0; int cnt = 0;
+                        string fontDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"ServiceProfiles\LocalService\AppData\Local\FontCache");
+                        CleanFolderSafe(fontDir, ref bytes, ref cnt);
+                        RunCmdCapture("net.exe", "start FontCache", 4000);
+                        return Ok(string.Format("Đã làm mới bộ đệm Font Windows ({0:0.1} MB).", bytes / 1048576.0));
+                    }
+
+                    case "privacy_basic":
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", 0);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SystemPaneSuggestionsEnabled", 0);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SilentInstalledAppsEnabled", 0);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-338388Enabled", 0);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SubscribedContent-338389Enabled", 0);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled", 0);
+                        if (_hw.IsAdmin)
+                        {
+                            SetRegDword(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry", 0);
+                            RunCmdCapture("sc.exe", "stop DiagTrack", 3000);
+                        }
+                        return Ok("Đã tắt ID quảng cáo, gợi ý cài ứng dụng ngầm & dịch vụ thu thập dữ liệu cơ bản.");
+
+                    case "privacy_max":
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", 0);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SystemPaneSuggestionsEnabled", 0);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SilentInstalledAppsEnabled", 0);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled", 0);
+                        SetRegDword(Registry.CurrentUser, @"Software\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis", 1);
+                        if (_hw.IsAdmin)
+                        {
+                            SetRegDword(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry", 0);
+                            SetRegDword(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\System", "EnableActivityFeed", 0);
+                            SetRegDword(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\System", "PublishUserActivities", 0);
+                            SetRegDword(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis", 1);
+                            RunCmdCapture("sc.exe", "stop DiagTrack", 3000);
+                            RunCmdCapture("sc.exe", "config DiagTrack start= disabled", 3000);
+                            RunCmdCapture("sc.exe", "stop dmwappushservice", 3000);
+                            RunCmdCapture("sc.exe", "config dmwappushservice start= disabled", 3000);
+                        }
+                        return Ok("Đã tắt toàn bộ Telemetry (DiagTrack), lịch sử hoạt động & Windows Recall.");
+
+                    case "bloat_safe":
+                        return RemoveBloatPackages(new[] {
+                            "*BingNews*", "*BingWeather*", "*BingFinance*", "*BingSports*",
+                            "*MicrosoftSolitaireCollection*", "*Clipchamp.Clipchamp*",
+                            "*Microsoft.Getstarted*", "*Microsoft.MicrosoftOfficeHub*",
+                            "*Microsoft.549981C3F5F10*", "*Microsoft.People*",
+                            "*Microsoft.MixedReality.Portal*", "*Microsoft.PowerAutomateDesktop*"
+                        }, "An toàn");
+
+                    case "bloat_gaming":
+                        return RemoveBloatPackages(new[] {
+                            "*BingNews*", "*BingWeather*", "*BingFinance*", "*BingSports*",
+                            "*MicrosoftSolitaireCollection*", "*Clipchamp.Clipchamp*",
+                            "*Microsoft.Getstarted*", "*Microsoft.MicrosoftOfficeHub*",
+                            "*Microsoft.549981C3F5F10*", "*Microsoft.People*",
+                            "*Microsoft.WindowsFeedbackHub*", "*Microsoft.WindowsMaps*",
+                            "*Microsoft.SkypeApp*", "*Microsoft.PowerAutomateDesktop*"
+                        }, "Gaming · giữ Xbox & Đồng hồ");
+
+                    case "bloat_recommended":
+                        return RemoveBloatPackages(new[] {
+                            "*BingNews*", "*BingWeather*", "*BingFinance*", "*BingSports*",
+                            "*MicrosoftSolitaireCollection*", "*Clipchamp.Clipchamp*",
+                            "*Microsoft.Getstarted*", "*Microsoft.MicrosoftOfficeHub*",
+                            "*Microsoft.549981C3F5F10*", "*Microsoft.People*",
+                            "*Microsoft.WindowsFeedbackHub*", "*Microsoft.WindowsMaps*",
+                            "*Microsoft.SkypeApp*", "*Microsoft.BingSearch*"
+                        }, "Khuyến nghị");
+
+                    case "bloat_copilot":
+                    {
+                        SetRegDword(Registry.CurrentUser, @"Software\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", 1);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ShowCopilotButton", 0);
+                        if (_hw.IsAdmin)
+                            SetRegDword(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", 1);
+                        var res = RemoveBloatPackages(new[] { "*Microsoft.Copilot*", "*Microsoft.Windows.Ai.Copilot.Provider*" }, "Copilot");
+                        return Ok("Đã tắt chính sách Copilot & ẩn khỏi Taskbar. " + Convert.ToString(res["message"]));
+                    }
+
+                    case "bloat_aggressive":
+                        return RemoveBloatPackages(new[] {
+                            "*BingNews*", "*BingWeather*", "*BingFinance*", "*BingSports*", "*BingSearch*",
+                            "*MicrosoftSolitaireCollection*", "*Clipchamp.Clipchamp*",
+                            "*Microsoft.Getstarted*", "*Microsoft.MicrosoftOfficeHub*",
+                            "*Microsoft.549981C3F5F10*", "*Microsoft.People*",
+                            "*Microsoft.WindowsFeedbackHub*", "*Microsoft.WindowsMaps*",
+                            "*Microsoft.SkypeApp*", "*Microsoft.PowerAutomateDesktop*",
+                            "*Microsoft.Copilot*", "*Microsoft.YourPhone*",
+                            "*Microsoft.XboxGamingOverlay*", "*Microsoft.XboxSpeechToTextOverlay*",
+                            "*Microsoft.Todos*", "*Microsoft.MixedReality.Portal*"
+                        }, "Triệt để");
+
+                    case "svc_default":
+                        if (!_hw.IsAdmin) return Fail("Cần quyền Admin để đặt cấu hình dịch vụ.");
+                        RunCmdCapture("sc.exe", "config wuauserv start= demand", 3000);
+                        RunCmdCapture("sc.exe", "config BITS start= delayed-auto", 3000);
+                        RunCmdCapture("sc.exe", "config Spooler start= auto", 3000);
+                        RunCmdCapture("sc.exe", "config WSearch start= delayed-auto", 3000);
+                        return Ok("Đã khôi phục cấu hình khởi động mặc định cho các dịch vụ cốt lõi (Update, In ấn, Tìm kiếm).");
+
+                    case "svc_balanced":
+                        if (!_hw.IsAdmin) return Fail("Cần quyền Admin để cấu hình dịch vụ.");
+                        RunCmdCapture("sc.exe", "config DiagTrack start= disabled", 3000);
+                        RunCmdCapture("sc.exe", "stop DiagTrack", 3000);
+                        RunCmdCapture("sc.exe", "config dmwappushservice start= disabled", 3000);
+                        RunCmdCapture("sc.exe", "config MapsBroker start= disabled", 3000);
+                        RunCmdCapture("sc.exe", "config Fax start= disabled", 3000);
+                        RunCmdCapture("sc.exe", "config SysMain start= demand", 3000);
+                        return Ok("Đã tối ưu dịch vụ mức Cân bằng (tắt DiagTrack, Maps, Fax; giữ Update & Tìm kiếm).");
+
+                    case "svc_gaming":
+                        if (!_hw.IsAdmin) return Fail("Cần quyền Admin để cấu hình dịch vụ Gaming.");
+                        RunCmdCapture("sc.exe", "stop SysMain", 3000);
+                        RunCmdCapture("sc.exe", "config SysMain start= disabled", 3000);
+                        RunCmdCapture("sc.exe", "stop DiagTrack", 3000);
+                        RunCmdCapture("sc.exe", "config DiagTrack start= disabled", 3000);
+                        RunCmdCapture("sc.exe", "config dmwappushservice start= disabled", 3000);
+                        RunCmdCapture("sc.exe", "config MapsBroker start= disabled", 3000);
+                        RunCmdCapture("sc.exe", "config WerSvc start= disabled", 3000);
+                        return Ok("Đã tắt SysMain (Superfetch), DiagTrack, WerSvc để giảm đọc đĩa nền & độ trễ game.");
+
+                    case "perf_light":
+                    {
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 1);
+                        double mb = FreeWorkingSetMemory();
+                        RunCmdCapture("ipconfig.exe", "/flushdns", 2500);
+                        return Ok(string.Format("Đã tắt ứng dụng chạy ngầm không cần thiết, làm mới DNS & giải phóng {0:0} MB RAM.", mb));
+                    }
+
+                    case "perf_gaming":
+                    {
+                        ApplySystemTweak("gameMode", true);
+                        SetRegDword(Registry.CurrentUser, @"System\GameConfigStore", "GameDVR_Enabled", 0);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 0);
+                        if (_hw.IsAdmin)
+                        {
+                            SetRegDword(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile", "NetworkThrottlingIndex", unchecked((int)0xFFFFFFFF));
+                            SetRegDword(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile", "SystemResponsiveness", 0);
+                        }
+                        double mb = FreeWorkingSetMemory();
+                        return Ok(string.Format("Đã bật Game Mode, tắt quay nền GameDVR, tối ưu độ trễ mạng & giải phóng {0:0} MB RAM.", mb));
+                    }
+
+                    case "perf_max":
+                    {
+                        ApplySystemTweak("gameMode", true);
+                        ApplySystemTweak("perfVisuals", true);
+                        SetRegDword(Registry.CurrentUser, @"System\GameConfigStore", "GameDVR_Enabled", 0);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 0);
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 1);
+                        if (_hw.IsAdmin)
+                        {
+                            SetRegDword(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile", "NetworkThrottlingIndex", unchecked((int)0xFFFFFFFF));
+                            SetRegDword(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile", "SystemResponsiveness", 0);
+                            SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation", 0x26);
+                        }
+                        double mb = FreeWorkingSetMemory();
+                        RunCmdCapture("ipconfig.exe", "/flushdns", 2500);
+                        return Ok(string.Format("Đã tối ưu CPU Priority, Game Mode, tắt chạy ngầm & giải phóng {0:0} MB RAM.", mb));
+                    }
+
+                    case "sec_autorun":
+                        SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer", "NoDriveTypeAutoRun", 255);
+                        if (_hw.IsAdmin)
+                        {
+                            SetRegDword(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer", "NoDriveTypeAutoRun", 255);
+                            SetRegDword(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer", "NoAutorun", 1);
+                        }
+                        return Ok("Đã chặn hoàn toàn tính năng tự chạy AutoRun từ USB & ổ đĩa ngoài.");
+
+                    case "sec_lockdown":
+                        if (!_hw.IsAdmin) return Fail("Cần quyền Admin để bật chế độ khóa bảo mật hệ thống.");
+                        SetRegDword(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System", "EnableLUA", 1);
+                        SetRegDword(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer", "NoDriveTypeAutoRun", 255);
+                        SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\Terminal Server", "fDenyTSConnections", 1);
+                        SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters", "SMB1", 0);
+                        SetRegStr(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer", "SmartScreenEnabled", "RequireAdmin");
+                        RunCmdCapture("netsh.exe", "advfirewall set allprofiles state on", 5000);
+                        RunCmdCapture("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"try{ Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction SilentlyContinue }catch{}\"", 8000);
+                        return Ok("Đã bật Defender, Firewall, UAC, SmartScreen & chặn Remote Desktop, SMBv1, AutoRun USB.");
+
+                    case "sec_browser":
+                        if (_hw.IsAdmin)
+                        {
+                            SetRegDword(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "SmartScreenEnabled", 1);
+                            SetRegDword(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "SmartScreenPuaEnabled", 1);
+                            SetRegStr(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "DnsOverHttpsMode", "automatic");
+                            SetRegDword(Registry.LocalMachine, @"SOFTWARE\Policies\Google\Chrome", "SafeBrowsingProtectionLevel", 1);
+                            SetRegStr(Registry.LocalMachine, @"SOFTWARE\Policies\Google\Chrome", "DnsOverHttpsMode", "automatic");
+                        }
+                        else
+                        {
+                            SetRegDword(Registry.CurrentUser, @"Software\Policies\Microsoft\Edge", "SmartScreenEnabled", 1);
+                            SetRegDword(Registry.CurrentUser, @"Software\Policies\Google\Chrome", "SafeBrowsingProtectionLevel", 1);
+                        }
+                        return Ok("Đã bật Safe Browsing, SmartScreen chống PUA & DNS-over-HTTPS cho Edge / Chrome.");
+
+                    case "dns_cloudflare":
+                        if (IsDomainJoined()) return Ok("Máy đang tham gia Domain công ty — giữ nguyên DNS hiện tại để tránh mất mạng nội bộ.");
+                        return SetQuickDns("cf");
+
+                    case "dns_quad9":
+                        if (IsDomainJoined()) return Ok("Máy đang tham gia Domain công ty — giữ nguyên DNS hiện tại.");
+                        return SetQuickDns("quad9");
+
+                    case "hosts_game_ads":
+                        return ApplyHostsBlock("GameAds", new[] {
+                            "telemetry.nvidia.com", "events.gfe.nvidia.com", "gfwsl.geforce.com",
+                            "metrics.icloud.com", "vortex.data.microsoft.com", "watson.telemetry.microsoft.com",
+                            "data.mistat.xiaomi.com", "tracking.epicgames.com", "et.epicgames.com",
+                            "telemetry.steampowered.com", "ads.pubmatic.com", "pagead2.googlesyndication.com"
+                        }, "Quảng cáo & Telemetry Game");
+
+                    case "hosts_malware":
+                        return ApplyHostsBlock("Malware", new[] {
+                            "vortex.data.microsoft.com", "watson.telemetry.microsoft.com",
+                            "telemetry.microsoft.com", "oca.telemetry.microsoft.com",
+                            "ad.doubleclick.net", "stats.g.doubleclick.net", "pixel.advertising.com",
+                            "analytics.s3.amazonaws.com", "adservice.google.com", "popads.net",
+                            "serve.popads.net", "track.adform.net", "coinhive.com", "authedmine.com"
+                        }, "Malware & Tracker");
+
+                    case "hosts_ads":
+                        return ApplyHostsBlock("Ads", new[] {
+                            "ad.doubleclick.net", "pagead2.googlesyndication.com", "adservice.google.com",
+                            "ads.facebook.com", "an.facebook.com", "ads.youtube.com",
+                            "vortex.data.microsoft.com", "watson.telemetry.microsoft.com",
+                            "ads.pubmatic.com", "ib.adnxs.com", "popads.net", "static.ads-twitter.com"
+                        }, "Quảng cáo & Tracking");
+
+                    case "power_balanced":
+                        return SetPowerScheme(1);
+
+                    case "power_high":
+                        return SetPowerScheme(2);
+
+                    case "power_ultimate":
+                        if (HasSystemBattery())
+                        {
+                            SetPowerScheme(2);
+                            return Ok("Phát hiện máy dùng pin (Laptop) — tự hạ an toàn xuống Hiệu năng cao thay vì Ultimate.");
+                        }
+                        return SetPowerScheme(3);
+
+                    default:
+                        return Fail("Bước tối ưu không hợp lệ: " + step);
+                }
+            }
+            catch (Exception ex)
+            {
+                return Fail("Lỗi thực thi bước " + step + ": " + ex.Message);
+            }
+        }
+
+        private static void DelRegVal(RegistryKey root, string subKey, string name)
+        {
+            try
+            {
+                using (var rk = root.OpenSubKey(subKey, true))
+                {
+                    if (rk != null) rk.DeleteValue(name, false);
+                }
+            }
+            catch { }
+        }
+
+        private Dictionary<string, object> ExecuteOptimizationRestoreDefaults()
+        {
+            try
+            {
+                var done = new List<string>();
+
+                // 1. Power Plan về Cân bằng
+                SetPowerScheme(1);
+                done.Add("Power Plan → Cân bằng");
+
+                // 2. Giao diện & hiệu ứng về mặc định Windows
+                ApplySystemTweak("perfVisuals", false);
+                SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1);
+                SetRegStr(Registry.CurrentUser, @"Control Panel\Desktop", "MenuShowDelay", "400");
+                SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ShowCopilotButton", 1);
+                done.Add("Giao diện & hiệu ứng → Mặc định");
+
+                // 3. Hiệu năng / Gaming / Chạy nền về mặc định
+                SetRegDword(Registry.CurrentUser, @"System\GameConfigStore", "GameDVR_Enabled", 1);
+                SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 1);
+                SetRegDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 0);
+                DelRegVal(Registry.CurrentUser, @"Software\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot");
+                DelRegVal(Registry.CurrentUser, @"Software\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis");
+                DelRegVal(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer", "NoDriveTypeAutoRun");
+
+                if (_hw.IsAdmin)
+                {
+                    SetRegDword(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile", "NetworkThrottlingIndex", 10);
+                    SetRegDword(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile", "SystemResponsiveness", 20);
+                    SetRegDword(Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation", 2);
+                    DelRegVal(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry");
+                    DelRegVal(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\System", "EnableActivityFeed");
+                    DelRegVal(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\System", "PublishUserActivities");
+                    DelRegVal(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis");
+                    DelRegVal(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot");
+                    DelRegVal(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer", "NoDriveTypeAutoRun");
+                    DelRegVal(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer", "NoAutorun");
+                    DelRegVal(Registry.LocalMachine, @"SOFTWARE\Policies\Microsoft\Edge", "DnsOverHttpsMode");
+                    DelRegVal(Registry.LocalMachine, @"SOFTWARE\Policies\Google\Chrome", "DnsOverHttpsMode");
+
+                    // 4. Dịch vụ hệ thống về mặc định
+                    RunCmdCapture("sc.exe", "config SysMain start= auto", 3000);
+                    RunCmdCapture("sc.exe", "start SysMain", 3000);
+                    RunCmdCapture("sc.exe", "config DiagTrack start= auto", 3000);
+                    RunCmdCapture("sc.exe", "config dmwappushservice start= demand", 3000);
+                    RunCmdCapture("sc.exe", "config MapsBroker start= delayed-auto", 3000);
+                    RunCmdCapture("sc.exe", "config WerSvc start= demand", 3000);
+                    RunCmdCapture("sc.exe", "config wuauserv start= demand", 3000);
+                    RunCmdCapture("sc.exe", "config BITS start= delayed-auto", 3000);
+                    RunCmdCapture("sc.exe", "config Spooler start= auto", 3000);
+                    RunCmdCapture("sc.exe", "config WSearch start= delayed-auto", 3000);
+                    done.Add("Dịch vụ Windows → Mặc định");
+
+                    // 5. Xóa các khối chặn Hosts do LapTool thêm vào
+                    try
+                    {
+                        string hostsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"drivers\etc\hosts");
+                        if (File.Exists(hostsPath))
+                        {
+                            string content = File.ReadAllText(hostsPath, Encoding.UTF8);
+                            bool changed = false;
+                            foreach (var tag in new[] { "GameAds", "Malware", "Ads" })
+                            {
+                                string sMark = "# >>> LapTool-" + tag + "-Start";
+                                string eMark = "# <<< LapTool-" + tag + "-End";
+                                int sIdx = content.IndexOf(sMark, StringComparison.OrdinalIgnoreCase);
+                                int eIdx = content.IndexOf(eMark, StringComparison.OrdinalIgnoreCase);
+                                if (sIdx >= 0 && eIdx > sIdx)
+                                {
+                                    content = (content.Substring(0, sIdx).TrimEnd() + "\r\n" + content.Substring(eIdx + eMark.Length).TrimStart()).Trim();
+                                    changed = true;
+                                }
+                            }
+                            if (changed)
+                            {
+                                File.WriteAllText(hostsPath, content + "\r\n", Encoding.UTF8);
+                                done.Add("Tệp Hosts → Gỡ các mục chặn của LapTool");
+                            }
+                        }
+                    }
+                    catch { }
+
+                    // 6. DNS về tự động DHCP (trừ máy Domain)
+                    if (!IsDomainJoined())
+                    {
+                        SetQuickDns("auto");
+                        done.Add("DNS → Tự động (DHCP)");
+                    }
+                }
+                else
+                {
+                    done.Add("Lưu ý: Chạy quyền Admin để khôi phục thêm Dịch vụ, Hosts & DNS");
+                }
+
+                RunCmdCapture("ipconfig.exe", "/flushdns", 2500);
+                return Ok("Đã khôi phục cấu hình mặc định Windows: " + string.Join(" · ", done.ToArray()) + ".");
+            }
+            catch (Exception ex)
+            {
+                return Fail("Lỗi khôi phục mặc định: " + ex.Message);
+            }
         }
 
         public static double FreeWorkingSetMemory()
@@ -3881,6 +4424,11 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
                 label = "Google DNS (8.8.8.8 / 8.8.4.4)";
                 ps = "Get-NetAdapter | Where-Object {$_.Status -eq 'Up'} | ForEach-Object { Set-DnsClientServerAddress -InterfaceIndex $_.ifIndex -ServerAddresses ('8.8.8.8','8.8.4.4') }; ipconfig /flushdns";
             }
+            else if (mode == "quad9")
+            {
+                label = "Quad9 Bảo mật (9.9.9.9 / 149.112.112.112)";
+                ps = "Get-NetAdapter | Where-Object {$_.Status -eq 'Up'} | ForEach-Object { Set-DnsClientServerAddress -InterfaceIndex $_.ifIndex -ServerAddresses ('9.9.9.9','149.112.112.112') }; ipconfig /flushdns";
+            }
             else
             {
                 label = "Tự động theo Router (DHCP)";
@@ -4094,6 +4642,54 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
                 }
             }
             catch (Exception ex) { return Fail("Lỗi khi điều chỉnh Windows Defender: " + ex.Message); }
+        }
+
+        private Dictionary<string, object> ToggleDefenderAndFirewall(bool enable)
+        {
+            if (!_hw.IsAdmin) return Fail("Bật/Tắt Windows Defender & Firewall yêu cầu chạy LapTool với quyền Administrator.");
+            var sb = new StringBuilder();
+
+            sb.AppendLine("=== [1/2] TƯỜNG LỬA WINDOWS FIREWALL (Domain, Private, Public) ===");
+            var fwRes = ToggleWindowsFirewall(enable);
+            bool fwOk = fwRes != null && fwRes.ContainsKey("ok") && Convert.ToBoolean(fwRes["ok"]);
+            if (fwRes != null && fwRes.ContainsKey("output") && fwRes["output"] != null)
+                sb.AppendLine(Convert.ToString(fwRes["output"]));
+            else if (fwRes != null && fwRes.ContainsKey("message"))
+                sb.AppendLine(Convert.ToString(fwRes["message"]));
+
+            sb.AppendLine();
+            sb.AppendLine("=== [2/2] WINDOWS DEFENDER (Bảo vệ thời gian thực) ===");
+            var defRes = ToggleWindowsDefenderStandard(enable);
+            bool defOk = defRes != null && defRes.ContainsKey("ok") && Convert.ToBoolean(defRes["ok"]);
+            if (defRes != null && defRes.ContainsKey("output") && defRes["output"] != null)
+                sb.AppendLine(Convert.ToString(defRes["output"]));
+            else if (defRes != null && defRes.ContainsKey("message"))
+                sb.AppendLine(Convert.ToString(defRes["message"]));
+
+            bool allOk = fwOk && defOk;
+            string msg;
+            if (allOk)
+            {
+                msg = enable
+                    ? "Đã BẬT lại đồng bộ cả Windows Defender & Tường lửa Firewall (3 profile)!"
+                    : "Đã TẮT đồng bộ cả Windows Defender & Tường lửa Firewall (3 profile)!";
+            }
+            else if (fwOk && !defOk)
+            {
+                string defMsg = (defRes != null && defRes.ContainsKey("message")) ? Convert.ToString(defRes["message"]) : "Không thể đổi trạng thái Defender.";
+                msg = (enable ? "Đã bật Tường lửa Firewall, nhưng Defender gặp lỗi: " : "Đã tắt Tường lửa Firewall (3 profile), nhưng Defender chưa tắt được: ") + defMsg;
+            }
+            else
+            {
+                msg = "Không thể thay đổi đồng bộ cả 2 dịch vụ. Xem chi tiết nhật ký.";
+            }
+
+            return new Dictionary<string, object>
+            {
+                { "ok", allOk },
+                { "message", msg },
+                { "output", sb.ToString().Trim() }
+            };
         }
 
         private Dictionary<string, object> OpenWindowsSecuritySettings()
@@ -4408,14 +5004,247 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
             };
         }
 
-        // ===================== 4. EXPORT FULL STANDALONE HTML INSPECTION REPORT =====================
-        private Dictionary<string, object> ExportFullHtmlReport(string testsJson)
+        // ===================== 4. LƯU TRỮ LỖI PHẦN CỨNG & XUẤT PHIẾU KIỂM TRA NGẮN GỌN, DỄ ĐỌC =====================
+        private string GetMachineFaultNotesPath(out string machineName, out string sysSerial)
+        {
+            var specs = _hw.GetSpecsSnapshot(false);
+            machineName = specs != null && specs.ContainsKey("machine") ? Convert.ToString(specs["machine"] ?? "PC") : "PC";
+            var board = (specs != null && specs.ContainsKey("board")) ? specs["board"] as Dictionary<string, object> : null;
+            string biosSer = board != null && board.ContainsKey("biosSerial") ? Convert.ToString(board["biosSerial"] ?? "") : "";
+            string brdSer = board != null && board.ContainsKey("serial") ? Convert.ToString(board["serial"] ?? "") : "";
+            sysSerial = (!string.IsNullOrWhiteSpace(biosSer) && biosSer != "—" && biosSer.IndexOf("Default", StringComparison.OrdinalIgnoreCase) < 0 && biosSer.IndexOf("To be filled", StringComparison.OrdinalIgnoreCase) < 0)
+                ? biosSer : (!string.IsNullOrWhiteSpace(brdSer) ? brdSer : "NoSN");
+
+            string dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "reports");
+            Directory.CreateDirectory(dir);
+            string rawId = (machineName + "_" + sysSerial).Trim();
+            var sbSafe = new StringBuilder();
+            foreach (char c in rawId)
+            {
+                if (char.IsLetterOrDigit(c) || c == '-' || c == '_') sbSafe.Append(c);
+                else if (c == ' ') sbSafe.Append('_');
+            }
+            string cleanId = sbSafe.Length > 0 ? sbSafe.ToString() : "CurrentPC";
+            if (cleanId.Length > 64) cleanId = cleanId.Substring(0, 64);
+            return Path.Combine(dir, "FaultNotes_" + cleanId + ".json");
+        }
+
+        public Dictionary<string, object> GetSavedHardwareFaults()
+        {
+            try
+            {
+                string machine, serial;
+                string path = GetMachineFaultNotesPath(out machine, out serial);
+                var tests = new Dictionary<string, object>();
+                var faults = new Dictionary<string, object>();
+                string updatedAt = "";
+
+                if (File.Exists(path))
+                {
+                    string json = File.ReadAllText(path, Encoding.UTF8);
+                    var flat = JsonLite.ParseFlatObject(json);
+                    foreach (var kv in flat)
+                    {
+                        if (string.Equals(kv.Key, "_updatedAt", StringComparison.OrdinalIgnoreCase))
+                            updatedAt = kv.Value;
+                        else if (kv.Key.StartsWith("r_", StringComparison.OrdinalIgnoreCase))
+                            tests[kv.Key.Substring(2)] = kv.Value;
+                        else if (!string.IsNullOrWhiteSpace(kv.Value))
+                            faults[kv.Key] = kv.Value.Trim();
+                    }
+                }
+
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "path", path },
+                    { "updatedAt", updatedAt },
+                    { "tests", tests },
+                    { "faults", faults }
+                };
+            }
+            catch (Exception ex)
+            {
+                return Fail("Không đọc được tệp ghi chú lỗi: " + ex.Message);
+            }
+        }
+
+        public Dictionary<string, object> SaveHardwareFaults(Dictionary<string, string> args)
+        {
+            try
+            {
+                string machine, serial;
+                string path = GetMachineFaultNotesPath(out machine, out serial);
+                string testsJson = (args != null && args.ContainsKey("testsJson")) ? args["testsJson"] : "{}";
+                string faultsJson = (args != null && args.ContainsKey("faultsJson")) ? args["faultsJson"] : "{}";
+
+                var tDict = JsonLite.ParseFlatObject(testsJson);
+                var fDict = JsonLite.ParseFlatObject(faultsJson);
+
+                var store = new Dictionary<string, object>();
+                string nowStr = DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
+                store["_updatedAt"] = nowStr;
+
+                foreach (var kv in tDict)
+                {
+                    if (!string.IsNullOrWhiteSpace(kv.Key) && !string.IsNullOrWhiteSpace(kv.Value)
+                        && !string.Equals(kv.Value.Trim(), "skip", StringComparison.OrdinalIgnoreCase))
+                        store["r_" + kv.Key.Trim()] = kv.Value.Trim();
+                }
+
+                int faultCount = 0;
+                foreach (var kv in fDict)
+                {
+                    if (!string.IsNullOrWhiteSpace(kv.Key) && !string.IsNullOrWhiteSpace(kv.Value))
+                    {
+                        store[kv.Key.Trim()] = kv.Value.Trim();
+                        if (!string.Equals(kv.Key.Trim(), "_note", StringComparison.OrdinalIgnoreCase))
+                            faultCount++;
+                    }
+                }
+
+                if (tDict.Count == 0 && fDict.Count == 0)
+                {
+                    try { if (File.Exists(path)) File.Delete(path); } catch { }
+                }
+                else
+                {
+                    File.WriteAllText(path, JsonLite.Serialize(store), Encoding.UTF8);
+                }
+
+                return new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "path", path },
+                    { "updatedAt", nowStr },
+                    { "count", faultCount },
+                    { "message", "Đã lưu ghi chú lỗi tại: " + path }
+                };
+            }
+            catch (Exception ex)
+            {
+                return Fail("Không lưu được ghi chú lỗi: " + ex.Message);
+            }
+        }
+
+        private static string CleanShortHwName(object rawObj)
+        {
+            string s = Convert.ToString(rawObj ?? "").Trim();
+            if (string.IsNullOrEmpty(s)) return "—";
+            s = Regex.Replace(s, @"\(R\)|\(TM\)|\bCPU\b|\bProcessor\b|\bCorporation\b|\bCOMPUTER INC\.\b|\bCo\.,\s*Ltd\.?\b", "", RegexOptions.IgnoreCase);
+            s = Regex.Replace(s, @"\s+@\s*[\d\.]+\s*GHz.*$", "", RegexOptions.IgnoreCase);
+            s = Regex.Replace(s, @"^\d+th\s+Gen\s+", "", RegexOptions.IgnoreCase);
+            s = Regex.Replace(s, @"^NVIDIA\s+GeForce\s+", "", RegexOptions.IgnoreCase);
+            s = Regex.Replace(s, @"^Micro-Star\s+International", "MSI", RegexOptions.IgnoreCase);
+            s = Regex.Replace(s, @"^ASUSTeK", "ASUS", RegexOptions.IgnoreCase);
+            s = Regex.Replace(s, @"^Gigabyte\s+Technology", "GIGABYTE", RegexOptions.IgnoreCase);
+            s = Regex.Replace(s, @"\s{2,}", " ").Trim(' ', '-', ',', '.');
+            return string.IsNullOrEmpty(s) ? "—" : s;
+        }
+
+        private static string FriendlyFaultComponentName(string key, List<Dictionary<string, object>> disks)
+        {
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "cpu", "CPU / Tản nhiệt" },
+                { "ram", "Bộ nhớ RAM" },
+                { "gpu", "Card đồ họa (VGA)" },
+                { "disk", "Ổ cứng lưu trữ" },
+                { "board", "Mainboard / BIOS" },
+                { "battery", "Pin Laptop" },
+                { "fan", "Quạt tản nhiệt" },
+                { "ports", "Cổng kết nối (USB/HDMI/LAN)" },
+                { "body", "Vỏ máy / Bản lề" },
+                { "kb", "Bàn phím" },
+                { "lcd", "Màn hình" },
+                { "spk", "Loa ngoài" },
+                { "mic", "Microphone" },
+                { "cam", "Camera / Webcam" },
+                { "touch", "Cảm ứng màn hình" },
+                { "tp", "Touchpad" },
+                { "wifi", "Wi-Fi / Bluetooth" },
+                { "fp", "Vân tay / Face ID" },
+                { "out", "Xuất hình HDMI / DP" },
+                { "chg", "Sạc & Cổng nguồn" }
+            };
+            string found;
+            if (map.TryGetValue(key ?? "", out found)) return found;
+
+            if (!string.IsNullOrEmpty(key) && key.StartsWith("disk_", StringComparison.OrdinalIgnoreCase))
+            {
+                int idx;
+                if (int.TryParse(key.Substring(5), out idx) && disks != null && idx >= 0 && idx < disks.Count)
+                {
+                    string letStr = Convert.ToString(disks[idx]["letters"] ?? "").Trim();
+                    string nm = CleanShortHwName(disks[idx]["name"]);
+                    return "Ổ cứng " + (!string.IsNullOrEmpty(letStr) ? (letStr + " ") : ("#" + (idx + 1) + " ")) + "(" + nm + ")";
+                }
+                return "Ổ cứng #" + key.Substring(5);
+            }
+            if (!string.IsNullOrEmpty(key) && key.StartsWith("custom_", StringComparison.OrdinalIgnoreCase))
+                return "Linh kiện / Ngoại vi khác";
+            return key ?? "Linh kiện";
+        }
+
+        private Dictionary<string, object> ExportFullHtmlReport(string testsJson, string faultsJson)
         {
             try
             {
                 var specs = _hw.GetSpecsSnapshot(false);
-                var live = _hw.GetLiveSnapshot();
                 var stress = _stress.GetAllState();
+                var benchSt = StorageDeepInspector.GetAsyncBenchmarkStatus();
+                var benchByLet = (benchSt != null && benchSt.ContainsKey("completed"))
+                    ? benchSt["completed"] as Dictionary<string, object>
+                    : null;
+
+                // Đọc và gộp cả dữ liệu lỗi truyền lên lẫn tệp lưu trên đĩa
+                var testDict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                var faultDict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                try
+                {
+                    string mTmp, sTmp;
+                    string savedPath = GetMachineFaultNotesPath(out mTmp, out sTmp);
+                    if (File.Exists(savedPath))
+                    {
+                        var diskSaved = JsonLite.ParseFlatObject(File.ReadAllText(savedPath, Encoding.UTF8));
+                        foreach (var kv in diskSaved)
+                        {
+                            if (string.Equals(kv.Key, "_updatedAt", StringComparison.OrdinalIgnoreCase)) continue;
+                            if (kv.Key.StartsWith("r_", StringComparison.OrdinalIgnoreCase))
+                                testDict[kv.Key.Substring(2)] = kv.Value;
+                            else if (!string.IsNullOrWhiteSpace(kv.Value))
+                                faultDict[kv.Key] = kv.Value.Trim();
+                        }
+                    }
+                }
+                catch { }
+
+                var parsedTests = JsonLite.ParseFlatObject(testsJson);
+                if (!string.IsNullOrWhiteSpace(testsJson))
+                {
+                    testDict.Clear();
+                    foreach (var kv in parsedTests)
+                    {
+                        if (!string.IsNullOrWhiteSpace(kv.Key) && !string.IsNullOrWhiteSpace(kv.Value)
+                            && !string.Equals(kv.Value.Trim(), "skip", StringComparison.OrdinalIgnoreCase))
+                            testDict[kv.Key.Trim()] = kv.Value.Trim();
+                    }
+                }
+                foreach (var kv in JsonLite.ParseFlatObject(faultsJson))
+                {
+                    if (!string.IsNullOrWhiteSpace(kv.Key))
+                    {
+                        if (string.IsNullOrWhiteSpace(kv.Value)) faultDict.Remove(kv.Key.Trim());
+                        else faultDict[kv.Key.Trim()] = kv.Value.Trim();
+                    }
+                }
+
+                // Tự động đồng bộ lưu lại xuống đĩa khi xuất phiếu
+                SaveHardwareFaults(new Dictionary<string, string>
+                {
+                    { "testsJson", JsonLite.Serialize(testDict) },
+                    { "faultsJson", JsonLite.Serialize(faultDict) }
+                });
 
                 string dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "reports");
                 Directory.CreateDirectory(dir);
@@ -4429,244 +5258,344 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
                 var disks = specs["disks"] as List<Dictionary<string, object>>;
                 var gpus = specs["gpus"] as List<Dictionary<string, object>>;
                 var disps = specs["displays"] as List<Dictionary<string, object>>;
-                var wifis = HardwareService.ReadSavedWifiProfiles();
 
                 string biosSerial = board != null && board.ContainsKey("biosSerial") ? Convert.ToString(board["biosSerial"]) : "—";
                 string boardSerial = board != null && board.ContainsKey("serial") ? Convert.ToString(board["serial"]) : "—";
                 string sysSerial = (!string.IsNullOrEmpty(biosSerial) && biosSerial != "—" && biosSerial.IndexOf("Default", StringComparison.OrdinalIgnoreCase) < 0 && biosSerial.IndexOf("To be filled", StringComparison.OrdinalIgnoreCase) < 0)
                     ? biosSerial : boardSerial;
                 string sku = board != null && board.ContainsKey("sku") ? Convert.ToString(board["sku"]) : "—";
-                string winAct = board != null && board.ContainsKey("activation") ? Convert.ToString(board["activation"]) : "—";
+                string osShort = Regex.Replace(Convert.ToString(specs["os"] ?? "Windows"), @"^Microsoft\s+", "", RegexOptions.IgnoreCase).Trim();
+                string winActRaw = board != null && board.ContainsKey("activation") ? Convert.ToString(board["activation"] ?? "") : "";
+                string winActShort = winActRaw.IndexOf("Đã kích hoạt", StringComparison.OrdinalIgnoreCase) >= 0 || winActRaw.IndexOf("Licensed", StringComparison.OrdinalIgnoreCase) >= 0
+                    ? "Bản quyền số" : (string.IsNullOrEmpty(winActRaw) ? "" : winActRaw);
+
+                string techGeneralNote = faultDict.ContainsKey("_note") ? faultDict["_note"] : "";
+
+                // Gom danh sách tất cả lỗi phần cứng đã ghi nhận (ngắn gọn, nổi bật)
+                var faultRows = new List<KeyValuePair<string, string>>();
+                foreach (var kv in faultDict)
+                {
+                    if (string.Equals(kv.Key, "_note", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!string.IsNullOrWhiteSpace(kv.Value))
+                        faultRows.Add(new KeyValuePair<string, string>(FriendlyFaultComponentName(kv.Key, disks), kv.Value.Trim()));
+                }
+                // Nếu có bài test đánh dấu 'fail' mà chưa nhập chữ mô tả riêng -> vẫn liệt kê rõ để không bỏ sót
+                foreach (var kv in testDict)
+                {
+                    if (string.Equals(kv.Value, "fail", StringComparison.OrdinalIgnoreCase) && !faultDict.ContainsKey(kv.Key))
+                        faultRows.Add(new KeyValuePair<string, string>(FriendlyFaultComponentName(kv.Key, disks), "Phát hiện lỗi khi test chức năng"));
+                }
+
+                bool anyDiskBad = disks != null && disks.Any(d => (!d.ContainsKey("hasSmart") || Convert.ToBoolean(d["hasSmart"])) && Convert.ToInt32(d["health"]) < 65);
+                bool anyDiskWarn = disks != null && disks.Any(d => (!d.ContainsKey("hasSmart") || Convert.ToBoolean(d["hasSmart"])) && Convert.ToInt32(d["health"]) < 82);
+                bool batWarn = bat != null && Convert.ToBoolean(bat["hasBattery"]) && Convert.ToDouble(bat["healthPct"]) < 72;
+                bool biosLocked = board != null && board.ContainsKey("biosPassState") && Convert.ToString(board["biosPassState"]) == "locked";
+
+                string badgeCls = (faultRows.Count > 0 || anyDiskBad || biosLocked) ? "b-bad" : ((anyDiskWarn || batWarn) ? "b-warn" : "b-good");
+                string badgeTxt = faultRows.Count > 0
+                    ? ("CÓ " + faultRows.Count + " LỖI GHI NHẬN")
+                    : ((anyDiskBad || biosLocked) ? "CẦN KIỂM TRA PHẦN CỨNG" : ((anyDiskWarn || batWarn) ? "HOẠT ĐỘNG · CÓ HAO MÒN" : "ĐẠT CHUẨN · KHÔNG LỖI"));
 
                 var sb = new StringBuilder(12288);
-                sb.AppendLine("<!DOCTYPE html><html lang='vi'><head><meta charset='utf-8'><title>Phiếu Kiểm Tra Máy - LapTool</title>");
+                sb.AppendLine("<!DOCTYPE html><html lang='vi'><head><meta charset='utf-8'><title>Phiếu Kiểm Tra Phần Cứng - " + Html(CleanShortHwName(specs["machine"])) + "</title>");
                 sb.AppendLine("<style>"
                     + "*{box-sizing:border-box}"
-                    + "body{font-family:'Segoe UI',system-ui,sans-serif;background:#eef2f7;color:#111827;margin:0;padding:24px;font-size:13.5px;line-height:1.45}"
-                    + ".sheet{max-width:940px;margin:0 auto;background:#fff;border-radius:14px;padding:28px 32px;box-shadow:0 8px 30px rgba(15,23,42,.08);border:1px solid #e2e8f0}"
-                    + ".hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding-bottom:16px;border-bottom:2px solid #0d63c9}"
-                    + "h1{margin:0 0 4px;font-size:20px;color:#0d63c9;letter-spacing:.01em}"
-                    + ".meta{color:#475569;font-size:12.5px;margin-top:2px}"
-                    + ".kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 8px}"
-                    + ".kpi{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px}"
-                    + ".kpi small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#64748b;font-weight:600}"
-                    + ".kpi b{display:block;font-size:14px;margin-top:3px;color:#0f172a}"
-                    + "h2{font-size:14px;margin:18px 0 8px;padding-left:10px;border-left:3.5px solid #0d63c9;text-transform:uppercase;letter-spacing:.04em;color:#1e293b}"
-                    + "table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:8px;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden}"
-                    + "th,td{text-align:left;padding:7.5px 10px;border-bottom:1px solid #eef2f6}"
-                    + "th{color:#475569;font-weight:600;background:#f8fafc;font-size:12px}"
+                    + "body{font-family:'Segoe UI',Inter,system-ui,sans-serif;background:#f1f5f9;color:#0f172a;margin:0;padding:20px;font-size:13px;line-height:1.4}"
+                    + ".sheet{max-width:860px;margin:0 auto;background:#fff;border-radius:10px;padding:22px 26px;border:1px solid #cbd5e1;box-shadow:0 6px 24px rgba(15,23,42,.06)}"
+                    + ".hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:12px;border-bottom:2px solid #0f172a}"
+                    + "h1{margin:0;font-size:17.5px;font-weight:700;letter-spacing:.01em;color:#0f172a}"
+                    + ".sub{color:#475569;font-size:12px;margin-top:4px}"
+                    + ".sub b{color:#0f172a}"
+                    + ".mono{font-family:Consolas,'JetBrains Mono',monospace}"
+                    + ".hdr-r{display:flex;align-items:center;gap:8px;flex-shrink:0}"
+                    + ".st-badge{display:inline-block;padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:700;letter-spacing:.03em}"
+                    + ".b-good{background:#dcfce7;color:#166534;border:1px solid #86efac}"
+                    + ".b-warn{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}"
+                    + ".b-bad{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}"
+                    + ".btn-pr{padding:6px 13px;border-radius:6px;border:1px solid #0f172a;background:#0f172a;color:#fff;cursor:pointer;font-weight:600;font-size:12px}"
+                    + "h2{font-size:12px;font-weight:700;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.06em;color:#334155;display:flex;align-items:center;gap:6px}"
+                    + "h2::before{content:'';width:3px;height:12px;background:#0891b2;display:inline-block;border-radius:2px}"
+                    + ".fault-box{margin-top:12px;border:1.5px solid #ef4444;background:#fef2f2;border-radius:8px;padding:10px 13px}"
+                    + ".fault-h{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#b91c1c;margin-bottom:6px}"
+                    + ".fault-ul{margin:0;padding-left:18px}"
+                    + ".fault-ul li{margin:3px 0;color:#7f1d1d;font-size:12.8px}"
+                    + ".fault-ul li b{color:#991b1b}"
+                    + ".note-box{margin-top:10px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:7px;padding:8px 12px;font-size:12.5px;color:#334155}"
+                    + "table{width:100%;border-collapse:collapse;font-size:12.5px;border:1px solid #e2e8f0;border-radius:7px;overflow:hidden}"
+                    + "th,td{text-align:left;padding:6.5px 10px;border-bottom:1px solid #e2e8f0;vertical-align:top}"
+                    + "th{background:#f8fafc;color:#475569;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em}"
                     + "tr:last-child td{border-bottom:0}"
-                    + ".good{color:#15803d;font-weight:600} .warn{color:#b45309;font-weight:600} .bad{color:#b91c1c;font-weight:600}"
-                    + ".pill{display:inline-block;padding:2px 8px;border-radius:99px;background:#f1f5f9;border:1px solid #cbd5e1;font-size:12px;margin:2px 4px 2px 0}"
-                    + ".signs{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px;padding-top:16px;border-top:1px dashed #cbd5e1;text-align:center;color:#475569;font-size:12.5px}"
-                    + ".signs b{display:block;color:#0f172a;margin-bottom:44px}"
-                    + "@media print{body{background:#fff;padding:0}.sheet{box-shadow:none;border:0;padding:10px}.noprint{display:none}.kpis{grid-template-columns:repeat(4,1fr)}}"
+                    + ".c-lbl{width:130px;font-weight:600;color:#1e293b;white-space:nowrap}"
+                    + ".c-st{width:190px;white-space:nowrap}"
+                    + ".good{color:#15803d;font-weight:600}.warn{color:#b45309;font-weight:600}.bad{color:#b91c1c;font-weight:600}.muted{color:#64748b}"
+                    + ".tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid #e2e8f0;border-radius:7px;overflow:hidden;font-size:12.3px}"
+                    + ".tcell{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-bottom:1px solid #e2e8f0;border-right:1px solid #e2e8f0}"
+                    + ".tcell:nth-child(2n){border-right:0}"
+                    + ".signs{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:18px;padding-top:12px;border-top:1px dashed #cbd5e1;text-align:center;color:#64748b;font-size:12px}"
+                    + ".signs b{display:block;color:#0f172a;margin-bottom:38px;font-size:12.5px}"
+                    + "@media print{body{background:#fff;padding:0;font-size:12px}.sheet{box-shadow:none;border:0;padding:6px 10px;max-width:100%}.noprint{display:none}}"
                     + "</style></head><body><div class='sheet'>");
 
-                sb.AppendLine("<div class='hdr'><div><h1>PHIẾU KIỂM TRA CẤU HÌNH &amp; SỨC KHỎE MÁY TÍNH</h1>");
-                sb.AppendFormat("<div class='meta'><b>Thiết bị:</b> {0}{1} · <b>Serial:</b> <span style='font-family:Consolas,monospace'>{2}</span></div>",
-                    Html(specs["machine"]),
-                    (!string.IsNullOrEmpty(sku) && sku != "—" && Convert.ToString(specs["machine"]).IndexOf(sku, StringComparison.OrdinalIgnoreCase) < 0) ? (" (" + Html(sku) + ")") : "",
-                    Html(sysSerial));
-                sb.AppendFormat("<div class='meta'><b>Hệ điều hành:</b> {0} · <b>Bản quyền:</b> {1} · <b>Thời điểm xuất:</b> {2:dd/MM/yyyy HH:mm}</div></div>",
-                    Html(specs["os"]), Html(winAct), DateTime.Now);
-                sb.AppendLine("<button class='noprint' onclick='window.print()' style='padding:8px 16px;border-radius:8px;border:0;background:#0d63c9;color:#fff;cursor:pointer;font-weight:600'>In / Lưu PDF</button></div>");
+                // HEADER NGẮN GỌN
+                string modelClean = CleanShortHwName(specs["machine"]);
+                if (!string.IsNullOrEmpty(sku) && sku != "—" && sku.IndexOf("Default", StringComparison.OrdinalIgnoreCase) < 0 && sku.IndexOf("SKU", StringComparison.OrdinalIgnoreCase) < 0 && modelClean.IndexOf(sku, StringComparison.OrdinalIgnoreCase) < 0)
+                    modelClean += " (" + sku + ")";
 
-                // Executive KPI summary
-                string kpiCpu = cpu != null ? Html(cpu["name"]) : "—";
-                string kpiRam = ram != null ? (ram["totalGb"] + " GB " + Html(ram["gen"]) + " (" + ram["usedSlots"] + "/" + ram["totalSlots"] + " khe)") : "—";
-                string kpiDisk = "—";
-                if (disks != null && disks.Count > 0)
+                sb.AppendLine("<div class='hdr'><div>");
+                sb.AppendLine("<h1>PHIẾU KIỂM TRA LINH KIỆN &amp; SỨC KHỎE MÁY TÍNH</h1>");
+                sb.AppendFormat("<div class='sub'><b>Máy:</b> {0} &nbsp;·&nbsp; <b>Serial:</b> <span class='mono'>{1}</span> &nbsp;·&nbsp; <b>HĐH:</b> {2}{3} &nbsp;·&nbsp; <b>Ngày:</b> {4:dd/MM/yyyy HH:mm}</div>",
+                    Html(modelClean),
+                    Html(sysSerial),
+                    Html(osShort),
+                    !string.IsNullOrEmpty(winActShort) ? (" (" + Html(winActShort) + ")") : "",
+                    DateTime.Now);
+                sb.AppendLine("</div><div class='hdr-r'>");
+                sb.AppendFormat("<span class='st-badge {0}'>{1}</span>", badgeCls, Html(badgeTxt));
+                sb.AppendLine("<button class='btn-pr noprint' onclick='window.print()'>In / Lưu PDF</button>");
+                sb.AppendLine("</div></div>");
+
+                // KHỐI NỔI BẬT: LỖI PHẦN CỨNG GHI NHẬN (NẾU CÓ)
+                if (faultRows.Count > 0)
                 {
-                    bool d0Smart = !disks[0].ContainsKey("hasSmart") || Convert.ToBoolean(disks[0]["hasSmart"]);
-                    kpiDisk = Html(disks[0]["cap"]) + " · " + (d0Smart ? ("Sức khỏe " + disks[0]["health"] + "%") : "Chưa đọc SMART");
+                    sb.AppendLine("<div class='fault-box'><div class='fault-h'>Ghi nhận lỗi phần cứng / ngoại vi (" + faultRows.Count + " mục)</div><ul class='fault-ul'>");
+                    foreach (var fr in faultRows)
+                    {
+                        sb.AppendFormat("<li><b>{0}:</b> {1}</li>", Html(fr.Key), Html(fr.Value));
+                    }
+                    sb.AppendLine("</ul></div>");
                 }
-                string kpiBat = (bat != null && Convert.ToBoolean(bat["hasBattery"]))
-                    ? (bat["healthPct"] + "% (" + Math.Round(Convert.ToDouble(bat["full"]) / 1000.0, 1) + "/" + Math.Round(Convert.ToDouble(bat["design"]) / 1000.0, 1) + " Wh)")
-                    : "Máy bàn (Nguồn AC)";
+                if (!string.IsNullOrWhiteSpace(techGeneralNote))
+                {
+                    sb.AppendFormat("<div class='note-box'><b>Ghi chú kỹ thuật:</b> {0}</div>", Html(techGeneralNote));
+                }
 
-                sb.Append("<div class='kpis'>");
-                sb.AppendFormat("<div class='kpi'><small>Bộ vi xử lý (CPU)</small><b>{0}</b></div>", kpiCpu);
-                sb.AppendFormat("<div class='kpi'><small>Bộ nhớ RAM</small><b>{0}</b></div>", kpiRam);
-                sb.AppendFormat("<div class='kpi'><small>Ổ cứng chính</small><b>{0}</b></div>", kpiDisk);
-                sb.AppendFormat("<div class='kpi'><small>Tình trạng Pin</small><b>{0}</b></div>", kpiBat);
-                sb.AppendLine("</div>");
+                // 1. BẢNG TỔNG HỢP LINH KIỆN PHẦN CỨNG (GỌN, SÚC TÍCH, DỄ ĐỌC)
+                sb.AppendLine("<h2>1. Linh kiện phần cứng &amp; Sức khỏe</h2>");
+                sb.AppendLine("<table><tr><th class='c-lbl'>Linh kiện</th><th>Thông số chính</th><th class='c-st'>Tình trạng</th></tr>");
 
-                // 1. CPU & GPU
-                sb.AppendLine("<h2>1. Bộ vi xử lý (CPU) &amp; Card đồ họa (GPU)</h2><table><tr><th style='width:22%'>Thành phần</th><th>Thông số chi tiết</th></tr>");
+                // Mainboard & BIOS
+                if (board != null)
+                {
+                    string mbMaker = CleanShortHwName(board.ContainsKey("maker") ? board["maker"] : "");
+                    string mbModel = CleanShortHwName(board.ContainsKey("model") ? board["model"] : "");
+                    string mbName = (mbMaker != "—" && mbModel != "—" && mbModel.IndexOf(mbMaker, StringComparison.OrdinalIgnoreCase) < 0)
+                        ? (mbMaker + " " + mbModel) : (mbModel != "—" ? mbModel : mbMaker);
+                    string biosVer = board.ContainsKey("biosVer") ? Convert.ToString(board["biosVer"] ?? "") : "";
+                    int probCnt = (board.ContainsKey("problemDevices") && board["problemDevices"] is List<Dictionary<string, object>>)
+                        ? ((List<Dictionary<string, object>>)board["problemDevices"]).Count : 0;
+
+                    string mbStat = faultDict.ContainsKey("board")
+                        ? ("<span class='bad'>Lỗi: " + Html(faultDict["board"]) + "</span>")
+                        : (biosLocked ? "<span class='bad'>Đang khóa Pass BIOS</span>"
+                        : (probCnt > 0 ? ("<span class='warn'>Thiếu " + probCnt + " driver</span>") : "<span class='good'>Ổn định</span>"));
+                    sb.AppendFormat("<tr><td class='c-lbl'>Mainboard</td><td><b>{0}</b>{1}</td><td>{2}</td></tr>",
+                        Html(mbName),
+                        !string.IsNullOrEmpty(biosVer) && biosVer != "—" ? (" <span class='muted'>· BIOS " + Html(biosVer) + "</span>") : "",
+                        mbStat);
+                }
+
+                // CPU
                 if (cpu != null)
                 {
-                    sb.AppendFormat("<tr><td><b>Vi xử lý (CPU)</b></td><td><b>{0}</b> · {1} · {2} luồng · Xung gốc {3} GHz</td></tr>",
-                        Html(cpu["name"]), Html(cpu["coreDesc"]), cpu["threads"], cpu["baseGhz"]);
+                    string cName = CleanShortHwName(cpu["name"]);
+                    string cCores = cpu.ContainsKey("cores") ? Convert.ToString(cpu["cores"]) : "";
+                    string cThreads = Convert.ToString(cpu["threads"] ?? "");
+                    string coreShort = (!string.IsNullOrEmpty(cCores) && cCores != "0") ? (cCores + " nhân / " + cThreads + " luồng") : (cThreads + " luồng");
+                    string cpuSt = faultDict.ContainsKey("cpu")
+                        ? ("<span class='bad'>Lỗi: " + Html(faultDict["cpu"]) + "</span>")
+                        : "<span class='good'>Hoạt động tốt</span>";
+                    sb.AppendFormat("<tr><td class='c-lbl'>CPU</td><td><b>{0}</b> <span class='muted'>· {1}</span></td><td>{2}</td></tr>",
+                        Html(cName), Html(coreShort), cpuSt);
                 }
-                if (gpus != null)
-                {
-                    foreach (var g in gpus)
-                    {
-                        int tgp = g.ContainsKey("tgpW") ? Convert.ToInt32(g["tgpW"]) : 0;
-                        string tgpTxt = tgp > 0 ? (" · Công suất TGP: <b>" + tgp + "W</b>") : "";
-                        sb.AppendFormat("<tr><td><b>{0}</b></td><td><b>{1}</b> · VRAM: {2}{3}</td></tr>",
-                            Convert.ToBoolean(g["isDiscrete"]) ? "Card rời (GPU)" : "Đồ họa tích hợp",
-                            Html(g["name"]), Html(g["vramText"]), tgpTxt);
-                    }
-                }
-                sb.AppendLine("</table>");
 
-                // 2. RAM
+                // RAM
                 if (ram != null)
                 {
-                    sb.AppendFormat("<h2>2. Bộ nhớ RAM ({0} GB · {1} · {2}/{3} khe)</h2>", ram["totalGb"], Html(ram["channel"]), ram["usedSlots"], ram["totalSlots"]);
-                    sb.AppendLine("<table><tr><th>Khe cắm</th><th>Loại</th><th>Dung lượng</th><th>Hãng sản xuất</th><th>Tốc độ</th></tr>");
+                    string ramMain = string.Format("<b>{0} GB {1}</b>{2}",
+                        ram["totalGb"],
+                        Html(ram["gen"]),
+                        Convert.ToInt32(ram["speed"]) > 0 ? (" " + ram["speed"]) : "");
+                    var slotParts = new List<string>();
                     var slots = ram["slots"] as List<Dictionary<string, object>>;
                     if (slots != null)
                     {
                         foreach (var sl in slots)
                         {
-                            bool pop = Convert.ToBoolean(sl["populated"]);
+                            if (!Convert.ToBoolean(sl["populated"])) continue;
                             bool ob = Convert.ToBoolean(sl["isOnboard"]);
-                            sb.AppendFormat("<tr><td>{0}</td><td>{1}</td><td>{2}</td><td>{3}</td><td>{4}</td></tr>",
-                                Html(sl["locator"]),
-                                !pop ? "<span style='color:#64748b'>Khe trống</span>" : (ob ? "<span class='warn'>Onboard (Hàn main)</span>" : "<span class='good'>Rời (Nâng cấp được)</span>"),
-                                pop ? ("<b>" + sl["sizeGb"] + " GB</b> " + sl["memType"]) : "—",
-                                pop ? Html(sl["maker"]) : "—",
-                                pop ? (sl["cfgSpeed"] + " MT/s") : "—");
+                            string mk = CleanShortHwName(sl["maker"]);
+                            if (mk == "—" || mk.Equals("Unknown", StringComparison.OrdinalIgnoreCase)) mk = "";
+                            slotParts.Add(sl["sizeGb"] + "GB" + (ob ? " Onboard" : (!string.IsNullOrEmpty(mk) ? (" " + mk) : "")));
                         }
                     }
-                    sb.AppendLine("</table>");
+                    string slotSummary = string.Format("{0}/{1} khe", ram["usedSlots"], ram["totalSlots"])
+                        + (slotParts.Count > 0 ? (" (" + string.Join(" + ", slotParts.ToArray()) + ")") : "");
+                    string ramSt = faultDict.ContainsKey("ram")
+                        ? ("<span class='bad'>Lỗi: " + Html(faultDict["ram"]) + "</span>")
+                        : "<span class='good'>Hoạt động tốt</span>";
+                    sb.AppendFormat("<tr><td class='c-lbl'>RAM</td><td>{0} <span class='muted'>· {1}</span></td><td>{2}</td></tr>",
+                        ramMain, Html(slotSummary), ramSt);
                 }
 
-                // 3. Storage
+                // GPU / VGA
+                if (gpus != null && gpus.Count > 0)
+                {
+                    var gpuParts = new List<string>();
+                    foreach (var g in gpus)
+                    {
+                        bool disc = Convert.ToBoolean(g["isDiscrete"]);
+                        string gNm = CleanShortHwName(g["name"]);
+                        double vramGb = g.ContainsKey("vramGb") ? Convert.ToDouble(g["vramGb"]) : 0;
+                        int tgp = g.ContainsKey("tgpW") ? Convert.ToInt32(g["tgpW"]) : 0;
+                        string extra = (disc && vramGb > 0 ? (" " + vramGb + "GB") : "") + (tgp > 0 ? (" " + tgp + "W") : "");
+                        gpuParts.Add("<b>" + Html(gNm + extra) + "</b>" + (disc ? "" : " <span class='muted'>(Onboard)</span>"));
+                    }
+                    string gpuSt = faultDict.ContainsKey("gpu")
+                        ? ("<span class='bad'>Lỗi: " + Html(faultDict["gpu"]) + "</span>")
+                        : "<span class='good'>Hoạt động tốt</span>";
+                    sb.AppendFormat("<tr><td class='c-lbl'>Card đồ họa</td><td>{0}</td><td>{1}</td></tr>",
+                        string.Join(" &nbsp;+&nbsp; ", gpuParts.ToArray()), gpuSt);
+                }
+
+                // Ổ cứng (1 dòng gọn mỗi ổ + kèm tốc độ đọc/ghi nếu đã test)
                 if (disks != null && disks.Count > 0)
                 {
-                    sb.AppendLine("<h2>3. Ổ cứng lưu trữ</h2><table><tr><th>Tên ổ cứng</th><th>Loại</th><th>Dung lượng</th><th>Sức khỏe &amp; Căn cứ</th><th>Đã sử dụng</th><th>Đã ghi (TBW)</th></tr>");
-                    foreach (var d in disks)
+                    for (int di = 0; di < disks.Count; di++)
                     {
+                        var d = disks[di];
                         bool hasSm = !d.ContainsKey("hasSmart") || Convert.ToBoolean(d["hasSmart"]);
                         int h = Convert.ToInt32(d["health"]);
-                        string cls = !hasSm ? "warn" : (h >= 85 ? "good" : (h >= 65 ? "warn" : "bad"));
-                        string hSrc = d.ContainsKey("healthSource") ? Convert.ToString(d["healthSource"] ?? "") : "";
-                        string hCell = !hasSm ? "Chưa đọc SMART"
-                            : (h + "%" + (!string.IsNullOrEmpty(hSrc) ? (" <small style='color:#64748b;font-weight:400'>(" + Html(hSrc) + ")</small>") : ""));
+                        string hCls = !hasSm ? "warn" : (h >= 85 ? "good" : (h >= 65 ? "warn" : "bad"));
+                        string kindRaw = Convert.ToString(d["kind"] ?? "SSD");
+                        string kindTag = kindRaw.IndexOf("NVMe", StringComparison.OrdinalIgnoreCase) >= 0 ? "NVMe"
+                            : (kindRaw.IndexOf("SSD", StringComparison.OrdinalIgnoreCase) >= 0 ? "SATA SSD" : "HDD");
+                        string capShort = Convert.ToString((d.ContainsKey("capShort") && d["capShort"] != null ? d["capShort"] : d["cap"]) ?? "");
+                        string bLet = d.ContainsKey("benchLetter") ? Convert.ToString(d["benchLetter"] ?? "") : "";
+
                         double tbw = Convert.ToDouble(d["writtenTb"]);
-                        bool approx = d.ContainsKey("tbwApprox") && Convert.ToBoolean(d["tbwApprox"]);
-                        sb.AppendFormat("<tr><td><b>{0}</b> <span style='color:#64748b'>({1})</span></td><td>{2}</td><td><b>{3}</b></td><td class='{4}'>{5}</td><td>{6:N0} ngày ({7:N0} giờ)</td><td>{8}</td></tr>",
-                            Html(d["name"]), Html(d["letters"]), Html(d["kind"]), Html(d["cap"]), cls, hCell, d["days"], d["hours"],
-                            tbw > 0 ? ((approx ? "≈ " : "") + tbw + " TB") : "—");
+                        int days = Convert.ToInt32(d["days"]);
+                        var metaItems = new List<string>();
+                        if (days > 0) metaItems.Add(days.ToString("N0") + " ngày");
+                        if (tbw > 0) metaItems.Add("Ghi " + tbw.ToString("0.#", CultureInfo.InvariantCulture) + " TB");
+
+                        if (benchByLet != null && !string.IsNullOrEmpty(bLet) && benchByLet.ContainsKey(bLet))
+                        {
+                            var bObj = benchByLet[bLet] as Dictionary<string, object>;
+                            if (bObj != null && bObj.ContainsKey("seqRead"))
+                            {
+                                double sr = Convert.ToDouble(bObj["seqRead"]);
+                                double sw = bObj.ContainsKey("seqWrite") ? Convert.ToDouble(bObj["seqWrite"]) : 0;
+                                if (sr > 0)
+                                    metaItems.Add("Đọc " + Math.Round(sr) + (sw > 0 ? (" / Ghi " + Math.Round(sw)) : "") + " MB/s");
+                            }
+                        }
+
+                        string dFaultKey = "disk_" + di;
+                        string dFault = faultDict.ContainsKey(dFaultKey) ? faultDict[dFaultKey]
+                            : (di == 0 && faultDict.ContainsKey("disk") ? faultDict["disk"] : "");
+                        string dStat = !string.IsNullOrEmpty(dFault)
+                            ? ("<span class='bad'>Lỗi: " + Html(dFault) + "</span>")
+                            : (!hasSm ? "<span class='warn'>Chưa đọc SMART</span>" : ("<span class='" + hCls + "'>Sức khỏe " + h + "%</span>"));
+
+                        sb.AppendFormat("<tr><td class='c-lbl'>Ổ cứng {0}</td><td><b>{1} {2}</b> ({3}){4}</td><td>{5}</td></tr>",
+                            disks.Count > 1 ? ("#" + (di + 1)) : "",
+                            Html(kindTag),
+                            Html(capShort),
+                            Html(CleanShortHwName(d["name"])),
+                            metaItems.Count > 0 ? (" <span class='muted'>· " + Html(string.Join(" · ", metaItems.ToArray())) + "</span>") : "",
+                            dStat);
                     }
-                    sb.AppendLine("</table>");
                 }
 
-                // 4. Display & Battery
-                sb.AppendLine("<h2>4. Màn hình &amp; Pin</h2><table><tr><th style='width:22%'>Hạng mục</th><th>Thông số thực tế</th></tr>");
-                if (disps != null)
+                // Màn hình
+                if (disps != null && disps.Count > 0)
                 {
+                    var dpList = new List<string>();
                     foreach (var dp in disps)
                     {
-                        string gamutStr = "";
-                        if (dp.ContainsKey("hasGamut") && Convert.ToBoolean(dp["hasGamut"]))
-                            gamutStr = string.Format(" · Chuẩn màu (EDID): <b>{0}% sRGB</b> / <b>{1}% DCI-P3</b>", dp["srgbCov"], dp["p3Cov"]);
-                        string inchStr = Convert.ToDouble(dp["inches"]) > 0 ? (dp["inches"] + "\" · ") : "";
-                        sb.AppendFormat("<tr><td><b>Màn hình ({0})</b></td><td>{1}<b>{2}×{3} @ {4} Hz</b>{5}</td></tr>",
-                            Html(dp["name"]), inchStr, dp["maxW"], dp["maxH"], dp["maxHz"], gamutStr);
+                        double inch = Convert.ToDouble(dp["inches"]);
+                        string gamut = (dp.ContainsKey("hasGamut") && Convert.ToBoolean(dp["hasGamut"]))
+                            ? (" · " + dp["srgbCov"] + "% sRGB") : "";
+                        dpList.Add(string.Format("<b>{0}{1}×{2} {3}Hz</b>{4}",
+                            inch > 0 ? (inch + "\" ") : "",
+                            dp["maxW"], dp["maxH"], dp["maxHz"], Html(gamut)));
                     }
+                    string lcdFault = faultDict.ContainsKey("lcd") ? faultDict["lcd"] : "";
+                    string lcdSt = !string.IsNullOrEmpty(lcdFault)
+                        ? ("<span class='bad'>Lỗi: " + Html(lcdFault) + "</span>")
+                        : (testDict.ContainsKey("lcd") && testDict["lcd"] == "fail" ? "<span class='bad'>Có lỗi</span>" : "<span class='good'>Hiển thị tốt</span>");
+                    sb.AppendFormat("<tr><td class='c-lbl'>Màn hình</td><td>{0}</td><td>{1}</td></tr>",
+                        string.Join(" &nbsp;·&nbsp; ", dpList.ToArray()), lcdSt);
                 }
+
+                // Pin / Nguồn
                 if (bat != null)
                 {
                     if (Convert.ToBoolean(bat["hasBattery"]))
                     {
                         double fullWh = Math.Round(Convert.ToDouble(bat["full"]) / 1000.0, 1);
                         double desWh = Math.Round(Convert.ToDouble(bat["design"]) / 1000.0, 1);
-                        double hp = Convert.ToDouble(bat["healthPct"]);
+                        double hp = Math.Round(Convert.ToDouble(bat["healthPct"]), 0);
+                        int cyc = Convert.ToInt32(bat["cycles"]);
                         string bCls = hp >= 80 ? "good" : (hp >= 60 ? "warn" : "bad");
-                        sb.AppendFormat("<tr><td><b>Pin Laptop</b></td><td>Sức khỏe: <span class='{0}'>{1}%</span> · Dung lượng thực tế: <b>{2} / {3} Wh</b> ({4:N0} / {5:N0} mWh) · Chu kỳ sạc: {6} lần</td></tr>",
-                            bCls, hp, fullWh, desWh, bat["full"], bat["design"], bat["cycles"]);
+                        string batFault = faultDict.ContainsKey("battery") ? faultDict["battery"] : (faultDict.ContainsKey("chg") ? faultDict["chg"] : "");
+                        string batSt = !string.IsNullOrEmpty(batFault)
+                            ? ("<span class='bad'>Lỗi: " + Html(batFault) + "</span>")
+                            : ("<span class='" + bCls + "'>Sức khỏe " + hp + "%</span>");
+                        sb.AppendFormat("<tr><td class='c-lbl'>Pin Laptop</td><td><b>{0} / {1} Wh</b>{2}</td><td>{3}</td></tr>",
+                            fullWh.ToString("0.#", CultureInfo.InvariantCulture),
+                            desWh.ToString("0.#", CultureInfo.InvariantCulture),
+                            cyc > 0 ? (" <span class='muted'>· " + cyc + " chu kỳ sạc</span>") : "",
+                            batSt);
                     }
                     else
                     {
-                        sb.AppendLine("<tr><td><b>Pin</b></td><td>Máy bàn (Desktop PC — Sử dụng nguồn AC trực tiếp)</td></tr>");
+                        sb.AppendLine("<tr><td class='c-lbl'>Nguồn điện</td><td>Máy bàn (Nguồn AC trực tiếp)</td><td><span class='good'>Ổn định</span></td></tr>");
                     }
                 }
                 sb.AppendLine("</table>");
 
-                // 5. Saved Wi-Fi history (top 15)
-                sb.AppendFormat("<h2>5. Lịch sử mạng Wi-Fi đã từng kết nối ({0} mạng)</h2>", wifis.Count);
-                if (wifis.Count > 0)
+                // 2. KẾT QUẢ TEST CHỨC NĂNG & STRESS TEST (LƯỚI 2 CỘT NGẮN GỌN)
+                var checkCells = new List<string>();
+                string[] fnOrder = new[] { "kb", "lcd", "spk", "mic", "cam", "touch", "tp", "wifi", "fp", "chg", "ports", "body" };
+                foreach (var fk in fnOrder)
                 {
-                    sb.Append("<div style='padding:6px 0 4px'>");
-                    int showWifi = Math.Min(15, wifis.Count);
-                    for (int wi = 0; wi < showWifi; wi++)
-                    {
-                        string ssid = Convert.ToString(wifis[wi]["ssid"]);
-                        string dt = Convert.ToString(wifis[wi]["date"]);
-                        sb.AppendFormat("<span class='pill'><b>{0}</b>{1}</span>",
-                            Html(ssid), !string.IsNullOrEmpty(dt) ? (" · " + Html(dt.Split(' ')[0])) : "");
-                    }
-                    if (wifis.Count > showWifi)
-                        sb.AppendFormat("<span class='pill'>+{0} mạng khác</span>", wifis.Count - showWifi);
-                    sb.AppendLine("</div>");
-                }
-                else
-                {
-                    sb.AppendLine("<div class='meta'>Chưa có mạng Wi-Fi nào được lưu trên máy.</div>");
+                    bool hasRes = testDict.ContainsKey(fk) && !string.Equals(testDict[fk], "skip", StringComparison.OrdinalIgnoreCase);
+                    bool hasNote = faultDict.ContainsKey(fk) && !string.IsNullOrWhiteSpace(faultDict[fk]);
+                    if (!hasRes && !hasNote) continue;
+
+                    string lbl = FriendlyFaultComponentName(fk, disks);
+                    bool isFail = hasNote || (hasRes && string.Equals(testDict[fk], "fail", StringComparison.OrdinalIgnoreCase));
+                    string valHtml = isFail
+                        ? ("<span class='bad'>✖ " + Html(hasNote ? faultDict[fk] : "Có lỗi") + "</span>")
+                        : "<span class='good'>✔ Đạt</span>";
+                    checkCells.Add("<div class='tcell'><span><b>" + Html(lbl) + "</b></span>" + valHtml + "</div>");
                 }
 
-                // 6. Functional tests & Stress Test results
-                var testDict = JsonLite.ParseFlatObject(testsJson);
-                var testNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    { "kb", "Bàn phím & Chống kẹt phím" },
-                    { "lcd", "Màn hình (Điểm chết & Ám màu)" },
-                    { "spk", "Loa Trái / Phải & Rè màng loa" },
-                    { "mic", "Microphone (Thu phát lại)" },
-                    { "cam", "Camera / Webcam" },
-                    { "touch", "Màn hình cảm ứng" },
-                    { "tp", "Touchpad & Cử chỉ" },
-                    { "usb", "Cổng USB / Type-C" },
-                    { "wifi", "Wi-Fi, Bluetooth & Ping" },
-                    { "fp", "Vân tay / Windows Hello" },
-                    { "out", "Cổng xuất hình HDMI / DP" },
-                    { "chg", "Sạc & Công suất nguồn" }
-                };
-
-                var stressDone = new List<KeyValuePair<string, Dictionary<string, object>>>();
                 if (stress != null)
                 {
                     foreach (var sk in new[] { "cpu", "gpu", "ram", "disk" })
                     {
-                        if (stress.ContainsKey(sk))
-                        {
-                            var stObj = stress[sk] as Dictionary<string, object>;
-                            if (stObj != null && stObj.ContainsKey("res") && stObj["res"] is Dictionary<string, object>)
-                                stressDone.Add(new KeyValuePair<string, Dictionary<string, object>>(sk, (Dictionary<string, object>)stObj["res"]));
-                        }
-                    }
-                }
-
-                if (testDict.Count > 0 || stressDone.Count > 0)
-                {
-                    sb.AppendLine("<h2>6. Kết quả kiểm tra chức năng &amp; Stress Test</h2><table><tr><th>Hạng mục kiểm tra</th><th>Kết quả / Đánh giá</th></tr>");
-                    foreach (var kv in testDict)
-                    {
-                        bool pass = kv.Value == "pass";
-                        string label = testNames.ContainsKey(kv.Key) ? testNames[kv.Key] : kv.Key.ToUpperInvariant();
-                        sb.AppendFormat("<tr><td>{0}</td><td class='{1}'>{2}</td></tr>",
-                            Html(label), pass ? "good" : "bad", pass ? "✔ Đạt (Hoạt động tốt)" : "✖ Có lỗi");
-                    }
-                    foreach (var stPair in stressDone)
-                    {
-                        string title = stPair.Key == "cpu" ? "Stress Test CPU"
-                                     : stPair.Key == "gpu" ? "Stress Test GPU"
-                                     : stPair.Key == "ram" ? "Test lỗi bit RAM"
-                                     : "Test đọc Ổ cứng (0 ghi)";
-                        string vCls = Convert.ToString(stPair.Value["verdict"]);
+                        if (!stress.ContainsKey(sk)) continue;
+                        var stObj = stress[sk] as Dictionary<string, object>;
+                        if (stObj == null || !stObj.ContainsKey("res") || !(stObj["res"] is Dictionary<string, object>)) continue;
+                        var resObj = (Dictionary<string, object>)stObj["res"];
+                        string title = sk == "cpu" ? "Tải nặng CPU" : sk == "gpu" ? "Tải nặng GPU" : sk == "ram" ? "Test lỗi bit RAM" : "Test đọc Ổ cứng";
+                        string vCls = Convert.ToString(resObj["verdict"]);
                         if (vCls != "good" && vCls != "warn" && vCls != "bad") vCls = "good";
-                        sb.AppendFormat("<tr><td>{0}</td><td class='{1}'>{2}</td></tr>",
-                            title, vCls, Html(stPair.Value["vt"]));
+                        checkCells.Add("<div class='tcell'><span><b>" + title + "</b></span><span class='" + vCls + "'>" + Html(resObj["vt"]) + "</span></div>");
                     }
-                    sb.AppendLine("</table>");
                 }
 
-                sb.AppendLine("<div class='signs'><div><b>Kỹ thuật viên kiểm tra</b><span>(Ký &amp; ghi rõ họ tên)</span></div><div><b>Xác nhận của khách hàng</b><span>(Ký &amp; ghi rõ họ tên)</span></div></div>");
+                if (checkCells.Count > 0)
+                {
+                    sb.AppendLine("<h2>2. Kết quả test ngoại vi &amp; Tải thực tế</h2><div class='tgrid'>");
+                    foreach (var cHtml in checkCells) sb.AppendLine(cHtml);
+                    if (checkCells.Count % 2 == 1) sb.AppendLine("<div class='tcell'><span></span><span></span></div>");
+                    sb.AppendLine("</div>");
+                }
+
+                sb.AppendLine("<div class='signs'><div><b>Kỹ thuật viên kiểm tra</b><span>(Ký &amp; ghi rõ họ tên)</span></div><div><b>Khách hàng xác nhận</b><span>(Ký &amp; ghi rõ họ tên)</span></div></div>");
                 sb.AppendLine("</div></body></html>");
                 File.WriteAllText(file, sb.ToString(), Encoding.UTF8);
                 try { Process.Start(new ProcessStartInfo(file) { UseShellExecute = true }); } catch { }
@@ -4675,7 +5604,7 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
                 {
                     { "ok", true },
                     { "path", file },
-                    { "message", "Đã xuất và mở Phiếu báo cáo kiểm tra tại: " + file }
+                    { "message", "Đã xuất Phiếu kiểm tra gọn mới tại: " + file }
                 };
             }
             catch (Exception ex)

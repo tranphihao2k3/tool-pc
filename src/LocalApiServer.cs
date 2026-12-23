@@ -301,19 +301,27 @@ namespace LapDoctor
                     var args = JsonLite.ParseFlatObject(body);
                     string letter = args.ContainsKey("letter") ? args["letter"] : "C";
                     var br = StorageDeepInspector.RunLiveDiskBenchmark(letter);
-                    return new Dictionary<string, object>
-                    {
-                        { "ok", br.Ok },
-                        { "letter", br.DriveLetter },
-                        { "seqRead", br.SeqReadMBs },
-                        { "seqWrite", br.SeqWriteMBs },
-                        { "r4kRead", br.Rand4KReadMBs },
-                        { "r4kWrite", br.Rand4KWriteMBs },
-                        { "r4kReadIops", br.Rand4KReadIops },
-                        { "r4kWriteIops", br.Rand4KWriteIops },
-                        { "testedAt", br.TestedAt ?? "" },
-                        { "message", br.Message ?? "" }
-                    };
+                    return br.ToDict();
+                }
+                if (path == "/api/disk-bench/start")
+                {
+                    var args = JsonLite.ParseFlatObject(body);
+                    string letter = args.ContainsKey("letter") ? args["letter"] : "C";
+                    string preset = args.ContainsKey("preset") ? args["preset"] : "standard";
+                    string mode = args.ContainsKey("mode") ? args["mode"] : "rw";
+                    int fileSizeMiB = 1024;
+                    if (args.ContainsKey("sizeMiB")) int.TryParse(args["sizeMiB"], out fileSizeMiB);
+                    int loops = 2;
+                    if (args.ContainsKey("loops")) int.TryParse(args["loops"], out loops);
+                    return StorageDeepInspector.StartAsyncBenchmark(letter, preset, mode, fileSizeMiB, loops);
+                }
+                if (path == "/api/disk-bench/status")
+                {
+                    return StorageDeepInspector.GetAsyncBenchmarkStatus();
+                }
+                if (path == "/api/disk-bench/stop")
+                {
+                    return StorageDeepInspector.StopAsyncBenchmark();
                 }
                 if (path == "/api/apps/catalog")
                 {
@@ -459,6 +467,14 @@ namespace LapDoctor
                     string act = path.Substring("/api/tools/run/".Length);
                     var args = JsonLite.ParseFlatObject(body);
                     return _tools.ExecuteAction(act, args);
+                }
+                if (path == "/api/faults/get")
+                {
+                    return _tools.GetSavedHardwareFaults();
+                }
+                if (path == "/api/faults/save")
+                {
+                    return _tools.SaveHardwareFaults(JsonLite.ParseFlatObject(body));
                 }
                 if (path.StartsWith("/api/hwtest/"))
                 {
@@ -615,6 +631,7 @@ namespace LapDoctor
                     case "winsec": cmd = "windowsdefender://threatsettings"; break;
                     case "firewall": cmd = "firewall.cpl"; break;
                     case "proxy": cmd = "ms-settings:network-proxy"; break;
+                    case "eventvwr": cmd = "eventvwr.msc"; break;
                 }
                 if (cmd != null)
                 {
@@ -706,6 +723,7 @@ namespace LapDoctor
         public void Dispose()
         {
             _running = false;
+            try { StorageDeepInspector.CleanupTempBenchmarkFiles(); } catch { }
             try { _updater.Dispose(); } catch { }
             try { _burnIn.Dispose(); } catch { }
             try { _phone.Dispose(); } catch { }

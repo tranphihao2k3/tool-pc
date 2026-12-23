@@ -35,13 +35,20 @@ namespace LapDoctor
         public int RamPasses;
         public string RamCurrentPattern = "—";
 
-        // Disk Read Stress specific metrics (Zero-Write / Safe for SSD)
+        // Disk Read Stress specific metrics (KDiskMark IOCP Direct I/O · Zero-Write / Safe for SSD)
         public int DiskDriveIndex = 0;
         public double DiskReadSpeedMBps;
+        public double DiskAvgSpeedMBps;
         public double DiskPeakSpeedMBps;
+        public double DiskReadIops;
+        public double DiskAvgIops;
+        public double DiskLatencyUs;
+        public double DiskAvgLatencyUs;
         public double DiskReadGb;
         public long DiskReadErrors;
-        public string DiskMode = "Đọc trực tiếp (0 ghi)";
+        public long DiskSlowBlocks;
+        public double DiskPeakTempC;
+        public string DiskMode = "Đọc trực tiếp IOCP (0 ghi)";
 
         // Telemetry samples
         public List<StressSample> Samples = new List<StressSample>();
@@ -90,6 +97,28 @@ namespace LapDoctor
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool SetFilePointerEx(
             SafeFileHandle hFile, long liDistanceToMove, out long lpNewFilePointer, uint dwMoveMethod);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr CreateIoCompletionPort(
+            IntPtr FileHandle, IntPtr ExistingCompletionPort, UIntPtr CompletionKey, uint NumberOfConcurrentThreads);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr CreateIoCompletionPort(
+            SafeFileHandle FileHandle, IntPtr ExistingCompletionPort, UIntPtr CompletionKey, uint NumberOfConcurrentThreads);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GetQueuedCompletionStatus(
+            IntPtr CompletionPort, out uint lpNumberOfBytesTransferred, out UIntPtr lpCompletionKey, out IntPtr lpOverlapped, uint dwMilliseconds);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool PostQueuedCompletionStatus(
+            IntPtr CompletionPort, uint dwNumberOfBytesTransferred, UIntPtr dwCompletionKey, IntPtr lpOverlapped);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool CancelIoEx(SafeFileHandle hFile, IntPtr lpOverlapped);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool CloseHandle(IntPtr hObject);
 
         public StressService(HardwareService hw)
         {
@@ -423,10 +452,17 @@ namespace LapDoctor
                         { "ramPasses", j.RamPasses },
                         { "ramPat", j.RamCurrentPattern },
                         { "diskIdx", j.DiskDriveIndex },
-                        { "diskSpeed", Math.Round(j.DiskReadSpeedMBps, 0) },
-                        { "diskPeak", Math.Round(j.DiskPeakSpeedMBps, 0) },
+                        { "diskSpeed", Math.Round(j.DiskReadSpeedMBps, 1) },
+                        { "diskAvg", Math.Round(j.DiskAvgSpeedMBps, 1) },
+                        { "diskPeak", Math.Round(j.DiskPeakSpeedMBps, 1) },
+                        { "diskIops", Math.Round(j.DiskReadIops, 0) },
+                        { "diskAvgIops", Math.Round(j.DiskAvgIops, 0) },
+                        { "diskLatUs", Math.Round(j.DiskLatencyUs, 1) },
+                        { "diskAvgLatUs", Math.Round(j.DiskAvgLatencyUs, 1) },
                         { "diskReadGb", Math.Round(j.DiskReadGb, 2) },
                         { "diskErrors", j.DiskReadErrors },
+                        { "diskSlow", j.DiskSlowBlocks },
+                        { "diskPeakTemp", Math.Round(j.DiskPeakTempC, 0) },
                         { "diskMode", j.DiskMode },
                         { "csvPath", j.LastCsvPath },
                         { "res", j.LastResult }
@@ -479,10 +515,17 @@ namespace LapDoctor
                 else if (kind == "disk")
                 {
                     j.DiskReadSpeedMBps = 0;
+                    j.DiskAvgSpeedMBps = 0;
                     j.DiskPeakSpeedMBps = 0;
+                    j.DiskReadIops = 0;
+                    j.DiskAvgIops = 0;
+                    j.DiskLatencyUs = 0;
+                    j.DiskAvgLatencyUs = 0;
                     j.DiskReadGb = 0;
                     j.DiskReadErrors = 0;
-                    j.DiskMode = "Đang mở ổ vật lý…";
+                    j.DiskSlowBlocks = 0;
+                    j.DiskPeakTempC = 0;
+                    j.DiskMode = "Đang khởi tạo hàng đợi IOCP…";
                     LaunchDiskReadWorker(j);
                 }
                 else if (kind == "gpu")
@@ -932,6 +975,20 @@ namespace LapDoctor
                         }
                     }
 
+                    else if (j.Kind == "disk")
+                    {
+                        double dTemp = _hw.CurrentDiskTemp;
+                        if (dTemp > j.DiskPeakTempC) j.DiskPeakTempC = dTemp;
+                        j.Samples.Add(new StressSample
+                        {
+                            Sec = j.ElapsedSec,
+                            Temp = dTemp,
+                            Load = 100,
+                            Clock = j.DiskReadSpeedMBps,
+                            Power = j.DiskReadIops
+                        });
+                    }
+
                     if (j.ElapsedSec >= j.DurationSec)
                     {
                         StopJobInternal(j, "Hoàn thành bài kiểm tra");
@@ -994,20 +1051,40 @@ namespace LapDoctor
             }
             else if (j.Kind == "disk")
             {
-                bool ok = j.DiskReadErrors == 0;
-                double avgSpeed = j.ElapsedSec > 0 ? (j.DiskReadGb * 1024.0 / j.ElapsedSec) : j.DiskReadSpeedMBps;
+                bool hasErr = j.DiskReadErrors > 0;
+                bool hasSlow = j.DiskSlowBlocks >= 3;
+                string verdict = hasErr ? "bad" : (hasSlow ? "warn" : "good");
+                string vt = hasErr
+                    ? ("Phát hiện " + j.DiskReadErrors + " lỗi đọc I/O (nguy cơ Bad Sector / lỗi kết nối)!")
+                    : (hasSlow
+                        ? ("Ổ cứng có " + j.DiskSlowBlocks + " block phản hồi chậm (>120ms) — cần theo dõi")
+                        : "Ổ cứng đọc ổn định, 0 lỗi đọc");
+
+                double avgSpeed = j.DiskAvgSpeedMBps > 0 ? j.DiskAvgSpeedMBps
+                    : (j.ElapsedSec > 0 ? (j.DiskReadGb * 1073.741824 / j.ElapsedSec) : j.DiskReadSpeedMBps);
+                string latStr = j.DiskAvgLatencyUs >= 1000.0
+                    ? ((j.DiskAvgLatencyUs / 1000.0).ToString("F2", CultureInfo.InvariantCulture) + " ms")
+                    : (j.DiskAvgLatencyUs.ToString("F1", CultureInfo.InvariantCulture) + " μs");
+                string csvPath = SaveTelemetryCsv(j);
+                j.LastCsvPath = csvPath;
+                var vi = CultureInfo.GetCultureInfo("vi-VN");
+
                 j.LastResult = new Dictionary<string, object>
                 {
-                    { "why", why },
-                    { "verdict", ok ? "good" : "bad" },
-                    { "vt", ok ? "Ổ cứng đọc ổn định, 0 lỗi đọc" : ("Phát hiện " + j.DiskReadErrors + " lỗi đọc (nguy cơ Bad Sector)!") },
+                    { "why", why + (!string.IsNullOrEmpty(csvPath) ? (" · Đã lưu log: " + Path.GetFileName(csvPath)) : "") },
+                    { "verdict", verdict },
+                    { "vt", vt },
                     { "rows", new List<string[]>
                         {
-                            new[] { "Chế độ kiểm tra", j.DiskMode },
-                            new[] { "Tốc độ đọc trung bình", Math.Round(avgSpeed, 0).ToString("N0", CultureInfo.GetCultureInfo("vi-VN")) + " MB/s" },
-                            new[] { "Tốc độ đọc cao nhất", Math.Round(j.DiskPeakSpeedMBps, 0).ToString("N0", CultureInfo.GetCultureInfo("vi-VN")) + " MB/s" },
-                            new[] { "Tổng dung lượng đã đọc", j.DiskReadGb.ToString("F2", CultureInfo.InvariantCulture) + " GB" },
-                            new[] { "Số lỗi đọc (Read Errors)", j.DiskReadErrors.ToString() },
+                            new[] { "Cơ chế & Cấu hình đo", j.DiskMode },
+                            new[] { "Tốc độ đọc trung bình", avgSpeed.ToString("N1", vi) + " MB/s" },
+                            new[] { "Tốc độ đọc đỉnh (Peak)", j.DiskPeakSpeedMBps.ToString("N1", vi) + " MB/s" },
+                            new[] { "IOPS trung bình", Math.Round(j.DiskAvgIops, 0).ToString("N0", vi) + " IOPS" },
+                            new[] { "Độ trễ hoàn tất trung bình", j.DiskAvgLatencyUs > 0 ? latStr : "—" },
+                            new[] { "Block phản hồi trễ (>120ms)", j.DiskSlowBlocks.ToString("N0", vi) + " block" },
+                            new[] { "Lỗi đọc vật lý (Read Errors)", j.DiskReadErrors.ToString() },
+                            new[] { "Nhiệt độ ổ cứng cao nhất", j.DiskPeakTempC > 0 ? (j.DiskPeakTempC.ToString("F0") + " °C") : "—" },
+                            new[] { "Tổng dữ liệu đã đọc", j.DiskReadGb.ToString("F2", CultureInfo.InvariantCulture) + " GiB (0 byte ghi)" },
                             new[] { "Thời lượng chạy", FormatMmSs(j.ElapsedSec) }
                         }
                     }
@@ -1085,6 +1162,99 @@ namespace LapDoctor
             return (s / 60).ToString("00") + ":" + (s % 60).ToString("00");
         }
 
+        private static void ResolvePhysicalDriveActiveRegion(
+            SafeFileHandle h,
+            int driveNumber,
+            bool fullSurfaceScan,
+            out long baseOffsetBytes,
+            out long spanBytes,
+            out string primaryLetter)
+        {
+            baseOffsetBytes = 0;
+            primaryLetter = "";
+            long fullBytes = StorageDeepInspector.QueryPhysicalDriveLengthBytes(h, driveNumber);
+            if (fullBytes <= 0) fullBytes = 16L * 1024L * 1024L * 1024L;
+
+            long bestPartOffset = 0;
+            long bestPartUsed = 0;
+            long totalUsedOnDrive = 0;
+
+            try
+            {
+                using (var s = new System.Management.ManagementObjectSearcher(
+                    "ASSOCIATORS OF {Win32_DiskDrive.DeviceID='\\\\.\\PHYSICALDRIVE" + driveNumber + "'} WHERE AssocClass=Win32_DiskDriveToDiskPartition"))
+                {
+                    foreach (System.Management.ManagementObject part in s.Get())
+                    {
+                        long pOff = (long)LowLevelHardware.ToULong(part["StartingOffset"]);
+                        string pId = Convert.ToString(part["DeviceID"] ?? "");
+                        if (string.IsNullOrEmpty(pId)) continue;
+
+                        using (var sLog = new System.Management.ManagementObjectSearcher(
+                            "ASSOCIATORS OF {Win32_DiskPartition.DeviceID='" + pId.Replace("'", "''") + "'} WHERE AssocClass=Win32_LogicalDiskToPartition"))
+                        {
+                            foreach (System.Management.ManagementObject ld in sLog.Get())
+                            {
+                                string letId = Convert.ToString(ld["DeviceID"] ?? "").Trim();
+                                long sz = (long)LowLevelHardware.ToULong(ld["Size"]);
+                                long fr = (long)LowLevelHardware.ToULong(ld["FreeSpace"]);
+                                long used = Math.Max(0L, sz - fr);
+                                totalUsedOnDrive += used;
+
+                                if (string.IsNullOrEmpty(primaryLetter) && !string.IsNullOrEmpty(letId))
+                                    primaryLetter = letId;
+                                if (used > bestPartUsed)
+                                {
+                                    bestPartUsed = used;
+                                    bestPartOffset = (pOff / 4096L) * 4096L;
+                                    if (!string.IsNullOrEmpty(letId)) primaryLetter = letId;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            if (fullSurfaceScan)
+            {
+                baseOffsetBytes = 0;
+                spanBytes = (fullBytes / 4096L) * 4096L;
+                return;
+            }
+
+            // Đặt vùng đọc bên trong phân vùng đang chứa dữ liệu thật (tránh đọc vùng LBA trống đã TRIM trên NVMe trả số 0 ảo từ SRAM controller)
+            baseOffsetBytes = bestPartOffset;
+            long availFromBase = Math.Max(512L * 1048576L, fullBytes - baseOffsetBytes);
+            long targetSpan = bestPartUsed > 0
+                ? Math.Max(2L * 1073741824L, (long)(bestPartUsed * 0.85))
+                : Math.Min(8L * 1073741824L, availFromBase);
+
+            // Đủ lớn (2 GiB – 32 GiB) để vượt qua hoàn toàn DRAM Cache trên SSD/HDD nhưng luôn nằm trong vùng có dữ liệu thật
+            targetSpan = Math.Min(targetSpan, Math.Min(availFromBase, 32L * 1073741824L));
+            spanBytes = Math.Max(256L * 1048576L, (targetSpan / 1048576L) * 1048576L);
+        }
+
+        private static void WriteStressOverlappedOffset(IntPtr ovPtr, long byteOffset)
+        {
+            if (IntPtr.Size == 8)
+            {
+                Marshal.WriteInt64(ovPtr, 0, 0L);
+                Marshal.WriteInt64(ovPtr, 8, 0L);
+                Marshal.WriteInt32(ovPtr, 16, unchecked((int)(byteOffset & 0xFFFFFFFFL)));
+                Marshal.WriteInt32(ovPtr, 20, unchecked((int)((byteOffset >> 32) & 0xFFFFFFFFL)));
+                Marshal.WriteInt64(ovPtr, 24, 0L);
+            }
+            else
+            {
+                Marshal.WriteInt32(ovPtr, 0, 0);
+                Marshal.WriteInt32(ovPtr, 4, 0);
+                Marshal.WriteInt32(ovPtr, 8, unchecked((int)(byteOffset & 0xFFFFFFFFL)));
+                Marshal.WriteInt32(ovPtr, 12, unchecked((int)((byteOffset >> 32) & 0xFFFFFFFFL)));
+                Marshal.WriteInt32(ovPtr, 16, 0);
+            }
+        }
+
         private void LaunchDiskReadWorker(StressJobState job)
         {
             _diskStop = false;
@@ -1095,171 +1265,363 @@ namespace LapDoctor
                 const uint FILE_SHARE_WRITE = 0x00000002;
                 const uint OPEN_EXISTING = 3;
                 const uint FILE_FLAG_NO_BUFFERING = 0x20000000;
+                const uint FILE_FLAG_OVERLAPPED = 0x40000000;
                 const uint FILE_FLAG_SEQUENTIAL_SCAN = 0x08000000;
                 const uint FILE_FLAG_RANDOM_ACCESS = 0x10000000;
+                const int ERROR_IO_PENDING = 997;
+                const int OV_STRIDE = 64;
 
-                bool isRnd4k = string.Equals(job.Preset, "RND4K", StringComparison.OrdinalIgnoreCase);
-                // Queue depth (parallel threads) like CrystalDiskMark SEQ1M Q8 / RND4K Q32
-                int workers = isRnd4k
-                    ? (job.Intensity == 0 ? 1 : (job.Intensity == 1 ? 8 : 16))
-                    : (job.Intensity == 0 ? 2 : (job.Intensity == 1 ? 4 : 8));
-                uint chunkBytes = isRnd4k ? 4096u : (1024u * 1024u); // 4 KB (RND4K) or 1 MB (SEQ1M)
-                uint ioFlags = FILE_FLAG_NO_BUFFERING | (isRnd4k ? FILE_FLAG_RANDOM_ACCESS : FILE_FLAG_SEQUENTIAL_SCAN);
-                string devPath = @"\\.\PhysicalDrive" + job.DiskDriveIndex;
+                string presetUp = (job.Preset ?? "SEQ1M").Trim().ToUpperInvariant();
+                bool isSurface = presetUp == "SURFACE";
+                bool isSeq128k = presetUp == "SEQ128K";
+                bool isRnd4kQ1 = presetUp == "RND4K_Q1";
+                bool isRnd4kQ32 = presetUp == "RND4K" || presetUp == "RND4K_Q32";
+                bool isRandom = isRnd4kQ1 || isRnd4kQ32;
 
-                // Probe whether raw PhysicalDrive Direct I/O is accessible (requires Admin)
-                SafeFileHandle probe = CreateFile(devPath, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, ioFlags, IntPtr.Zero);
-                if (probe != null && !probe.IsInvalid)
+                int blockBytes;
+                int qPerThread;
+                int threads;
+                string presetTag;
+
+                if (isSeq128k)
                 {
-                    probe.Dispose();
-                    job.DiskMode = string.Format("Direct I/O {0} Q{1} · PhysicalDrive{2} (0 ghi)", isRnd4k ? "RND4K" : "SEQ1M", workers, job.DiskDriveIndex);
-
-                    long totalBytes = 0;
-                    long totalErrors = 0;
-                    var threads = new List<Thread>();
-
-                    for (int w = 0; w < workers; w++)
-                    {
-                        int workerId = w;
-                        var th = new Thread(() =>
-                        {
-                            SafeFileHandle h = CreateFile(devPath, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, ioFlags, IntPtr.Zero);
-                            if (h == null || h.IsInvalid) return;
-
-                            // 4096-byte page-aligned unmanaged buffer (required by FILE_FLAG_NO_BUFFERING, zero GC copy!)
-                            IntPtr rawPtr = Marshal.AllocHGlobal((int)chunkBytes + 4096);
-                            IntPtr alignedPtr = new IntPtr(((rawPtr.ToInt64() + 4095) & ~4095L));
-                            try
-                            {
-                                using (h)
-                                {
-                                    // Each worker reads a distinct region to avoid overlapping cache/queue contention
-                                    long baseOffset = (long)workerId * (isRnd4k ? 64L : 512L) * 1024L * 1024L;
-                                    long maxSpan = isRnd4k ? (1024L * 1024L * 1024L) : (16L * 1024L * 1024L * 1024L);
-                                    long pos = baseOffset;
-                                    long dummy;
-                                    var rng = new Random(Environment.TickCount ^ (workerId * 7919));
-                                    if (!SetFilePointerEx(h, pos, out dummy, 0))
-                                    {
-                                        pos = 0;
-                                        SetFilePointerEx(h, 0, out dummy, 0);
-                                    }
-
-                                    while (!_diskStop && job.Running)
-                                    {
-                                        if (isRnd4k)
-                                        {
-                                            // 4KB aligned random offset within 1GB test zone (CrystalDiskMark RND4K style)
-                                            long blockIdx = rng.Next(0, 262144); // 262,144 * 4KB = 1 GB
-                                            pos = blockIdx * 4096L;
-                                            if (!SetFilePointerEx(h, pos, out dummy, 0))
-                                            {
-                                                pos = 0;
-                                                SetFilePointerEx(h, 0, out dummy, 0);
-                                            }
-                                        }
-                                        uint nRead;
-                                        bool ok = ReadFile(h, alignedPtr, chunkBytes, out nRead, IntPtr.Zero);
-                                        if (!ok)
-                                        {
-                                            int err = Marshal.GetLastWin32Error();
-                                            if (err == 38 || err == 87 || err == 131)
-                                            {
-                                                pos = 0;
-                                                SetFilePointerEx(h, 0, out dummy, 0);
-                                                continue;
-                                            }
-                                            Interlocked.Increment(ref totalErrors);
-                                            pos += chunkBytes;
-                                            if (!SetFilePointerEx(h, pos, out dummy, 0))
-                                            {
-                                                pos = 0;
-                                                SetFilePointerEx(h, 0, out dummy, 0);
-                                            }
-                                            continue;
-                                        }
-                                        if (nRead == 0)
-                                        {
-                                            pos = 0;
-                                            SetFilePointerEx(h, 0, out dummy, 0);
-                                            continue;
-                                        }
-                                        Interlocked.Add(ref totalBytes, nRead);
-                                        if (!isRnd4k)
-                                        {
-                                            pos += nRead;
-                                            if (pos - baseOffset >= maxSpan)
-                                            {
-                                                pos = baseOffset;
-                                                SetFilePointerEx(h, pos, out dummy, 0);
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            finally
-                            {
-                                Marshal.FreeHGlobal(rawPtr);
-                            }
-                        })
-                        {
-                            IsBackground = true,
-                            Name = "LapDoctor_DiskRead_" + w
-                        };
-                        threads.Add(th);
-                        th.Start();
-                    }
-
-                    // Aggregate throughput sampler every 350ms
-                    var sw = Stopwatch.StartNew();
-                    long prevBytes = 0;
-                    while (!_diskStop && job.Running)
-                    {
-                        Thread.Sleep(350);
-                        long curBytes = Interlocked.Read(ref totalBytes);
-                        long delta = curBytes - prevBytes;
-                        double sec = Math.Max(0.05, sw.Elapsed.TotalSeconds);
-                        double mbps = (delta / 1048576.0) / sec;
-                        job.DiskReadSpeedMBps = mbps;
-                        if (mbps > job.DiskPeakSpeedMBps) job.DiskPeakSpeedMBps = mbps;
-                        job.DiskReadGb = curBytes / 1073741824.0;
-                        job.DiskReadErrors = Interlocked.Read(ref totalErrors);
-                        prevBytes = curBytes;
-                        sw.Restart();
-                    }
-
-                    foreach (var th in threads)
-                    {
-                        try { th.Join(500); } catch { }
-                    }
-                    job.DiskReadGb = Interlocked.Read(ref totalBytes) / 1073741824.0;
-                    job.DiskReadErrors = Interlocked.Read(ref totalErrors);
-                    return;
+                    blockBytes = 128 * 1024;
+                    qPerThread = job.Intensity == 0 ? 8 : (job.Intensity == 1 ? 16 : 32);
+                    threads = 1;
+                    presetTag = "SEQ128K Q" + qPerThread + "T1";
+                }
+                else if (isRnd4kQ1)
+                {
+                    blockBytes = 4096;
+                    qPerThread = 1;
+                    threads = 1;
+                    presetTag = "RND4K Q1T1";
+                }
+                else if (isRnd4kQ32)
+                {
+                    blockBytes = 4096;
+                    if (job.Intensity == 0) { qPerThread = 8; threads = 1; }
+                    else if (job.Intensity == 1) { qPerThread = 32; threads = Math.Min(4, Math.Max(1, Environment.ProcessorCount)); }
+                    else { qPerThread = 32; threads = Math.Min(16, Math.Max(4, Environment.ProcessorCount)); }
+                    presetTag = "RND4K Q" + qPerThread + "T" + threads;
+                }
+                else if (isSurface)
+                {
+                    blockBytes = 1024 * 1024;
+                    qPerThread = job.Intensity == 0 ? 1 : (job.Intensity == 1 ? 2 : 4);
+                    threads = 1;
+                    presetTag = "SURFACE LBA Q" + qPerThread + "T1";
+                }
+                else
+                {
+                    // Mặc định chuẩn KDiskMark SEQ1M Q8T1 (1 luồng tuần tự liên tục + hàng đợi Overlapped Q2/Q4/Q8)
+                    blockBytes = 1024 * 1024;
+                    qPerThread = job.Intensity == 0 ? 2 : (job.Intensity == 1 ? 4 : 8);
+                    threads = 1;
+                    presetTag = "SEQ1M Q" + qPerThread + "T1";
                 }
 
-                // Non-Admin fallback: read-only scan of Windows System32 binaries (still 0 writes!)
-                job.DiskMode = "Đọc tệp hệ thống (Không cần Admin · 0 ghi)";
+                uint ioFlags = FILE_FLAG_NO_BUFFERING | FILE_FLAG_OVERLAPPED | (isRandom ? FILE_FLAG_RANDOM_ACCESS : FILE_FLAG_SEQUENTIAL_SCAN);
+                string devPath = @"\\.\PhysicalDrive" + job.DiskDriveIndex;
+
+                SafeFileHandle handle = CreateFile(devPath, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, ioFlags, IntPtr.Zero);
+                if (handle != null && !handle.IsInvalid)
+                {
+                    IntPtr iocp = IntPtr.Zero;
+                    IntPtr rawBufMem = IntPtr.Zero;
+                    IntPtr rawOvMem = IntPtr.Zero;
+
+                    try
+                    {
+                        using (handle)
+                        {
+                            long baseOffset, spanBytes;
+                            string primaryLetter;
+                            ResolvePhysicalDriveActiveRegion(handle, job.DiskDriveIndex, isSurface, out baseOffset, out spanBytes, out primaryLetter);
+
+                            long totalBlocks = Math.Max(1L, spanBytes / blockBytes);
+                            int totalSlots = qPerThread * threads;
+                            string driveLabel = "PhysicalDrive" + job.DiskDriveIndex + (string.IsNullOrEmpty(primaryLetter) ? "" : (" (" + primaryLetter + ")"));
+                            job.DiskMode = "IOCP Direct I/O · " + presetTag + " · " + driveLabel + " · 0 ghi";
+
+                            iocp = CreateIoCompletionPort(new IntPtr(-1), IntPtr.Zero, UIntPtr.Zero, (uint)threads);
+                            if (iocp == IntPtr.Zero || CreateIoCompletionPort(handle, iocp, UIntPtr.Zero, (uint)threads) == IntPtr.Zero)
+                                throw new IOException("Không khởi tạo được Win32 IOCP.");
+
+                            long bufAlloc = (long)totalSlots * blockBytes + 4096L;
+                            rawBufMem = Marshal.AllocHGlobal(new IntPtr(bufAlloc));
+                            long alignedBaseBuf = (rawBufMem.ToInt64() + 4095L) & ~4095L;
+
+                            rawOvMem = Marshal.AllocHGlobal(totalSlots * OV_STRIDE + 64);
+                            long baseOvAddr = (rawOvMem.ToInt64() + 63L) & ~63L;
+
+                            long[] submitTicks = new long[totalSlots];
+                            long seqCursor = 0;
+                            int inFlight = 0;
+                            int draining = 0;
+
+                            long totalBytes = 0;
+                            long totalOps = 0;
+                            long totalLatTicks = 0;
+                            long totalErrors = 0;
+                            long totalSlow = 0;
+                            long freq = Stopwatch.Frequency;
+                            long slowThresholdTicks = freq * 120L / 1000L; // > 120 ms / single block = cảnh báo block phản hồi chậm
+
+                            Func<int, ulong, ulong> submitSlot = (slot, rng) =>
+                            {
+                                long blk;
+                                if (isRandom)
+                                {
+                                    rng ^= rng >> 12;
+                                    rng ^= rng << 25;
+                                    rng ^= rng >> 27;
+                                    blk = (long)((rng * 2685821657736338717UL) % (ulong)totalBlocks);
+                                }
+                                else
+                                {
+                                    long seq = Interlocked.Increment(ref seqCursor) - 1L;
+                                    blk = seq % totalBlocks;
+                                }
+
+                                long byteOff = baseOffset + blk * blockBytes;
+                                IntPtr ovPtr = new IntPtr(baseOvAddr + (long)slot * OV_STRIDE);
+                                IntPtr bufPtr = new IntPtr(alignedBaseBuf + (long)slot * blockBytes);
+                                WriteStressOverlappedOffset(ovPtr, byteOff);
+
+                                submitTicks[slot] = Stopwatch.GetTimestamp();
+                                Interlocked.Increment(ref inFlight);
+
+                                uint xfer;
+                                bool ok = ReadFile(handle, bufPtr, (uint)blockBytes, out xfer, ovPtr);
+                                if (!ok)
+                                {
+                                    int err = Marshal.GetLastWin32Error();
+                                    if (err != ERROR_IO_PENDING)
+                                    {
+                                        Interlocked.Decrement(ref inFlight);
+                                        if (err != 38 /*EOF*/ && err != 87 && err != 995)
+                                            Interlocked.Increment(ref totalErrors);
+                                    }
+                                }
+                                return rng;
+                            };
+
+                            ulong initSeed = (ulong)Environment.TickCount ^ 0x517CC1B727220A95UL;
+                            for (int s = 0; s < totalSlots && !_diskStop && job.Running; s++)
+                            {
+                                initSeed = submitSlot(s, initSeed + (ulong)(s * 7919));
+                            }
+
+                            var workers = new List<Thread>(threads);
+                            for (int w = 0; w < threads; w++)
+                            {
+                                int tid = w;
+                                var th = new Thread(() =>
+                                {
+                                    ulong localRng = 0x9E3779B97F4A7C15UL ^ ((ulong)(tid + 1) * 0xBF58476D1CE4E5B9UL) ^ (ulong)Stopwatch.GetTimestamp();
+                                    while (true)
+                                    {
+                                        if (Interlocked.CompareExchange(ref inFlight, 0, 0) <= 0 &&
+                                            Interlocked.CompareExchange(ref draining, 0, 0) != 0)
+                                            break;
+
+                                        uint xfer;
+                                        UIntPtr key;
+                                        IntPtr ovPtr;
+                                        bool dqOk = GetQueuedCompletionStatus(iocp, out xfer, out key, out ovPtr, 1000);
+
+                                        if (ovPtr == IntPtr.Zero)
+                                        {
+                                            if (key == new UIntPtr(0xDEADu)) break;
+                                            if (_diskStop || !job.Running)
+                                            {
+                                                Interlocked.Exchange(ref draining, 1);
+                                                if (Interlocked.CompareExchange(ref inFlight, 0, 0) <= 0) break;
+                                            }
+                                            continue;
+                                        }
+
+                                        long now = Stopwatch.GetTimestamp();
+                                        int slot = (int)((ovPtr.ToInt64() - baseOvAddr) / OV_STRIDE);
+                                        long subTick = (slot >= 0 && slot < totalSlots) ? submitTicks[slot] : now;
+                                        long latTicks = Math.Max(0L, now - subTick);
+                                        int rem = Interlocked.Decrement(ref inFlight);
+
+                                        if (dqOk && xfer > 0)
+                                        {
+                                            Interlocked.Add(ref totalBytes, xfer);
+                                            Interlocked.Increment(ref totalOps);
+                                            Interlocked.Add(ref totalLatTicks, latTicks);
+                                            if (latTicks > slowThresholdTicks)
+                                                Interlocked.Increment(ref totalSlow);
+                                        }
+                                        else if (!dqOk)
+                                        {
+                                            int err = Marshal.GetLastWin32Error();
+                                            if (err != 38 && err != 87 && err != 995 && !_diskStop && job.Running)
+                                                Interlocked.Increment(ref totalErrors);
+                                        }
+
+                                        if (!_diskStop && job.Running && Interlocked.CompareExchange(ref draining, 0, 0) == 0)
+                                        {
+                                            localRng = submitSlot(slot, localRng);
+                                        }
+                                        else
+                                        {
+                                            if (Interlocked.Exchange(ref draining, 1) == 0)
+                                            {
+                                                try { CancelIoEx(handle, IntPtr.Zero); } catch { }
+                                            }
+                                            if (rem <= 0)
+                                            {
+                                                for (int k = 0; k < threads; k++)
+                                                    PostQueuedCompletionStatus(iocp, 0, new UIntPtr(0xDEADu), IntPtr.Zero);
+                                                break;
+                                            }
+                                        }
+                                    }
+                                })
+                                {
+                                    IsBackground = true,
+                                    Name = "LapDoctor_DiskIocp_" + w
+                                };
+                                workers.Add(th);
+                                th.Start();
+                            }
+
+                            // Bộ lấy mẫu tốc độ, IOPS & Độ trễ mỗi 400ms (Chuẩn 1 MB/s = 1,000,000 B/s của KDiskMark)
+                            var swTotal = Stopwatch.StartNew();
+                            var swWin = Stopwatch.StartNew();
+                            long prevBytes = 0, prevOps = 0, prevLatTicks = 0;
+
+                            while (!_diskStop && job.Running)
+                            {
+                                Thread.Sleep(400);
+                                long curBytes = Interlocked.Read(ref totalBytes);
+                                long curOps = Interlocked.Read(ref totalOps);
+                                long curLat = Interlocked.Read(ref totalLatTicks);
+
+                                double winSec = Math.Max(0.05, swWin.Elapsed.TotalSeconds);
+                                double totSec = Math.Max(0.10, swTotal.Elapsed.TotalSeconds);
+
+                                long dBytes = Math.Max(0L, curBytes - prevBytes);
+                                long dOps = Math.Max(0L, curOps - prevOps);
+                                long dLat = Math.Max(0L, curLat - prevLatTicks);
+
+                                double instMBps = (dBytes / 1000000.0) / winSec;
+                                double instIops = dOps / winSec;
+                                double instLatUs = dOps > 0 ? (((dLat * 1000000.0) / freq) / dOps) : job.DiskLatencyUs;
+
+                                // Làm mượt nhẹ EMA để hiển thị số ổn định không giật nhưng phản ứng tức thì
+                                job.DiskReadSpeedMBps = job.DiskReadSpeedMBps <= 0.1
+                                    ? instMBps
+                                    : (job.DiskReadSpeedMBps * 0.30 + instMBps * 0.70);
+                                job.DiskAvgSpeedMBps = (curBytes / 1000000.0) / totSec;
+                                if (swTotal.ElapsedMilliseconds >= 450 && instMBps > job.DiskPeakSpeedMBps)
+                                    job.DiskPeakSpeedMBps = instMBps;
+
+                                job.DiskReadIops = instIops;
+                                job.DiskAvgIops = curOps / totSec;
+                                job.DiskLatencyUs = instLatUs;
+                                job.DiskAvgLatencyUs = curOps > 0 ? (((curLat * 1000000.0) / freq) / curOps) : 0;
+                                job.DiskReadGb = curBytes / 1073741824.0;
+                                job.DiskReadErrors = Interlocked.Read(ref totalErrors);
+                                job.DiskSlowBlocks = Interlocked.Read(ref totalSlow);
+
+                                prevBytes = curBytes;
+                                prevOps = curOps;
+                                prevLatTicks = curLat;
+                                swWin.Restart();
+                            }
+
+                            Interlocked.Exchange(ref draining, 1);
+                            try { CancelIoEx(handle, IntPtr.Zero); } catch { }
+                            for (int k = 0; k < threads; k++)
+                                PostQueuedCompletionStatus(iocp, 0, new UIntPtr(0xDEADu), IntPtr.Zero);
+
+                            foreach (var th in workers)
+                            {
+                                try { th.Join(1200); } catch { }
+                            }
+
+                            long finalBytes = Interlocked.Read(ref totalBytes);
+                            long finalOps = Interlocked.Read(ref totalOps);
+                            long finalLat = Interlocked.Read(ref totalLatTicks);
+                            double finalSec = Math.Max(0.10, swTotal.Elapsed.TotalSeconds);
+                            job.DiskReadGb = finalBytes / 1073741824.0;
+                            job.DiskAvgSpeedMBps = (finalBytes / 1000000.0) / finalSec;
+                            job.DiskAvgIops = finalOps / finalSec;
+                            job.DiskAvgLatencyUs = finalOps > 0 ? (((finalLat * 1000000.0) / freq) / finalOps) : 0;
+                            job.DiskReadErrors = Interlocked.Read(ref totalErrors);
+                            job.DiskSlowBlocks = Interlocked.Read(ref totalSlow);
+                            return;
+                        }
+                    }
+                    catch { }
+                    finally
+                    {
+                        if (rawOvMem != IntPtr.Zero) Marshal.FreeHGlobal(rawOvMem);
+                        if (rawBufMem != IntPtr.Zero) Marshal.FreeHGlobal(rawBufMem);
+                        if (iocp != IntPtr.Zero) CloseHandle(iocp);
+                    }
+                }
+
+                // Dự phòng khi chưa cấp quyền Admin: tìm phân vùng của đúng ổ đĩa được chọn để đọc Direct I/O trên các tệp sẵn có (0 ghi)
+                long fbBase, fbSpan;
+                string fbLetter;
+                ResolvePhysicalDriveActiveRegion(null, job.DiskDriveIndex, false, out fbBase, out fbSpan, out fbLetter);
+                string targetRoot = (!string.IsNullOrEmpty(fbLetter) && Directory.Exists(fbLetter + @"\"))
+                    ? (fbLetter + @"\")
+                    : Environment.GetFolderPath(Environment.SpecialFolder.System);
+
+                job.DiskMode = "Đọc tệp sẵn có trên " + targetRoot + " (Chưa có Admin · 0 ghi)";
                 try
                 {
-                    byte[] buf = new byte[512 * 1024];
-                    string sysDir = Environment.GetFolderPath(Environment.SpecialFolder.System);
-                    var files = Directory.GetFiles(sysDir, "*.dll");
-                    var sw = Stopwatch.StartNew();
-                    long windowBytes = 0;
-                    long totalBytes = 0;
-                    while (!_diskStop && job.Running && files.Length > 0)
+                    var files = new List<string>();
+                    try
                     {
-                        for (int i = 0; i < files.Length && !_diskStop && job.Running; i++)
+                        foreach (var dir in Directory.GetDirectories(targetRoot))
                         {
                             try
                             {
-                                using (var fs = new FileStream(files[i], FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 262144, FileOptions.SequentialScan))
+                                foreach (var f in Directory.GetFiles(dir))
+                                {
+                                    try { if (new FileInfo(f).Length >= 262144) files.Add(f); } catch { }
+                                    if (files.Count >= 160) break;
+                                }
+                            }
+                            catch { }
+                            if (files.Count >= 160) break;
+                        }
+                    }
+                    catch { }
+                    if (files.Count == 0)
+                    {
+                        string sysDir = Environment.GetFolderPath(Environment.SpecialFolder.System);
+                        files.AddRange(Directory.GetFiles(sysDir, "*.dll").Take(160));
+                    }
+
+                    byte[] buf = new byte[1024 * 1024];
+                    var swTot = Stopwatch.StartNew();
+                    var sw = Stopwatch.StartNew();
+                    long windowBytes = 0, windowOps = 0, totalBytes = 0, totalOps = 0;
+
+                    while (!_diskStop && job.Running && files.Count > 0)
+                    {
+                        for (int i = 0; i < files.Count && !_diskStop && job.Running; i++)
+                        {
+                            try
+                            {
+                                using (var fs = new FileStream(files[i], FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 1048576, FileOptions.SequentialScan))
                                 {
                                     int n;
                                     while ((n = fs.Read(buf, 0, buf.Length)) > 0 && !_diskStop && job.Running)
                                     {
                                         windowBytes += n;
                                         totalBytes += n;
+                                        windowOps++;
+                                        totalOps++;
                                     }
                                 }
                             }
@@ -1267,11 +1629,17 @@ namespace LapDoctor
 
                             if (sw.ElapsedMilliseconds >= 400)
                             {
-                                double mbps = (windowBytes / 1048576.0) / Math.Max(0.05, sw.Elapsed.TotalSeconds);
+                                double sec = Math.Max(0.05, sw.Elapsed.TotalSeconds);
+                                double totSec = Math.Max(0.10, swTot.Elapsed.TotalSeconds);
+                                double mbps = (windowBytes / 1000000.0) / sec;
                                 job.DiskReadSpeedMBps = mbps;
+                                job.DiskAvgSpeedMBps = (totalBytes / 1000000.0) / totSec;
                                 if (mbps > job.DiskPeakSpeedMBps) job.DiskPeakSpeedMBps = mbps;
+                                job.DiskReadIops = windowOps / sec;
+                                job.DiskAvgIops = totalOps / totSec;
                                 job.DiskReadGb = totalBytes / 1073741824.0;
                                 windowBytes = 0;
+                                windowOps = 0;
                                 sw.Restart();
                             }
                         }

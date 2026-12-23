@@ -140,6 +140,46 @@
 .tl-job-bar{height:3px;border-radius:2px;background:var(--bg-elevated);overflow:hidden;margin-top:8px;position:relative}
 .tl-job-bar>i{position:absolute;top:0;bottom:0;width:36%;background:var(--accent);border-radius:2px;animation:tlSlide 1.2s ease-in-out infinite}
 @keyframes tlSlide{0%{left:-36%}100%{left:100%}}
+.evx-wrap{display:flex;flex-direction:column;gap:12px}
+.evx-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.evx-ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;justify-content:flex-end}
+.evx-search{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:6px 11px;font-size:12.5px;min-width:240px;max-width:380px;flex:1}
+.evx-search:focus{border-color:var(--accent);outline:none}
+.evx-sum{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.evx-sum-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.evx-sum-h{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+.evx-sum-h b{font-size:13.5px;font-weight:600;color:var(--text-primary)}
+.evx-notes{display:flex;flex-direction:column;gap:4px;padding-left:15px;margin:0}
+.evx-notes li{font-size:12px;color:var(--text-secondary);line-height:1.45}
+.evx-dumps{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border-subtle);font-size:11.5px;color:var(--text-secondary)}
+.evx-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:hidden}
+.evx-kpi{display:flex;flex-direction:column;gap:4px;padding:10px 13px;border:0;border-right:1px solid var(--border-subtle);background:transparent;color:inherit;text-align:left;cursor:pointer;transition:background .12s}
+.evx-kpi:last-child{border-right:0}
+.evx-kpi:hover{background:var(--bg-elevated)}
+.evx-kpi[aria-pressed="true"]{background:var(--bg-elevated);box-shadow:inset 0 -2px 0 var(--accent)}
+.evx-kpi-l{font-family:var(--font-mono);font-size:10.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.evx-kpi-v{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:18px;font-weight:600;line-height:1.1;color:var(--text-primary)}
+.evx-kpi-v.bad{color:var(--status-err)}.evx-kpi-v.warn{color:var(--status-warn)}
+.evx-list{overflow:hidden}
+.evx-row{padding:13px 16px;border-bottom:1px solid var(--border-subtle);transition:background .12s}
+.evx-row:last-child{border-bottom:0}
+.evx-row:hover{background:color-mix(in srgb,var(--bg-elevated) 55%,transparent)}
+.evx-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.evx-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;flex:1}
+.evx-title b{font-size:13px;font-weight:600;color:var(--text-primary)}
+.evx-code{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:11px;font-weight:600;padding:2px 7px;border-radius:var(--radius-sm);background:var(--bg-elevated);border:1px solid var(--border-strong);color:var(--text-primary);white-space:nowrap}
+.evx-mod{font-family:var(--font-mono);font-size:11px;padding:2px 7px;border-radius:var(--radius-sm);background:var(--bg-canvas);border:1px solid var(--border-subtle);color:var(--text-secondary);white-space:nowrap}
+.evx-time{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:11px;color:var(--text-muted);white-space:nowrap}
+.evx-cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;padding-left:14px}
+.evx-col-l{display:block;font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text-muted);margin-bottom:2px}
+.evx-col p{margin:0;font-size:12px;line-height:1.5;color:var(--text-secondary)}
+.evx-col.fix p{color:var(--text-primary)}
+.evx-raw{margin-top:7px;padding-left:14px}
+.evx-raw summary{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);cursor:pointer;user-select:none}
+.evx-raw pre{margin:5px 0 0;padding:8px 10px;border-radius:var(--radius-md);background:var(--bg-canvas);border:1px solid var(--border-subtle);font-family:var(--font-mono);font-size:11px;color:var(--text-secondary);white-space:pre-wrap;word-break:break-word}
+@media (max-width:920px){.evx-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.evx-kpi:nth-child(3n){border-right:0}.evx-kpi:nth-child(-n+3){border-bottom:1px solid var(--border-subtle)}}
+@media (max-width:740px){.evx-cols{grid-template-columns:1fr;gap:7px}.evx-search{max-width:100%;width:100%}}
+@media (max-width:520px){.evx-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.evx-kpi:nth-child(3n){border-right:1px solid var(--border-subtle)}.evx-kpi:nth-child(2n){border-right:0}.evx-kpi:nth-child(-n+4){border-bottom:1px solid var(--border-subtle)}}
 *{box-sizing:border-box}
 ::-webkit-scrollbar{width:7px;height:7px}
 ::-webkit-scrollbar-track{background:transparent}
@@ -350,6 +390,30 @@ tr:last-child td{border-bottom:0}
 .spx-disk-v{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:18px;font-weight:600;line-height:1.15;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .spx-disk-v.good{color:var(--status-ok)}.spx-disk-v.warn{color:var(--status-warn)}.spx-disk-v.bad{color:var(--status-err)}
 .spx-disk-s{font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kdm-box{margin-top:11px;border:1px solid var(--border-subtle);border-radius:var(--radius-lg);background:var(--bg-canvas);overflow:hidden}
+.kdm-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 13px;background:var(--bg-elevated);border-bottom:1px solid var(--border-subtle)}
+.kdm-title{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.kdm-title b{font-size:12.5px;font-weight:600;color:var(--text-primary)}
+.kdm-title small{font-family:var(--font-mono);font-size:11px;color:var(--text-secondary)}
+.kdm-ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.kdm-prog{height:3px;background:var(--bg-surface);overflow:hidden}
+.kdm-prog>i{display:block;height:100%;background:var(--accent);transition:width .25s ease}
+.kdm-tbl{width:100%;border-collapse:collapse;min-width:0}
+.kdm-tbl th{position:static;background:var(--bg-surface);padding:7px 13px;font-family:var(--font-mono);font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--text-muted);border-bottom:1px solid var(--border-subtle)}
+.kdm-tbl td{padding:8px 13px;border-bottom:1px solid var(--border-subtle);vertical-align:middle}
+.kdm-tbl tr:last-child td{border-bottom:0}
+.kdm-test b{display:block;font-family:var(--font-mono);font-size:12.5px;font-weight:600;color:var(--text-primary)}
+.kdm-test small{display:block;font-size:11px;color:var(--text-muted);margin-top:1px}
+.kdm-cell{min-width:170px}
+.kdm-val-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}
+.kdm-main{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:14.5px;font-weight:600;color:var(--text-primary)}
+.kdm-main.run{color:var(--accent)}
+.kdm-sub{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:11px;color:var(--text-muted)}
+.kdm-bar{height:5px;border-radius:2px;background:var(--bg-elevated);overflow:hidden}
+.kdm-bar>i{display:block;height:100%;border-radius:2px;background:var(--accent);transition:width .3s ease}
+.kdm-bar.rd>i{background:var(--status-ok)}
+.kdm-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 13px;background:var(--bg-surface);border-top:1px solid var(--border-subtle);font-size:11.5px;color:var(--text-secondary)}
+@media (max-width:760px){.kdm-tbl,.kdm-tbl tbody,.kdm-tbl tr,.kdm-tbl td{display:block;width:100%}.kdm-tbl thead{display:none}.kdm-tbl tr{border-bottom:1px solid var(--border-subtle);padding:4px 0}.kdm-tbl td{border-bottom:0;padding:5px 13px}}
 @media (max-width:920px){
   .spx-disk-grid,.spx-disp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .spx-disk-m{border-bottom:1px solid var(--border-subtle)}
@@ -427,6 +491,8 @@ tr:last-child td{border-bottom:0}
 .tsx-st{display:inline-flex;align-items:center;gap:6px;min-width:74px;font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted)}
 .tsx-item.pass .tsx-st{color:var(--status-ok)}
 .tsx-item.fail .tsx-st{color:var(--status-err)}
+.tsx-item.skip .tsx-info,.tsx-item.skip .tsx-ico{opacity:.55}
+.tsx-item.skip .tsx-st{color:var(--text-muted)}
 @media (max-width:960px){
   .tsx-matrix{grid-template-columns:1fr}
   .tsx-item{border-right:0}
@@ -437,6 +503,31 @@ tr:last-child td{border-bottom:0}
   .tsx-item{grid-template-columns:20px 16px minmax(0,1fr)}
   .tsx-r{grid-column:2/-1;justify-content:space-between;margin-top:4px}
 }
+.spec-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.spec-bar .tabs{margin-bottom:0}
+.flt-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;margin-bottom:12px;border-radius:var(--radius-md);background:var(--status-err-soft);border:1px solid color-mix(in srgb,var(--status-err) 38%,var(--border-subtle));font-size:12.5px;color:var(--text-primary)}
+.flt-banner b{color:var(--status-err);font-weight:600}
+.flt-note-line{margin-top:5px;font-size:12px;color:var(--status-err);font-weight:500;line-height:1.4}
+.flt-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.flt-chip{border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-secondary);border-radius:var(--radius-sm);padding:4px 9px;font-size:12px;cursor:pointer;transition:border-color .12s,color .12s}
+.flt-chip:hover{border-color:var(--border-strong);color:var(--text-primary)}
+.flt-ta{width:100%;min-height:84px;padding:10px 12px;border-radius:var(--radius-md);border:1px solid var(--border-subtle);background:var(--bg-canvas);color:var(--text-primary);font:inherit;font-size:13px;line-height:1.45;resize:vertical}
+.flt-ta:focus{outline:none;border-color:var(--accent)}
+.flt-hw-card{margin-top:14px;padding:16px 18px}
+.flt-hw-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.flt-hw-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:var(--radius-md);border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-primary);cursor:pointer;text-align:left;transition:border-color .12s,background .12s}
+.flt-hw-btn:hover{border-color:var(--border-strong)}
+.flt-hw-btn.has-err{background:var(--status-err-soft);border-color:color-mix(in srgb,var(--status-err) 42%,var(--border-subtle))}
+.flt-hw-btn b{display:block;font-size:13px;font-weight:600}
+.flt-hw-btn small{display:block;font-size:11.5px;color:var(--text-secondary);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.flt-hw-btn.has-err small{color:var(--status-err)}
+.flt-list{margin-top:12px;border-top:1px solid var(--border-subtle);padding-top:10px;display:flex;flex-direction:column;gap:6px}
+.flt-list-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:var(--radius-sm);background:var(--status-err-soft);border:1px solid color-mix(in srgb,var(--status-err) 28%,var(--border-subtle));font-size:12.5px}
+.flt-gen-row{display:flex;gap:8px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border-subtle);flex-wrap:wrap}
+.flt-gen-inp{flex:1;min-width:220px;padding:7px 11px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--bg-canvas);color:var(--text-primary);font:inherit;font-size:12.5px}
+.flt-gen-inp:focus{outline:none;border-color:var(--accent)}
+@media (max-width:860px){.flt-hw-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.flt-hw-grid{grid-template-columns:1fr}}
 .act,.tcard{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px;background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:15px;box-shadow:var(--surface-top-edge);transition:border-color .15s ease,background .15s ease}
 .act{align-items:flex-start}
 .act:hover,.tcard:hover{border-color:color-mix(in srgb,var(--tc,var(--accent)) 55%,var(--line));background:color-mix(in srgb,var(--surface2) 40%,var(--surface))}
@@ -544,20 +635,22 @@ table.app-tbl tbody tr.sel.rec td:first-child{box-shadow:inset 2px 0 0 var(--acc
 .st-step.active .st-step-t{color:var(--accent)}
 .st-head-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .stx-rack{overflow:hidden}
-.stx-row{padding:13px 16px;border-bottom:1px solid var(--border-subtle);transition:background .12s}
+.stx-row{padding:14px 16px;border-bottom:1px solid var(--border-subtle);transition:background .12s}
 .stx-row:last-child{border-bottom:0}
 .stx-row.running{background:color-mix(in srgb,var(--accent) 4%,var(--bg-surface))}
-.stx-main{display:grid;grid-template-columns:210px minmax(260px,1fr) auto;gap:16px;align-items:center}
-.stx-id{min-width:0}
-.stx-id-top{display:flex;align-items:center;gap:8px}
+.stx-main{display:flex;flex-direction:column;gap:10px}
+.stx-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.stx-id{min-width:0;flex:1 1 220px}
+.stx-id-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .stx-idx{font-family:var(--font-mono);font-size:11px;color:var(--text-muted)}
-.stx-id b{font-size:14px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stx-id small{display:block;margin-top:2px;font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stx-st{display:inline-flex;align-items:center;gap:6px;margin-top:5px;font-family:var(--font-mono);font-size:11px;color:var(--text-secondary)}
-.stx-tele{min-width:0;display:flex;flex-direction:column;gap:7px}
-.stx-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:7px 11px;border-radius:var(--radius-md);background:var(--bg-canvas);border:1px solid var(--border-subtle)}
-.stx-stat span.lbl{display:block;font-size:9.5px;margin-bottom:1px}
-.stx-stat b,.stx-stat .stx-v{display:block;font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:14.5px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stx-id b{font-size:14px;font-weight:600;color:var(--text-primary)}
+.stx-id small{display:block;margin-top:2px;font-size:11.5px;color:var(--text-muted)}
+.stx-st{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:11px;color:var(--text-secondary)}
+.stx-tele{min-width:0;display:flex;flex-direction:column;gap:8px}
+.stx-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;border-radius:var(--radius-md);background:var(--border-subtle);border:1px solid var(--border-subtle);overflow:hidden}
+.stx-stat{background:var(--bg-canvas);padding:8px 12px;min-width:0}
+.stx-stat span.lbl{display:block;font-size:10px;margin-bottom:3px;color:var(--text-muted)}
+.stx-stat b,.stx-stat .stx-v{display:block;font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:14px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stx-prog{display:flex;align-items:center;gap:10px}
 .stx-prog .bar{flex:1}
 .stx-prog-t{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:11px;color:var(--text-muted);flex:none}
@@ -569,12 +662,7 @@ table.app-tbl tbody tr.sel.rec td:first-child{box-shadow:inset 2px 0 0 var(--acc
 .stx-sub{margin-top:10px;padding-top:10px;border-top:1px dashed var(--border-subtle)}
 .bi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:10px}
 .bi-toggles{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:9px 12px;border-radius:var(--radius-md);background:var(--bg-canvas);border:1px solid var(--border-subtle)}
-@media (max-width:1080px){
-  .stx-main{grid-template-columns:190px minmax(0,1fr)}
-  .stx-ctl{grid-column:1/-1;justify-content:flex-end;padding-top:4px;border-top:1px dashed var(--border-subtle)}
-}
-@media (max-width:680px){
-  .stx-main{grid-template-columns:1fr;gap:10px}
+@media (max-width:720px){
   .stx-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stx-ctl{justify-content:flex-start}
 }
@@ -762,13 +850,80 @@ nav.side{background:var(--bg-sidebar);border-color:var(--border-subtle)}
 
 /* Phân cấp nút: Primary (1/màn) · Secondary · Ghost */
 .btn{border-radius:var(--radius-md);background:var(--bg-surface);border-color:var(--border-strong);color:var(--text-primary)}
-.btn:not(.pri):not(.good):not(.bad):not(.warn):hover{background:var(--bg-elevated);border-color:var(--border-strong);color:var(--text-primary)}
+.btn:not(.pri):not(.cta):not(.opt-p):not(.good):not(.bad):not(.warn):hover{background:var(--bg-elevated);border-color:var(--border-strong);color:var(--text-primary)}
 .btn.sm{border-radius:var(--radius-md)}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 .btn.pri:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn.cta{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 48%,var(--border-strong));color:var(--accent);font-weight:600}
+.btn.cta:not(:disabled):hover{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--text-secondary)}
 .btn.ghost:not(.pri):not(.good):not(.bad):not(.warn):hover{border-color:transparent}
 .btn.danger-txt,.btn.danger-txt:not(.pri):not(.good):not(.bad):not(.warn):hover{color:var(--status-err)}
+/* Preset tối ưu hệ thống 2 cột */
+.opt-wrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px;min-height:460px}
+.opt-nav{border:1px solid var(--border-subtle);border-radius:var(--radius-lg);background:var(--bg-canvas);overflow:hidden;display:flex;flex-direction:column}
+.opt-tab{position:relative;display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:12px 14px;border:0;border-bottom:1px solid var(--border-subtle);background:transparent;color:var(--text-primary);cursor:pointer;transition:background .12s}
+.opt-tab:last-child{border-bottom:0}
+.opt-tab:hover{background:var(--bg-elevated)}
+.opt-tab.active{background:var(--bg-surface)}
+.opt-tab.active::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 2px 2px 0;background:var(--accent)}
+.opt-tab svg{width:17px;height:17px;flex:none;margin-top:2px;fill:none;stroke:var(--text-muted);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.opt-tab.active svg{stroke:var(--accent)}
+.opt-tab-b{min-width:0;flex:1}
+.opt-tab-b b{display:block;font-size:13.5px;font-weight:600;color:var(--text-primary)}
+.opt-tab-b small{display:block;margin-top:2px;font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opt-tab-b span{display:block;margin-top:3px;font-size:11px;color:var(--text-secondary);font-family:var(--font-mono)}
+.opt-main{border:1px solid var(--border-subtle);border-radius:var(--radius-lg);background:var(--bg-canvas);padding:16px 18px;display:flex;flex-direction:column;min-width:0}
+.opt-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.opt-title{display:flex;align-items:center;gap:9px;min-width:0}
+.opt-title svg{width:19px;height:19px;flex:none;fill:none;stroke:var(--accent);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.opt-title h3{margin:0;font-size:16px;font-weight:600;color:var(--text-primary)}
+.opt-desc{margin:0 0 10px;font-size:12.5px;line-height:1.5;color:var(--text-secondary)}
+.opt-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;font-size:11.5px;color:var(--text-muted);font-family:var(--font-mono)}
+.opt-steps{border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:var(--bg-surface);overflow:hidden}
+.opt-step{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border-subtle);transition:background .12s}
+.opt-step:last-child{border-bottom:0}
+.opt-step.running{background:var(--accent-soft)}
+.opt-step input[type="checkbox"]{width:15px;height:15px;margin:2px 0 0;accent-color:var(--accent);cursor:pointer;flex:none}
+.opt-st-ico{width:16px;height:16px;margin-top:2px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--text-muted)}
+.opt-st-ico.run{color:var(--accent)}
+.opt-st-ico.ok{color:var(--status-ok)}
+.opt-st-ico.err{color:var(--status-err)}
+.opt-step-txt{flex:1;min-width:0}
+.opt-step-txt b{display:block;font-size:12.8px;font-weight:500;color:var(--text-primary);line-height:1.35}
+.opt-step-txt small{display:block;margin-top:2px;font-size:11.5px;color:var(--text-secondary);line-height:1.35}
+.opt-step-txt small.err{color:var(--status-err)}
+.opt-cat{flex:none;font-size:11.5px;color:var(--text-muted);margin-left:8px;white-space:nowrap}
+.opt-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border-subtle);flex-wrap:wrap}
+.opt-foot-info{font-size:12px;color:var(--text-secondary);font-family:var(--font-mono)}
+.opt-c-basic{--opt-c:#0891B2;--opt-fg:#fff}
+.opt-c-office{--opt-c:#2563EB;--opt-fg:#fff}
+.opt-c-gaming{--opt-c:#7C3AED;--opt-fg:#fff}
+.opt-c-security{--opt-c:#16A34A;--opt-fg:#fff}
+.opt-c-maxspeed{--opt-c:#D97706;--opt-fg:#fff}
+[data-theme="dark"] .opt-c-basic{--opt-c:#06B6D4;--opt-fg:#081217}
+[data-theme="dark"] .opt-c-office{--opt-c:#3B82F6;--opt-fg:#fff}
+[data-theme="dark"] .opt-c-gaming{--opt-c:#A855F7;--opt-fg:#fff}
+[data-theme="dark"] .opt-c-security{--opt-c:#22C55E;--opt-fg:#05170B}
+[data-theme="dark"] .opt-c-maxspeed{--opt-c:#F59E0B;--opt-fg:#140D02}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .opt-c-basic{--opt-c:#06B6D4;--opt-fg:#081217}
+  :root:not([data-theme="light"]) .opt-c-office{--opt-c:#3B82F6;--opt-fg:#fff}
+  :root:not([data-theme="light"]) .opt-c-gaming{--opt-c:#A855F7;--opt-fg:#fff}
+  :root:not([data-theme="light"]) .opt-c-security{--opt-c:#22C55E;--opt-fg:#05170B}
+  :root:not([data-theme="light"]) .opt-c-maxspeed{--opt-c:#F59E0B;--opt-fg:#140D02}
+}
+.btn.opt-p{background:color-mix(in srgb,var(--opt-c) 12%,var(--bg-surface));border-color:color-mix(in srgb,var(--opt-c) 45%,var(--border-strong));color:var(--opt-c);font-weight:600}
+.btn.opt-p:not(:disabled):hover{background:var(--opt-c);border-color:var(--opt-c);color:var(--opt-fg)}
+.opt-tab svg{stroke:color-mix(in srgb,var(--opt-c) 72%,var(--text-muted))}
+.opt-tab.active::before{background:var(--opt-c)}
+.opt-tab.active svg{stroke:var(--opt-c)}
+.opt-main .opt-title svg{stroke:var(--opt-c)}
+.opt-main .opt-step input[type="checkbox"]{accent-color:var(--opt-c)}
+.opt-main .opt-step.running{background:color-mix(in srgb,var(--opt-c) 12%,var(--bg-surface))}
+.opt-main #optRunBtn{background:var(--opt-c);border-color:var(--opt-c);color:var(--opt-fg);font-weight:600}
+.opt-main #optRunBtn:not(:disabled):hover{filter:brightness(1.08)}
+@media (max-width:760px){.opt-wrap{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -782,7 +937,7 @@ nav.side{background:var(--bg-sidebar);border-color:var(--border-subtle)}
         <button class="btn sm" id="btnElevate" data-act="elevate" style="display:none">Chạy quyền Admin</button>
         <button class="btn sm" id="btnTopUpdate" data-act="gotoUpdate" style="display:none" title="Có phiên bản LapTool mới trên GitHub — bấm để cập nhật 1 chạm">Bản mới</button>
         <button class="btn sm" data-act="trayMin" title="Ẩn xuống khay hệ thống &amp; hiện thanh thông số ngay trên Taskbar">Chạy ngầm Taskbar</button>
-        <button class="btn sm" data-act="refreshHw" title="Quét lại ổ cứng, màn hình, USB">Làm mới</button>
+        <button class="btn sm" data-act="refreshHw" title="Quét lại dữ liệu của tab hiện tại">Làm mới</button>
         <button class="btn sm pri" data-act="quickReport" title="Xem tóm tắt cấu hình nhanh &amp; danh sách Wi-Fi đã lưu">Báo cáo</button>
         <button class="btn sm" data-act="report" title="Xuất phiếu báo cáo chi tiết dạng HTML / In PDF">Xuất phiếu</button>
         <button class="btn sm btn-ico" data-act="theme" title="Chuyển giao diện Sáng / Tối" aria-label="Chuyển giao diện Sáng / Tối"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></svg></button>
@@ -813,20 +968,30 @@ const API = {
 /* ============ TRẠNG THÁI DỮ LIỆU TOÀN CỤC ============ */
 let S = null;       // /api/specs
 let TSTATE = null;  // /api/tools/state
-const DISK_BENCH = {}; // Kết quả đo tốc độ Đọc/Ghi thực tế theo từng ổ
+const DISK_BENCH = {}; // Kết quả đo tốc độ KDiskMark Direct I/O theo từng ổ (VD: "C:")
+const KDM_UI = {
+  openLetter: '',
+  unit: 'mbps', // 'mbps' | 'gbps' | 'iops' | 'lat'
+  cfgByLetter: {}, // letter -> { preset:'nvme'|'standard', mode:'rw'|'read', sizeMiB:1024 }
+  running: false,
+  activeLetter: '',
+  stage: '',
+  pct: 0,
+  timer: null
+};
 const L = {
   cpuLoad:0, cpuTemp:0, hasCpuTemp:true, cpuClock:0, cpuPower:0, estCpuPower:false,
   ramUsed:0, ramTotal:16, gpuLoad:0, gpuTemp:0, gpuHotSpot:0, gpuClock:0, gpuMemClock:0, gpuPower:0, vramUsed:0,
-  fan1:0, fan2:0, fans:[], fanSource:'', diskTemp:0, diskTemps:[], batW:0, batSignedW:0, chargerEstW:0, batRemainMin:0, cores:[], coreLoads:[], uptime:''
+  fan1:0, fan2:0, fans:[], fanSource:'', diskTemp:0, diskTemps:[], diskSpeed:0, batW:0, batSignedW:0, chargerEstW:0, batRemainMin:0, cores:[], coreLoads:[], uptime:''
 };
-const HIST_KEYS = ['cpuLoad','cpuTemp','cpuClock','cpuPower','ramUsed','gpuLoad','gpuTemp','gpuClock','gpuPower','diskTemp','batW'];
+const HIST_KEYS = ['cpuLoad','cpuTemp','cpuClock','cpuPower','ramUsed','gpuLoad','gpuTemp','gpuClock','gpuPower','diskTemp','diskSpeed','batW'];
 const H = {}; HIST_KEYS.forEach(k => H[k] = Array(60).fill(0));
 
 const SC = {
   cpu:{dur:300,inten:1,limit:95,running:false,el:0,res:null},
   ram:{dur:300,inten:1,limit:0,running:false,el:0,ramErrors:0,ramScannedGb:0,ramAllocMb:0,ramSpeed:0,ramPasses:0,ramPat:'—',res:null},
   gpu:{dur:300,inten:1,limit:88,preset:'1080p',path:'',detectedPath:'',webglFallback:false,running:false,el:0,res:null},
-  disk:{dur:60,inten:1,limit:0,diskIdx:0,diskSpeed:0,diskPeak:0,diskReadGb:0,diskErrors:0,diskMode:'',running:false,el:0,res:null}
+  disk:{dur:60,inten:1,limit:0,preset:'SEQ1M',diskIdx:0,diskSpeed:0,diskAvg:0,diskPeak:0,diskIops:0,diskAvgIops:0,diskLatUs:0,diskAvgLatUs:0,diskReadGb:0,diskErrors:0,diskSlow:0,diskMode:'',running:false,el:0,res:null}
 };
 const BI = {
   running:false, dur:86400, elapsed:0, remaining:86400,
@@ -895,6 +1060,7 @@ const ICON = {
   specs:'<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
   tests:'<path d="M4 12l5 5L20 6"/>',
   stress:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>',
+  evlog:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 15h2l1.5-3 2 6 1.5-3h1"/>',
   tools:'<path d="M14 6a4 4 0 0 0 5 5l-9 9a2 2 0 0 1-3-3l9-9a4 4 0 0 0-2-2z"/>',
   apps:'<path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
   warranty:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
@@ -906,6 +1072,7 @@ const VIEWS = [
   ['specs','Thông số'],
   ['tests','Test chức năng'],
   ['stress','Stress Test'],
+  ['evlog','Nhật ký lỗi & BSOD'],
   ['tools','Tiện ích PC'],
   ['apps','Cài ứng dụng'],
   ['warranty','Bảo hành'],
@@ -972,15 +1139,15 @@ function buildQuickReportData(wifis){
   const s = S || {};
   const b = s.board || {};
 
-  // 1. Tên máy / Mã máy
+  // 1. Model
   const skuOk = b.sku && b.sku !== '—' && !/default|to be filled|sku/i.test(b.sku) && !(s.machine || '').includes(b.sku);
   const modelTxt = (s.machine || '—') + (skuOk ? ` (${b.sku})` : '');
 
-  // 2. CPU
+  // 2. CPU (ngắn gọn)
   const cpuRaw = (s.cpu && s.cpu.name) ? s.cpu.name : 'Đang đọc…';
-  const cpuTxt = cpuRaw.replace(/\(R\)|\(TM\)|CPU\s+/gi, '').replace(/\s+@.*$/,'').replace(/\s+/g,' ').trim();
+  const cpuTxt = cpuRaw.replace(/\(R\)|\(TM\)|CPU\s+|Processor/gi, '').replace(/\s+@.*$/,'').replace(/\s+/g,' ').trim();
 
-  // 3. RAM (hiển thị tổng + tách rõ RAM rời & RAM Onboard)
+  // 3. RAM (ngắn gọn)
   const r = s.ram || {};
   const popSlots = (r.slots || []).filter(sl => sl.populated);
   const cleanMaker = sl => {
@@ -998,100 +1165,113 @@ function buildQuickReportData(wifis){
   if(r.totalGb > 0) ramHead.push(`${r.totalGb}GB`);
   if(r.gen && r.gen !== '—') ramHead.push(r.gen);
   if(r.speed > 0) ramHead.push(`${r.speed}`);
-  if(r.totalSlots > 0) ramHead.push(`${r.usedSlots}/${r.totalSlots}`);
+  if(r.totalSlots > 0) ramHead.push(`${r.usedSlots}/${r.totalSlots} khe`);
 
   let ramTxt = 'Đang đọc…';
   if(ramHead.length){
-    const hasSplit = onboardGb > 0 || removableGb > 0;
-    const remStr = hasSplit
-      ? (removableGb > 0 ? `${removableGb}GB${remMakers.length ? ' (' + remMakers.join(' + ') + ')' : ''}` : 'Không')
-      : '—';
-    const onbStr = hasSplit
-      ? (onboardGb > 0 ? `${onboardGb}GB${onbMakers.length ? ' (' + onbMakers.join(' + ') + ')' : ''}` : 'Không')
-      : '—';
-    ramTxt = `${ramHead.join(' ')} · RAM rời: ${remStr} · Onboard: ${onbStr}`;
+    const parts = [ramHead.join(' ')];
+    if(onboardGb > 0 && removableGb > 0){
+      parts.push(`Onboard ${onboardGb}GB + Rời ${removableGb}GB`);
+    } else if(onboardGb > 0){
+      parts.push(`Onboard${onbMakers.length ? ' (' + onbMakers[0] + ')' : ''}`);
+    } else if(remMakers.length){
+      parts.push(remMakers.join('+'));
+    }
+    ramTxt = parts.join(' · ');
   }
 
-  // 3. SSD / Ổ cứng
+  // 4. Ổ cứng (ngắn gọn + tốc độ nếu đã đo)
   const disks = s.disks || [];
   const ssdLines = disks.length ? disks.map(d => {
     const k = (d.kind || '').toUpperCase().includes('NVME') ? 'NVMe'
-            : ((d.kind || '').toUpperCase().includes('SSD') ? 'SATA SSD' : 'HDD');
+            : ((d.kind || '').toUpperCase().includes('SSD') ? 'SSD' : 'HDD');
     const cap = (d.capShort || d.cap || '').replace(/\s+/g, '');
     const nm = (d.name || '').trim();
-    const days = d.days > 0 ? `${d.days} ngày sử dụng` : (d.hours > 0 ? `${d.hours} giờ sử dụng` : 'Chưa rõ ngày dùng');
-    const hTxt = d.hasSmart === false ? 'chưa đọc SMART' : `sức khoẻ ${d.health}%`;
-    return `${k} ${cap}${nm ? ' (' + nm + ')' : ''} · ${hTxt} · ${days}`;
+    const useTxt = d.days > 0 ? `${d.days} ngày` : (d.hours > 0 ? `${d.hours}h` : '');
+    const hTxt = d.hasSmart === false ? 'N/A' : `SK ${d.health}%`;
+    const bRes = d.benchLetter ? DISK_BENCH[d.benchLetter] : null;
+    const spTxt = (bRes && bRes.readMBs > 0) ? ` · R ${Math.round(bRes.readMBs)} / W ${Math.round(bRes.writeMBs || 0)} MB/s` : '';
+    return `${k} ${cap}${nm ? ' ' + nm : ''} · ${hTxt}${useTxt ? ' · ' + useTxt : ''}${spTxt}`;
   }) : ['Đang đọc…'];
 
-  // 4. VGA
+  // 5. VGA
   const gpus = s.gpus || [];
   const discrete = gpus.filter(g => g.isDiscrete);
   const showGpus = discrete.length ? discrete : gpus.slice(0, 1);
   const vgaLines = showGpus.length ? showGpus.map(g => {
-    const nm = (g.name || 'GPU').replace(/^NVIDIA GeForce\s+/i, '').replace(/^AMD\s+/i, '').trim();
+    const nm = (g.name || 'GPU').replace(/^NVIDIA GeForce\s+/i, '').replace(/^AMD\s+/i, '').replace(/\(R\)|\(TM\)/gi, '').trim();
     const vram = g.vramGb > 0 && g.isDiscrete ? ` ${g.vramGb}GB` : '';
     const tgp = g.tgpW > 0 ? ` ${g.tgpW}W` : '';
     return `${nm}${vram}${tgp}`;
   }) : ['Đang đọc…'];
 
-  // 5. Màn hình
+  // 6. Màn hình
   const disps = s.displays || [];
   const dispLines = disps.length ? disps.map(d => {
     const p = [];
-    if(d.inches > 0) p.push(`${d.inches} inch`);
+    if(d.inches > 0) p.push(`${d.inches}"`);
     p.push(formatResName(d.maxW || d.curW, d.maxH || d.curH));
     p.push(`${d.maxHz || d.curHz}Hz`);
     if(d.hasGamut){
       p.push(`${Number(d.srgbCov || 0).toFixed(0)}% sRGB`);
-      if(Number(d.p3Cov || 0) >= 85) p.push(`${Number(d.p3Cov).toFixed(0)}% DCI-P3`);
+      if(Number(d.p3Cov || 0) >= 85) p.push(`${Number(d.p3Cov).toFixed(0)}% P3`);
     }
     return p.join(' ');
   }) : ['Đang đọc…'];
 
-  // 6. Pin
+  // 7. Pin
   const bat = s.battery || {};
-  let pinTxt = 'Máy bàn (không có pin)';
+  let pinTxt = 'PC (Không pin)';
   if(bat.hasBattery){
     const fullWh = (Number(bat.full || 0) / 1000).toFixed(1);
     const desWh = (Number(bat.design || 0) / 1000).toFixed(1);
-    const pct = Number(bat.healthPct || 0).toFixed(1);
+    const pct = Number(bat.healthPct || 0).toFixed(0);
     if(Array.isArray(bat.units) && bat.units.length > 1){
-      const detail = bat.units.map((u, idx) => `Pin ${u.index||idx+1}: ${Number(u.healthPct||0).toFixed(1)}%`).join(' · ');
-      pinTxt = `${fullWh}/${desWh} Wh (${pct}% · ${bat.units.length} pin — ${detail})`;
+      const detail = bat.units.map((u, idx) => `P${u.index||idx+1} ${Number(u.healthPct||0).toFixed(0)}%`).join(' · ');
+      pinTxt = `${fullWh}/${desWh}Wh (${pct}% · ${detail})`;
     } else {
-      pinTxt = `${fullWh}/${desWh} Wh (${pct}%)`;
+      pinTxt = `${fullWh}/${desWh}Wh (${pct}%)`;
     }
   }
 
   // 8. Serial máy
   const badSer = v => !v || v === '—' || /default|to be filled|none|000000|not specified/i.test(v);
-  const serialTxt = !badSer(b.biosSerial) ? b.biosSerial : (!badSer(b.serial) ? b.serial : 'Không khai báo trong BIOS');
+  const serialTxt = !badSer(b.biosSerial) ? b.biosSerial : (!badSer(b.serial) ? b.serial : '—');
 
-  // 9. Bảo mật BIOS (Pass BIOS)
+  // 9. Bảo mật BIOS
   const biosPassState = b.biosPassState || 'unknown';
-  const biosPassTxt = b.biosPassDetail || 'Không đọc được từ Windows (Cần vào BIOS kiểm tra)';
+  const biosPassTxt = b.biosPassDetail || 'Chưa rõ (kiểm tra trong BIOS)';
 
-  // 10. Wi-Fi đã lưu
+  // 10. Lỗi phần cứng ghi nhận
+  const faultItems = getFaultList();
+  const genNote = (FAULTS._note || '').trim();
+
+  // 11. Wi-Fi đã lưu
   const wifiList = Array.isArray(wifis) ? wifis : null;
   const wifiTextPlain = wifiList === null
     ? 'Đang tải…'
-    : (wifiList.length ? wifiList.map(w => w.date ? `${w.ssid} (${w.date})` : w.ssid).join(', ') : 'Chưa có mạng Wi-Fi nào được lưu');
+    : (wifiList.length ? wifiList.map(w => w.ssid).join(', ') : 'Không có');
 
   const plainLines = [
-    `1. Tên máy / Mã máy: ${modelTxt}`,
-    `2. CPU: ${cpuTxt}`,
-    `3. RAM: ${ramTxt}`,
-    `4. SSD: ${ssdLines.join(' | ')}`,
-    `5. VGA: ${vgaLines.join(' | ')}`,
-    `6. Màn hình: ${dispLines.join(' | ')}`,
-    `7. Pin: ${pinTxt}`,
-    `8. Mã Serial: ${serialTxt}`,
-    `9. Mật khẩu BIOS: ${biosPassState==='locked' ? '⚠ ' + biosPassTxt : biosPassTxt}`,
-    `10. Wi-Fi đã từng kết nối (${wifiList ? wifiList.length : 0}): ${wifiTextPlain}`
+    `Model: ${modelTxt}`,
+    `CPU: ${cpuTxt}`,
+    `RAM: ${ramTxt}`,
+    `Ổ cứng: ${ssdLines.join(' | ')}`,
+    `VGA: ${vgaLines.join(' | ')}`,
+    `Màn hình: ${dispLines.join(' | ')}`,
+    `Pin: ${pinTxt}`,
+    `Serial: ${serialTxt}`,
+    `BIOS: ${biosPassState==='locked' ? 'KHÓA - ' + biosPassTxt : biosPassTxt}`
   ];
+  if(faultItems.length){
+    plainLines.push(`LỖI GHI NHẬN (${faultItems.length}): ` + faultItems.map(f => `${f.label}: ${f.text}`).join(' | '));
+  } else {
+    plainLines.push(`Tình trạng: Không ghi nhận lỗi phần cứng`);
+  }
+  if(genNote) plainLines.push(`Ghi chú: ${genNote}`);
+  if(wifiList && wifiList.length) plainLines.push(`Wi-Fi (${wifiList.length}): ${wifiTextPlain}`);
 
-  return { cpuTxt, ramTxt, ssdLines, vgaLines, dispLines, pinTxt, serialTxt, modelTxt, wifiList, biosPassState, biosPassTxt, plainText: plainLines.join('\n') };
+  return { cpuTxt, ramTxt, ssdLines, vgaLines, dispLines, pinTxt, serialTxt, modelTxt, wifiList, biosPassState, biosPassTxt, faultItems, genNote, plainText: plainLines.join('\n') };
 }
 
 function openQuickReportModal(){
@@ -1103,40 +1283,45 @@ function openQuickReportModal(){
 
   const renderBody = (d) => {
     const row = (num, label, valHtml) => `
-      <div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:baseline">
+      <div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);align-items:baseline">
         <span class="mono" style="color:var(--accent);font-weight:700;min-width:20px">${num}.</span>
-        <span style="color:var(--muted);min-width:130px;flex:none;font-size:13px">${label}</span>
-        <div style="flex:1;font-size:13.5px;line-height:1.45;word-break:break-word">${valHtml}</div>
+        <span style="color:var(--muted);min-width:105px;flex:none;font-size:12.5px">${label}</span>
+        <div style="flex:1;font-size:13px;line-height:1.42;word-break:break-word">${valHtml}</div>
       </div>`;
+
+    const faultHtml = d.faultItems.length
+      ? d.faultItems.map(f => `<div style="color:var(--status-err)"><b>${esc(f.label)}:</b> ${esc(f.text)}</div>`).join('')
+        + (d.genNote ? `<div class="hint" style="margin-top:4px">Ghi chú: ${esc(d.genNote)}</div>` : '')
+      : `<span class="chip good">Không ghi nhận lỗi</span>${d.genNote ? `<div class="hint" style="margin-top:4px">Ghi chú: ${esc(d.genNote)}</div>` : ''}`;
 
     const wifiHtml = d.wifiList === null
       ? `<span class="skel skel-line" style="width:70%;margin:2px 0"></span>`
       : (d.wifiList.length
-          ? `<div class="hint" style="margin-bottom:6px">Tìm thấy <b>${d.wifiList.length}</b> mạng Wi-Fi đã lưu trên Windows:</div>
-             <div class="row" style="gap:6px;flex-wrap:wrap;max-height:150px;overflow-y:auto;padding-right:2px">
+          ? `<div class="row" style="gap:5px;flex-wrap:wrap;max-height:110px;overflow-y:auto;padding-right:2px">
                ${d.wifiList.map(w => `<span class="chip" title="${w.date ? 'Lưu gần nhất: ' + esc(w.date) : ''}"><b>${esc(w.ssid)}</b>${w.date ? ` <span style="opacity:.7;font-size:11px">· ${esc(w.date.split(' ')[0])}</span>` : ''}</span>`).join('')}
              </div>`
-          : `<span class="hint">Chưa có lịch sử Wi-Fi nào được lưu trên máy (máy mới cài lại Win hoặc máy bàn không dùng Wi-Fi).</span>`);
+          : `<span class="hint">Không có Wi-Fi lưu sẵn.</span>`);
 
     return `
       <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 14px">
-        ${row(1, 'Tên / Mã máy', `<b>${esc(d.modelTxt)}</b>`)}
+        ${row(1, 'Model', `<b>${esc(d.modelTxt)}</b>`)}
         ${row(2, 'CPU', `<b>${esc(d.cpuTxt)}</b>`)}
         ${row(3, 'RAM', `<b>${esc(d.ramTxt)}</b>`)}
-        ${row(4, 'SSD / Ổ cứng', d.ssdLines.map(x => `<div><b>${esc(x)}</b></div>`).join(''))}
-        ${row(5, 'VGA / GPU', d.vgaLines.map(x => `<div><b>${esc(x)}</b></div>`).join(''))}
+        ${row(4, 'Ổ cứng', d.ssdLines.map(x => `<div><b>${esc(x)}</b></div>`).join(''))}
+        ${row(5, 'VGA', d.vgaLines.map(x => `<div><b>${esc(x)}</b></div>`).join(''))}
         ${row(6, 'Màn hình', d.dispLines.map(x => `<div><b>${esc(x)}</b></div>`).join(''))}
         ${row(7, 'Pin', `<b>${esc(d.pinTxt)}</b>`)}
-        ${row(8, 'Mã Serial máy', `<span class="mono" style="font-weight:700">${esc(d.serialTxt)}</span>`)}
-        ${row(9, 'Mật khẩu BIOS', d.biosPassState==='locked'
-          ? `<span class="chip bad">🔒 ${esc(d.biosPassTxt)}</span>`
+        ${row(8, 'Serial', `<span class="mono" style="font-weight:700">${esc(d.serialTxt)}</span>`)}
+        ${row(9, 'BIOS', d.biosPassState==='locked'
+          ? `<span class="chip bad">${esc(d.biosPassTxt)}</span>`
           : (d.biosPassState==='unlocked'
-              ? `<span class="chip good">🔓 ${esc(d.biosPassTxt)}</span>`
+              ? `<span class="chip good">${esc(d.biosPassTxt)}</span>`
               : `<span class="hint">${esc(d.biosPassTxt)}</span>`))}
-        <div style="display:flex;gap:10px;padding:8px 0;align-items:flex-start">
-          <span class="mono" style="color:var(--accent);font-weight:700;min-width:20px">10.</span>
-          <span style="color:var(--muted);min-width:130px;flex:none;font-size:13px">Wi-Fi đã lưu</span>
-          <div style="flex:1;font-size:13.5px" id="qrWifiBox">${wifiHtml}</div>
+        ${row(10, 'Lỗi phần cứng', faultHtml)}
+        <div style="display:flex;gap:10px;padding:7px 0;align-items:flex-start">
+          <span class="mono" style="color:var(--accent);font-weight:700;min-width:20px">11.</span>
+          <span style="color:var(--muted);min-width:105px;flex:none;font-size:12.5px">Wi-Fi (${d.wifiList ? d.wifiList.length : '…'})</span>
+          <div style="flex:1;font-size:13px" id="qrWifiBox">${wifiHtml}</div>
         </div>
       </div>`;
   };
@@ -1145,7 +1330,7 @@ function openQuickReportModal(){
   modal({
     title: 'Báo cáo cấu hình nhanh',
     small: false,
-    ok: '📋 Copy báo cáo',
+    ok: 'Copy báo cáo',
     cancel: 'Đóng',
     body: `<div id="qrWrap">${renderBody(curData)}</div>`,
     onOk: async () => {
@@ -1528,17 +1713,308 @@ function renderOverview(){
 let specTab = 'cpu';
 const SPECTABS = [['cpu','CPU','cpu'],['ram','RAM','ram'],['gpu','GPU','gpu'],['storage','Ổ cứng','disks'],['board','Main & HĐH','board'],['battery','Pin & Nguồn','battery'],['display','Màn hình','displays'],['fan','Quạt','sensors']];
 
+const SPEC_FAULT_MAP = {
+  cpu: ['cpu', 'CPU'],
+  ram: ['ram', 'RAM'],
+  gpu: ['gpu', 'Card VGA'],
+  storage: ['disk', 'Ổ cứng'],
+  board: ['board', 'Mainboard / BIOS'],
+  battery: ['battery', 'Pin & Nguồn'],
+  display: ['lcd', 'Màn hình'],
+  fan: ['fan', 'Quạt tản nhiệt']
+};
+
 function renderSpecs(){
   if(!S) return;
   if(!SPEC[specTab]) specTab = 'cpu';
+  const [fk, fl] = SPEC_FAULT_MAP[specTab] || ['board', 'Phần cứng'];
+  const curErr = (FAULTS[fk] || '').trim();
   $('#view').innerHTML =
-    `<div class="tabs" role="tablist">${SPECTABS.map(([id,n,rk])=>`<button class="tab" role="tab" aria-selected="${id===specTab}" data-act="spec" data-arg="${id}">${n}${!secReady(rk)?'<span class="tab-dot"></span>':''}</button>`).join('')}</div>` +
+    `<div class="spec-bar">` +
+      `<div class="tabs" role="tablist">${SPECTABS.map(([id,n,rk])=>`<button class="tab" role="tab" aria-selected="${id===specTab}" data-act="spec" data-arg="${id}">${n}${!secReady(rk)?'<span class="tab-dot"></span>':''}</button>`).join('')}</div>` +
+      faultBtnHtml(fk, fl, 'Báo lỗi ' + fl) +
+    `</div>` +
+    (curErr ? `<div class="flt-banner"><div><b>Lỗi đã ghi nhận (${esc(fl)}):</b> ${esc(curErr)}</div><button class="btn sm" data-act="reportFault" data-arg="${esc(fk)}|${esc(fl)}">Sửa</button></div>` : '') +
     `<div id="specBody">${SPEC[specTab]()}</div>`;
   if(specTab === 'fan') mountFanTab();
+  if(specTab === 'storage' && API.isReal){
+    API.get('/api/disk-bench/status').then(st => {
+      syncKdmStatusPayload(st);
+      if(st && st.running) ensureKdmPollTimer();
+    }).catch(()=>{});
+  }
   updateLive();
 }
 
 const lt = (t,k,f,extra='') => `<div class="card"><span class="lbl">${t}</span><div class="big">${live(k,f)}</div>${extra}</div>`;
+
+function getKdmCfg(d, letter){
+  if(!KDM_UI.cfgByLetter[letter]){
+    KDM_UI.cfgByLetter[letter] = {
+      preset: (d && d.isNvme) ? 'nvme' : 'standard',
+      mode: 'rw',
+      sizeMiB: 1024
+    };
+  }
+  return KDM_UI.cfgByLetter[letter];
+}
+
+function kdmTemplateRows(preset){
+  return preset === 'nvme'
+    ? [
+        { id:'t1', label:'SEQ1M Q8T1',    sub:'Tuần tự 1 MiB · Queue 8 · Thread 1',     rMBs:0, rIops:0, rLatUs:0, rDone:false, rRun:false, wMBs:0, wIops:0, wLatUs:0, wDone:false, wRun:false },
+        { id:'t2', label:'SEQ128K Q32T1', sub:'Tuần tự 128 KiB · Queue 32 · Thread 1',  rMBs:0, rIops:0, rLatUs:0, rDone:false, rRun:false, wMBs:0, wIops:0, wLatUs:0, wDone:false, wRun:false },
+        { id:'t3', label:'RND4K Q32T16',  sub:'Ngẫu nhiên 4 KiB · Queue 32 · Đa luồng', rMBs:0, rIops:0, rLatUs:0, rDone:false, rRun:false, wMBs:0, wIops:0, wLatUs:0, wDone:false, wRun:false },
+        { id:'t4', label:'RND4K Q1T1',    sub:'Ngẫu nhiên 4 KiB · Queue 1 · Thread 1',  rMBs:0, rIops:0, rLatUs:0, rDone:false, rRun:false, wMBs:0, wIops:0, wLatUs:0, wDone:false, wRun:false }
+      ]
+    : [
+        { id:'t1', label:'SEQ1M Q8T1',   sub:'Tuần tự 1 MiB · Queue 8 · Thread 1',    rMBs:0, rIops:0, rLatUs:0, rDone:false, rRun:false, wMBs:0, wIops:0, wLatUs:0, wDone:false, wRun:false },
+        { id:'t2', label:'SEQ1M Q1T1',   sub:'Tuần tự 1 MiB · Queue 1 · Thread 1',    rMBs:0, rIops:0, rLatUs:0, rDone:false, rRun:false, wMBs:0, wIops:0, wLatUs:0, wDone:false, wRun:false },
+        { id:'t3', label:'RND4K Q32T1',  sub:'Ngẫu nhiên 4 KiB · Queue 32 · Thread 1',rMBs:0, rIops:0, rLatUs:0, rDone:false, rRun:false, wMBs:0, wIops:0, wLatUs:0, wDone:false, wRun:false },
+        { id:'t4', label:'RND4K Q1T1',   sub:'Ngẫu nhiên 4 KiB · Queue 1 · Thread 1', rMBs:0, rIops:0, rLatUs:0, rDone:false, rRun:false, wMBs:0, wIops:0, wLatUs:0, wDone:false, wRun:false }
+      ];
+}
+
+function fmtLatUs(us){
+  const v = Number(us || 0);
+  if(v <= 0) return '—';
+  if(v >= 1000) return (v / 1000).toFixed(2) + ' ms';
+  if(v >= 100) return Math.round(v).toLocaleString('vi-VN') + ' μs';
+  return v.toFixed(1) + ' μs';
+}
+
+function fmtIopsShort(v){
+  const n = Number(v || 0);
+  if(n <= 0) return '0 IOPS';
+  if(n >= 100000) return (n / 1000).toFixed(1) + 'k IOPS';
+  return Math.round(n).toLocaleString('vi-VN') + ' IOPS';
+}
+
+function kdmBarWidth(mbps, latUs, unit){
+  // Công thức thang đo Log10 chuẩn từ KDiskMark (mainwindow.cpp:1048-1051)
+  if(unit === 'lat'){
+    if(!latUs || latUs <= 0) return 0;
+    return Math.max(4, Math.min(100, 100 - 16.6667 * Math.log10(Math.max(1, latUs))));
+  }
+  if(!mbps || mbps <= 0.1) return 0;
+  return Math.max(3, Math.min(100, 16.6667 * Math.log10(mbps * 10)));
+}
+
+function renderKdmCell(mbps, iops, latUs, done, running, isRead){
+  if(running) return `<div class="kdm-val-row"><span class="kdm-main run">Đang đo…</span><span class="kdm-sub">Direct I/O</span></div><div class="kdm-bar ${isRead?'rd':''}"><i style="width:38%"></i></div>`;
+  if(!done) return `<div class="kdm-val-row"><span class="kdm-main" style="color:var(--text-muted)">—</span><span class="kdm-sub">Chờ chạy</span></div><div class="kdm-bar ${isRead?'rd':''}"><i style="width:0%"></i></div>`;
+
+  const u = KDM_UI.unit;
+  let mainTxt = '', subTxt = '';
+  const mbFmt = mbps >= 100 ? Math.round(mbps).toLocaleString('vi-VN') : mbps.toFixed(2);
+  if(u === 'gbps'){
+    mainTxt = (mbps / 1000).toFixed(3) + ' GB/s';
+    subTxt = `${fmtIopsShort(iops)} · ${fmtLatUs(latUs)}`;
+  } else if(u === 'iops'){
+    mainTxt = Math.round(iops).toLocaleString('vi-VN') + ' IOPS';
+    subTxt = `${mbFmt} MB/s · ${fmtLatUs(latUs)}`;
+  } else if(u === 'lat'){
+    mainTxt = fmtLatUs(latUs);
+    subTxt = `${mbFmt} MB/s · ${fmtIopsShort(iops)}`;
+  } else {
+    mainTxt = mbFmt + ' MB/s';
+    subTxt = `${fmtIopsShort(iops)} · ${fmtLatUs(latUs)}`;
+  }
+  const wPct = kdmBarWidth(mbps, latUs, u).toFixed(1);
+  return `<div class="kdm-val-row"><span class="kdm-main">${mainTxt}</span><span class="kdm-sub">${subTxt}</span></div><div class="kdm-bar ${isRead?'rd':''}"><i style="width:${wPct}%"></i></div>`;
+}
+
+function evalKdmVerdict(d, bRes){
+  if(!bRes || !Array.isArray(bRes.rows) || !bRes.rows.length) return '';
+  const r0 = bRes.rows[0] || {};
+  const r3 = bRes.rows[3] || {};
+  if(!r0.rDone) return '';
+  const seqR = Number(r0.rMBs || 0);
+  const lat4k = Number(r3.rLatUs || 0);
+  const iface = String((d && d.iface) || (d && d.kind) || '').toUpperCase();
+
+  let busNote = '';
+  if(d && d.isNvme){
+    if(iface.includes('5.0')) busNote = seqR >= 9000 ? 'Đạt băng thông rất cao chuẩn PCIe 5.0' : (seqR >= 4500 ? 'Tốc độ tốt (tương đương trần PCIe 4.0 x4)' : 'Thấp hơn kỳ vọng PCIe 5.0 — kiểm tra nhiệt độ / khe cắm');
+    else if(iface.includes('4.0')) busNote = seqR >= 4400 ? 'Đạt tốc độ cao chuẩn PCIe 4.0 x4' : (seqR >= 2900 ? 'Tốc độ khá tốt (dòng NVMe tầm trung hoặc giới hạn khe PCIe 3.0)' : 'Tốc độ thấp hơn chuẩn NVMe Gen4 — kiểm tra khe PCIe hoặc nhiệt độ SSD');
+    else busNote = seqR >= 2700 ? 'Đạt tối đa trần băng thông PCIe 3.0 x4 (~3.5 GB/s)' : (seqR >= 1500 ? 'Ổn định chuẩn NVMe PCIe 3.0 phổ thông' : 'Tốc độ đọc NVMe thấp — kiểm tra số làn PCIe (x2/x4) hoặc nhiệt độ');
+  } else if(String((d && d.kind) || '').toUpperCase().includes('HDD')){
+    busNote = seqR >= 105 ? 'Tốc độ cơ học HDD tốt' : (seqR >= 70 ? 'Tốc độ HDD trung bình' : 'Tốc độ đọc HDD chậm — chú ý phân mảnh hoặc lão hóa cơ');
+  } else {
+    busNote = seqR >= 470 ? 'Đạt tối đa băng thông cổng SATA III 6Gb/s (~550 MB/s)' : (seqR >= 230 && seqR <= 300 ? 'Đang bị giới hạn ở cổng SATA II 3Gb/s (~280 MB/s)' : 'Tốc độ SATA SSD hơi thấp — kiểm tra TRIM & dung lượng trống');
+  }
+
+  const latNote = r3.rDone && lat4k > 0
+    ? (lat4k <= 95 ? `Độ trễ 4K Q1T1 phản hồi cực nhanh (${fmtLatUs(lat4k)})` : (lat4k <= 350 ? `Độ trễ 4K Q1T1 ổn định (${fmtLatUs(lat4k)})` : `Độ trễ truy cập ngẫu nhiên ${fmtLatUs(lat4k)}`))
+    : '';
+  return [busNote, latNote].filter(Boolean).join(' · ');
+}
+
+function renderKdmBenchPanel(d, idx, letter, bRes){
+  const cfg = getKdmCfg(d, letter);
+  const isRunThis = KDM_UI.running && KDM_UI.activeLetter === letter;
+  const effPreset = (bRes && bRes.preset) ? bRes.preset : cfg.preset;
+  const effMode = (bRes && bRes.mode) ? bRes.mode : cfg.mode;
+  const rows = (bRes && Array.isArray(bRes.rows) && bRes.rows.length) ? bRes.rows : kdmTemplateRows(effPreset);
+  const sizeMiB = (bRes && bRes.fileSizeMiB) ? bRes.fileSizeMiB : cfg.sizeMiB;
+  const sizeLbl = sizeMiB >= 1024 ? ((sizeMiB / 1024) + ' GiB') : (sizeMiB + ' MiB');
+  const verdictTxt = !isRunThis ? evalKdmVerdict(d, bRes) : '';
+
+  return `
+  <div class="kdm-box" id="kdmBox_${idx}">
+    <div class="kdm-head">
+      <div class="kdm-title">
+        <i class="ovx-dot ${isRunThis ? 'acc' : (bRes && bRes.ok ? 'good' : '')}"></i>
+        <div>
+          <b>KDiskMark Direct I/O (${esc(letter)}) · ${effPreset === 'nvme' ? 'Profile NVMe SSD' : 'Profile Standard'}</b>
+          <div><small>${isRunThis ? esc(KDM_UI.stage || 'Đang đo tốc độ phần cứng…') : (bRes && bRes.testedAt ? `Đo lúc ${esc(bRes.testedAt)} · Tệp ${sizeLbl} · Bỏ qua RAM Cache` : 'Chọn cấu hình hoặc bấm Chạy đo ngay')}</small></div>
+        </div>
+      </div>
+      <div class="kdm-ctl">
+        <div class="seg" title="Đơn vị so sánh (giống KDiskMark)">
+          ${[['mbps','MB/s'],['gbps','GB/s'],['iops','IOPS'],['lat','μs']].map(([u,l])=>`<button aria-pressed="${KDM_UI.unit===u}" data-act="kdmUnit" data-arg="${u}">${l}</button>`).join('')}
+        </div>
+        <select class="stx-sel" data-chg="kdmMode" data-letter="${esc(letter)}" ${KDM_UI.running?'disabled':''} title="Chế độ Đọc/Ghi">
+          <option value="rw" ${cfg.mode==='rw'?'selected':''}>Đọc &amp; Ghi</option>
+          <option value="read" ${cfg.mode==='read'?'selected':''}>Chỉ Đọc</option>
+        </select>
+        <select class="stx-sel" data-chg="kdmPreset" data-letter="${esc(letter)}" ${KDM_UI.running?'disabled':''} title="Tập lệnh Queue/Thread">
+          <option value="nvme" ${cfg.preset==='nvme'?'selected':''}>NVMe SSD</option>
+          <option value="standard" ${cfg.preset==='standard'?'selected':''}>Standard</option>
+        </select>
+        <select class="stx-sel" data-chg="kdmSize" data-letter="${esc(letter)}" ${KDM_UI.running?'disabled':''} title="Dung lượng tệp đo">
+          ${[[512,'512 MiB'],[1024,'1 GiB'],[2048,'2 GiB'],[4096,'4 GiB']].map(([v,n])=>`<option value="${v}" ${cfg.sizeMiB===v?'selected':''}>${n}</option>`).join('')}
+        </select>
+        ${isRunThis
+          ? `<button class="btn sm danger-txt" data-act="diskBenchStop">Dừng</button>`
+          : `<button class="btn sm cta" data-act="diskBenchRun" data-arg="${esc(letter)}|${idx}" ${KDM_UI.running?'disabled':''}>Chạy đo</button>`}
+      </div>
+    </div>
+    ${isRunThis ? `<div class="kdm-prog"><i style="width:${Math.max(4, Math.min(100, KDM_UI.pct || 5))}%"></i></div>` : ''}
+    <table class="kdm-tbl">
+      <thead>
+        <tr>
+          <th style="width:210px">Bài kiểm tra (Queue · Thread)</th>
+          <th>Tốc độ Đọc (Read)</th>
+          ${effMode === 'read' ? '' : '<th>Tốc độ Ghi (Write)</th>'}
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(r => `<tr>
+          <td class="kdm-test"><b>${esc(r.label)}</b><small>${esc(r.sub || '')}</small></td>
+          <td class="kdm-cell">${renderKdmCell(r.rMBs, r.rIops, r.rLatUs, r.rDone, r.rRun, true)}</td>
+          ${effMode === 'read' ? '' : `<td class="kdm-cell">${renderKdmCell(r.wMBs, r.wIops, r.wLatUs, r.wDone, r.wRun, false)}</td>`}
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    ${verdictTxt ? `<div class="kdm-foot"><span><b>Nhận xét kỹ thuật:</b> ${esc(verdictTxt)}</span><span class="mono-num">Win32 IOCP · NO_BUFFERING</span></div>` : ''}
+  </div>`;
+}
+
+function patchOpenKdmPanels(){
+  if((location.hash || '').slice(1) !== 'specs' || specTab !== 'storage' || !S || !Array.isArray(S.disks)) return;
+  S.disks.forEach((d, i) => {
+    const bKey = d.benchLetter || '';
+    if(!bKey) return;
+    const host = document.getElementById('kdmHost_' + i);
+    const hdrBtn = document.getElementById('kdmHdrBtn_' + i);
+    const bRes = DISK_BENCH[bKey] || null;
+    const isOpen = KDM_UI.openLetter === bKey || KDM_UI.activeLetter === bKey || !!bRes;
+    const isRun = KDM_UI.running && KDM_UI.activeLetter === bKey;
+    if(host) host.innerHTML = isOpen ? renderKdmBenchPanel(d, i, bKey, bRes) : '';
+    if(hdrBtn){
+      hdrBtn.dataset.act = isRun ? 'diskBenchStop' : 'diskBench';
+      hdrBtn.className = 'btn sm' + (isRun ? ' danger-txt' : '');
+      hdrBtn.textContent = isRun ? `Dừng đo (${bKey})` : (bRes ? `Đo lại (${bKey})` : `Đo tốc độ (${bKey})`);
+    }
+  });
+}
+
+async function startKdmBench(letter, idx){
+  const disks = (S && S.disks) || [];
+  const d = disks[idx] || disks.find(x => x.benchLetter === letter);
+  const cfg = getKdmCfg(d, letter);
+  KDM_UI.openLetter = letter;
+
+  if(!API.isReal){
+    // Bản xem trước HTML: mô phỏng kết quả mẫu KDiskMark để xem bố cục 4 hàng & đổi đơn vị MB/s, GB/s, IOPS, μs
+    const isNv = cfg.preset === 'nvme';
+    DISK_BENCH[letter] = {
+      ok: true, letter, preset: cfg.preset, mode: cfg.mode, fileSizeMiB: cfg.sizeMiB, testedAt: 'Demo',
+      rows: isNv ? [
+        { label:'SEQ1M Q8T1',    sub:'Tuần tự 1 MiB · Queue 8 · Thread 1',     rMBs:4985.4, rIops:4754,   rLatUs:1682.1, rDone:true, wMBs:4210.8, wIops:4015,   wLatUs:1991.4, wDone:cfg.mode!=='read' },
+        { label:'SEQ128K Q32T1', sub:'Tuần tự 128 KiB · Queue 32 · Thread 1',  rMBs:4620.2, rIops:35249,  rLatUs:907.8,  rDone:true, wMBs:3980.5, wIops:30369,  wLatUs:1053.6, wDone:cfg.mode!=='read' },
+        { label:'RND4K Q32T16',  sub:'Ngẫu nhiên 4 KiB · Queue 32 · Đa luồng', rMBs:2640.8, rIops:644726, rLatUs:396.5,  rDone:true, wMBs:2180.4, wIops:532324, wLatUs:480.8,  wDone:cfg.mode!=='read' },
+        { label:'RND4K Q1T1',    sub:'Ngẫu nhiên 4 KiB · Queue 1 · Thread 1',  rMBs:74.6,   rIops:18212,  rLatUs:54.9,   rDone:true, wMBs:192.4,  wIops:46972,  wLatUs:21.3,   wDone:cfg.mode!=='read' }
+      ] : [
+        { label:'SEQ1M Q8T1',   sub:'Tuần tự 1 MiB · Queue 8 · Thread 1',    rMBs:548.2, rIops:522,   rLatUs:15302.0, rDone:true, wMBs:512.6, wIops:488,   wLatUs:16365.0, wDone:cfg.mode!=='read' },
+        { label:'SEQ1M Q1T1',   sub:'Tuần tự 1 MiB · Queue 1 · Thread 1',    rMBs:514.0, rIops:490,   rLatUs:2038.4,  rDone:true, wMBs:486.5, wIops:464,   wLatUs:2154.2,  wDone:cfg.mode!=='read' },
+        { label:'RND4K Q32T1',  sub:'Ngẫu nhiên 4 KiB · Queue 32 · Thread 1',rMBs:382.4, rIops:93359, rLatUs:342.7,   rDone:true, wMBs:340.1, wIops:83032, wLatUs:385.3,   wDone:cfg.mode!=='read' },
+        { label:'RND4K Q1T1',   sub:'Ngẫu nhiên 4 KiB · Queue 1 · Thread 1', rMBs:39.8,  rIops:9716,  rLatUs:102.9,   rDone:true, wMBs:98.2,  wIops:23974, wLatUs:41.7,    wDone:cfg.mode!=='read' }
+      ]
+    };
+    patchOpenKdmPanels();
+    toast('Bản xem trước KDiskMark (Mở LapTool.exe để chạy đo phần cứng thật)');
+    return;
+  }
+
+  try{
+    const r = await API.post('/api/disk-bench/start', {
+      letter,
+      preset: cfg.preset,
+      mode: cfg.mode,
+      sizeMiB: String(cfg.sizeMiB),
+      loops: '2'
+    });
+    if(r && r.ok === false){
+      toast(r.message || 'Không thể bắt đầu đo tốc độ.');
+      return;
+    }
+    syncKdmStatusPayload(r);
+    ensureKdmPollTimer();
+  }catch(err){
+    toast('Lỗi khởi chạy bài đo: ' + err.message);
+  }
+}
+
+function syncKdmStatusPayload(st){
+  if(!st) return;
+  const wasRun = KDM_UI.running;
+  KDM_UI.running = !!st.running;
+  KDM_UI.activeLetter = st.letter || '';
+  KDM_UI.stage = st.stage || '';
+  KDM_UI.pct = Number(st.pct || 0);
+
+  if(st.completed){
+    for(const k in st.completed){
+      DISK_BENCH[k] = st.completed[k];
+    }
+  }
+  if(st.current && st.current.letter){
+    if(st.running || st.current.ok){
+      DISK_BENCH[st.current.letter] = st.current;
+    }
+  }
+  patchOpenKdmPanels();
+
+  if(wasRun && !KDM_UI.running){
+    if(KDM_UI.timer){ clearInterval(KDM_UI.timer); KDM_UI.timer = null; }
+    if(st.current && st.current.message){
+      toast(st.current.message, 4200);
+    }
+  }
+}
+
+function ensureKdmPollTimer(){
+  if(KDM_UI.timer) return;
+  KDM_UI.timer = setInterval(async () => {
+    if(!API.isReal){ clearInterval(KDM_UI.timer); KDM_UI.timer = null; return; }
+    try{
+      const st = await API.get('/api/disk-bench/status');
+      syncKdmStatusPayload(st);
+    }catch(e){}
+  }, 400);
+}
 
 const SPEC = {
   cpu: () => {
@@ -1699,7 +2175,10 @@ const SPEC = {
     const disks = S.disks || [];
     if(!disks.length) return `<div class="card">Không đọc được danh sách ổ cứng.</div>`;
     return disks.map((d, i) => {
-      const bRes = DISK_BENCH[d.benchLetter || d.idx];
+      const bKey = d.benchLetter || '';
+      const bRes = bKey ? DISK_BENCH[bKey] : null;
+      const kdmOpen = bKey && (KDM_UI.openLetter === bKey || KDM_UI.activeLetter === bKey || !!bRes);
+      const isActiveBench = KDM_UI.running && KDM_UI.activeLetter === bKey;
       const reasons = d.perfReasons || [];
       const hasSm = d.hasSmart !== false;
       const approxPfx = d.tbwApprox ? '≈ ' : '';
@@ -1710,21 +2189,6 @@ const SPEC = {
       const readStr = d.readTb > 0
         ? `${d.readTb} TB (${Math.round(d.readTb*1000).toLocaleString('vi-VN')} GB)`
         : '—';
-
-      const srcBadge = d.dataSource === 'smartctl'
-        ? '<span class="chip acc" title="Đọc qua smartctl JSON fallback">smartctl</span>'
-        : (d.dataSource === 'csmi-raid'
-          ? '<span class="chip acc" title="Đọc qua CSMI RAID fallback">CSMI RAID</span>'
-          : (hasSm ? '<span class="chip good" title="Đọc trực tiếp qua Win32 Native IOCTL">SMART Native</span>' : '<span class="chip warn">Chưa đọc SMART</span>'));
-
-      const confTone = (d.healthConfidence === 'drive-reported' || d.healthConfidence === 'model-verified') ? 'good'
-                     : (d.healthConfidence === 'generic' || d.healthConfidence === 'model-unverified') ? 'acc' : '';
-      const healthMetaHtml = hasSm
-        ? `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:5px">
-             ${d.healthSource ? `<span class="hint">Căn cứ: <b>${esc(d.healthSource)}</b></span>` : ''}
-             ${d.healthConfLabel ? `<span class="chip ${confTone}" style="font-size:11px;padding:1px 7px">${esc(d.healthConfLabel)}</span>` : ''}
-           </div>`
-        : `<div class="hint" style="margin-top:5px;color:var(--warn)">${esc(d.smartError || 'Cần chạy quyền Administrator để đọc dữ liệu SMART cấp thấp.')}</div>`;
 
       const smartTableHtml = (d.smart && d.smart.length)
         ? (d.isNvme ? `
@@ -1781,10 +2245,14 @@ const SPEC = {
           </div>
           <div class="row" style="gap:6px">
             ${!hasSm && !S.isAdmin ? `<button class="btn sm" data-act="elevate">Chạy Admin đọc SMART</button>` : ''}
-            ${d.benchLetter ? `<button class="btn sm pri" data-act="diskBench" data-arg="${esc(d.benchLetter)}|${i}">Đo tốc độ (${esc(d.benchLetter)})</button>` : ''}
+            ${bKey ? (isActiveBench
+              ? `<button class="btn sm danger-txt" id="kdmHdrBtn_${i}" data-act="diskBenchStop">Dừng đo (${esc(bKey)})</button>`
+              : `<button class="btn sm" id="kdmHdrBtn_${i}" data-act="diskBench" data-arg="${esc(bKey)}|${i}">${bRes ? `Đo lại (${esc(bKey)})` : `Đo tốc độ (${esc(bKey)})`}</button>`) : ''}
+            ${faultBtnHtml('disk_' + i, 'Ổ #' + (i+1) + ' ' + d.name)}
             <button class="btn sm" data-act="toggleDispMore" data-arg="diskMore_${i}">Xem thêm ▾</button>
           </div>
         </header>
+        ${(FAULTS['disk_' + i] || '').trim() ? `<div class="flt-note-line" style="margin-top:8px"><b>Lỗi đã ghi nhận:</b> ${esc(FAULTS['disk_' + i])}</div>` : ''}
 
         <div class="spx-disk-grid">
           <div class="spx-disk-m">
@@ -1816,19 +2284,7 @@ const SPEC = {
           </div>
         </div>
 
-        ${bRes ? `
-          <div style="background:var(--accent-soft);border:1px solid var(--accent);border-radius:var(--radius-lg);padding:11px 12px;margin-top:10px">
-            <div class="row" style="justify-content:space-between;margin-bottom:8px">
-              <span class="lbl" style="color:var(--accent)">Chuẩn CrystalDiskMark SEQ1M Q8T1 Direct I/O (${esc(bRes.letter)} · ${esc(bRes.testedAt)})</span>
-              <span class="chip good">Không dùng RAM Cache</span>
-            </div>
-            <div class="grid g4">
-              <div><span class="lbl">SEQ1M Q8T1 Đọc</span><div class="big num" style="font-size:20px;color:var(--good)">${bRes.seqRead.toLocaleString('vi-VN')} MB/s</div></div>
-              <div><span class="lbl">SEQ1M Q8T1 Ghi</span><div class="big num" style="font-size:20px;color:var(--accent)">${bRes.seqWrite.toLocaleString('vi-VN')} MB/s</div></div>
-              <div><span class="lbl">RND4K Q1T1 Đọc</span><div class="big num" style="font-size:20px">${bRes.r4kRead} MB/s</div><span class="hint num">${bRes.r4kReadIops.toLocaleString('vi-VN')} IOPS</span></div>
-              <div><span class="lbl">RND4K Q1T1 Ghi</span><div class="big num" style="font-size:20px">${bRes.r4kWrite} MB/s</div><span class="hint num">${bRes.r4kWriteIops.toLocaleString('vi-VN')} IOPS</span></div>
-            </div>
-          </div>` : ''}
+        <div id="kdmHost_${i}" data-kdm-letter="${esc(bKey)}">${kdmOpen ? renderKdmBenchPanel(d, i, bKey, bRes) : ''}</div>
 
         <div id="diskMore_${i}" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
           ${reasons.length ? `
@@ -2382,23 +2838,229 @@ const TESTS = [
 ];
 
 const R = {};
+const FAULTS = {};
+let FAULTS_PATH = '';
 let seqMode = false;
 
+const HW_FAULT_ITEMS = [
+  { key:'cpu',     label:'CPU' },
+  { key:'ram',     label:'RAM' },
+  { key:'gpu',     label:'Card VGA' },
+  { key:'disk',    label:'Ổ cứng' },
+  { key:'board',   label:'Mainboard / BIOS' },
+  { key:'battery', label:'Pin & Nguồn' },
+  { key:'fan',     label:'Quạt tản nhiệt' },
+  { key:'ports',   label:'Cổng USB / HDMI / LAN' },
+  { key:'body',    label:'Vỏ / Bản lề' }
+];
+
+const FAULT_CHIPS = {
+  kb:      ['Liệt phím', 'Kẹt / Đúp phím', 'Mất đèn nền', 'Bong phím'],
+  lcd:     ['Đốm sáng / Phản quang', 'Điểm chết', 'Sọc màn hình', 'Hằn màn / Trầy xước', 'Hằn phím', 'Đỏ màn / Ám hồng', 'Ám vàng / Ố màu', 'Hở sáng nhiều', 'Bầm màn / Chảy mực', 'Bụi trong màn', 'Lưu ảnh / Bóng mờ', 'Nhấp nháy / Chớp tắt', 'Nứt / Vỡ kính'],
+  spk:     ['Rè loa khi mở lớn', 'Mất loa trái', 'Mất loa phải', 'Âm lượng nhỏ'],
+  mic:     ['Không thu được tiếng', 'Mic rè / nhiễu nền'],
+  cam:     ['Không nhận Camera', 'Hình mờ / nhiễu', 'Lỗi màn trập'],
+  touch:   ['Liệt cảm ứng 1 vùng', 'Loạn cảm ứng', 'Không nhận đa điểm'],
+  tp:      ['Chuột trái/phải kẹt', 'Đúp nút click', 'Di chuyển giật / loạn'],
+  wifi:    ['Sóng Wi-Fi yếu', 'Hay rớt mạng', 'Không nhận Bluetooth'],
+  fp:      ['Không nhận vân tay', 'Không nhận Face ID / IR'],
+  chg:     ['Sạc chập chờn', 'Lỏng chân sạc', 'Sạc chậm / không vào pin'],
+  cpu:     ['Quá nhiệt (>95°C)', 'Tụt xung (Throttle)', 'Sập nguồn khi tải nặng'],
+  ram:     ['Lỗi bit khi quét RAM', 'Lỏng khe RAM', 'Không nhận đủ dung lượng'],
+  gpu:     ['Quá nhiệt VGA', 'Rác hình / Artifact', 'Treo driver khi Stress'],
+  disk:    ['Sức khỏe SMART thấp', 'Bad sector / Lỗi đọc', 'Tốc độ đọc ghi chậm', 'Nhiệt độ cao'],
+  board:   ['Khóa Pass BIOS', 'Lỗi cổng / IC nguồn', 'Không nhận thiết bị PCI'],
+  battery: ['Pin chai nhiều', 'Pin phồng', 'Báo ảo / sập nguồn đột ngột'],
+  fan:     ['Quạt kêu to / rơ trục', 'Quạt không quay', 'Tản nhiệt kém'],
+  ports:   ['Lỏng cổng USB', 'Không xuất HDMI / Type-C', 'Lỗi cổng LAN / Audio'],
+  body:    ['Trầy xước vỏ', 'Cấn móp góc', 'Bản lề lỏng / gãy ngàm']
+};
+
+function faultComponentLabel(key){
+  if(!key) return 'Phần cứng';
+  if(key.startsWith('disk_')){
+    const idx = parseInt(key.slice(5), 10);
+    const d = (S && S.disks && S.disks[idx]) ? S.disks[idx] : null;
+    return d ? `Ổ #${idx + 1} (${d.name})` : `Ổ cứng #${idx + 1}`;
+  }
+  const t = TESTS.find(x => x.id === key);
+  if(t) return t.n.split(':')[0].split('(')[0].trim();
+  const h = HW_FAULT_ITEMS.find(x => x.key === key);
+  return h ? h.label : key.toUpperCase();
+}
+
+function getFaultChips(key){
+  if(FAULT_CHIPS[key]) return FAULT_CHIPS[key];
+  if(key && key.startsWith('disk_')) return FAULT_CHIPS.disk;
+  return ['Hoạt động chập chờn', 'Không nhận phần cứng', 'Lỗi vật lý / hư hỏng'];
+}
+
+function faultBtnHtml(key, label, idleText='Báo lỗi'){
+  const has = !!(FAULTS[key] && FAULTS[key].trim());
+  const lbl = label || faultComponentLabel(key);
+  return `<button class="btn sm ${has ? 'danger-txt' : ''}" data-act="reportFault" data-arg="${esc(key)}|${esc(lbl)}" title="${has ? esc(FAULTS[key]) : 'Ghi nhận lỗi phần cứng'}">${has ? '<i class="ovx-dot bad"></i> Sửa lỗi' : esc(idleText)}</button>`;
+}
+
+function getFaultList(){
+  const list = [];
+  const seen = new Set();
+  for(const k of Object.keys(FAULTS)){
+    if(k === '_note') continue;
+    const txt = (FAULTS[k] || '').trim();
+    if(!txt) continue;
+    seen.add(k);
+    list.push({ key: k, label: faultComponentLabel(k), text: txt });
+  }
+  for(const t of TESTS){
+    if(R[t.id] === 'fail' && !seen.has(t.id)){
+      list.push({ key: t.id, label: faultComponentLabel(t.id), text: 'Có lỗi (chưa nhập chi tiết)' });
+    }
+  }
+  return list;
+}
+
+function rerenderActiveFaultViews(){
+  const v = (location.hash || '#overview').slice(1);
+  if(v === 'tests') renderTests();
+  else if(v === 'specs') renderSpecs();
+  else if(v === 'stress') renderStress();
+}
+
+async function loadSavedFaults(){
+  try{
+    const raw = localStorage.getItem('laptool_faults_v1');
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(parsed && parsed.tests) Object.assign(R, parsed.tests);
+      if(parsed && parsed.faults) Object.assign(FAULTS, parsed.faults);
+    }
+  }catch(e){}
+  if(!API.isReal) return;
+  try{
+    const res = await API.get('/api/faults/get');
+    if(res && res.ok){
+      if(res.path) FAULTS_PATH = res.path;
+      if(res.tests && typeof res.tests === 'object') Object.assign(R, res.tests);
+      if(res.faults && typeof res.faults === 'object') Object.assign(FAULTS, res.faults);
+      if(res.note && !FAULTS._note) FAULTS._note = res.note;
+      rerenderActiveFaultViews();
+    }
+  }catch(e){}
+}
+
+function getExportTestsObj(){
+  const out = {};
+  for(const k of Object.keys(R)){
+    if(R[k] === 'pass' || R[k] === 'fail') out[k] = R[k];
+  }
+  return out;
+}
+
+async function saveFaultsNow(silent=true){
+  try{
+    localStorage.setItem('laptool_faults_v1', JSON.stringify({ tests: R, faults: FAULTS }));
+  }catch(e){}
+  if(!API.isReal){
+    if(!silent) toast('Đã lưu báo lỗi cục bộ');
+    return;
+  }
+  try{
+    const res = await API.post('/api/faults/save', {
+      testsJson: JSON.stringify(getExportTestsObj()),
+      faultsJson: JSON.stringify(FAULTS)
+    });
+    if(res && res.path) FAULTS_PATH = res.path;
+    if(!silent) toast(res && res.message ? res.message : 'Đã lưu ghi nhận lỗi!');
+  }catch(e){
+    if(!silent) toast('Lưu file lỗi thất bại (đã giữ tạm trong phiên)');
+  }
+}
+
+function openFaultModal(key, label){
+  const lbl = label || faultComponentLabel(key);
+  const cur = (FAULTS[key] || '').trim();
+  const chips = getFaultChips(key);
+  const isTestKey = TESTS.some(t => t.id === key);
+
+  modal({
+    title: 'Báo lỗi linh kiện: ' + lbl,
+    small: true,
+    ok: '',
+    cancel: '',
+    body: `
+      <div class="hint" style="margin-bottom:8px">Mô tả ngắn gọn lỗi thực tế để lưu vào máy và in ra Phiếu kiểm tra:</div>
+      <textarea id="fltModalTa" class="flt-ta" placeholder="Ví dụ: Liệt phím A/S, đốm sáng góc phải, loa trái rè…">${esc(cur)}</textarea>
+      <div class="flt-chips">
+        ${chips.map(c => `<button type="button" class="flt-chip" data-fchip="${esc(c)}">+ ${esc(c)}</button>`).join('')}
+      </div>
+      <div class="row" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-subtle);justify-content:space-between">
+        <div>${cur ? `<button type="button" class="btn sm danger-txt" id="fltDelBtn">Xóa lỗi này</button>` : ''}</div>
+        <div class="row" style="gap:6px">
+          <button type="button" class="btn sm" id="fltCancelBtn">Đóng</button>
+          <button type="button" class="btn sm pri" id="fltSaveBtn">Lưu báo lỗi</button>
+        </div>
+      </div>`,
+    mount: (o, close) => {
+      const ta = $('#fltModalTa', o);
+      setTimeout(() => { if(ta) ta.focus(); }, 30);
+      o.addEventListener('click', async e => {
+        const ch = e.target.closest('[data-fchip]');
+        if(ch && ta){
+          const txt = ch.dataset.fchip;
+          const v = ta.value.trim();
+          if(!v) ta.value = txt;
+          else if(!v.toLowerCase().includes(txt.toLowerCase())) ta.value = v + ', ' + txt;
+          ta.focus();
+          return;
+        }
+        if(e.target.closest('#fltCancelBtn')){ close(); return; }
+        if(e.target.closest('#fltDelBtn')){
+          delete FAULTS[key];
+          close();
+          await saveFaultsNow(true);
+          rerenderActiveFaultViews();
+          toast('Đã xóa báo lỗi: ' + lbl);
+          return;
+        }
+        if(e.target.closest('#fltSaveBtn')){
+          const val = (ta ? ta.value : '').trim();
+          if(!val){
+            delete FAULTS[key];
+          } else {
+            FAULTS[key] = val;
+            if(isTestKey) R[key] = 'fail';
+          }
+          close();
+          await saveFaultsNow(true);
+          rerenderActiveFaultViews();
+          toast(val ? ('Đã lưu lỗi: ' + lbl) : ('Đã xóa lỗi: ' + lbl));
+        }
+      });
+    }
+  });
+}
+
 function renderTests(){
-  const done = Object.keys(R).length;
   const pass = Object.values(R).filter(x=>x==='pass').length;
-  const fail = done - pass;
-  const pend = TESTS.length - done;
-  const pct = Math.round(done / Math.max(1, TESTS.length) * 100);
+  const fail = Object.values(R).filter(x=>x==='fail').length;
+  const skipped = Object.values(R).filter(x=>x==='skip').length;
+  const done = pass + fail;
+  const activeTotal = Math.max(0, TESTS.length - skipped);
+  const pend = Math.max(0, activeTotal - done);
+  const pct = activeTotal > 0 ? Math.round(done / activeTotal * 100) : 100;
+  const faultList = getFaultList();
+  const genNote = (FAULTS._note || '').trim();
+
   $('#view').innerHTML = `
   <section class="tech-card hud-frame tsx-head">
     <div>
       <div class="ovx-lbl">Quy trình kiểm tra phần cứng (QC Checklist)</div>
-      <div style="font-size:15px;font-weight:600;margin-top:4px">Đã kiểm tra <span class="mono-num">${done} / ${TESTS.length}</span> chức năng</div>
+      <div style="font-size:15px;font-weight:600;margin-top:4px">Đã kiểm tra <span class="mono-num">${done} / ${activeTotal}</span> chức năng${skipped ? ` · <span style="color:var(--text-muted)">${skipped} bỏ qua</span>` : ''}${faultList.length ? ` · <span style="color:var(--status-err)">${faultList.length} lỗi ghi nhận</span>` : ''}</div>
       <div class="tsx-stats">
         <span><i class="ovx-dot good"></i>${pass} Đạt</span>
         <span><i class="ovx-dot bad"></i>${fail} Có lỗi</span>
         <span><i class="ovx-dot"></i>${pend} Chưa test</span>
+        ${skipped ? `<span><i class="ovx-dot"></i>${skipped} Bỏ qua</span>` : ''}
       </div>
       <div class="ov-thinbar tsx-prog"><i style="width:${pct}%"></i></div>
     </div>
@@ -2410,22 +3072,66 @@ function renderTests(){
   <section class="tech-card tsx-matrix">
     ${TESTS.map((t, idx) => {
       const st = R[t.id] || '';
-      const dotCls = st === 'pass' ? 'good' : (st === 'fail' ? 'bad' : '');
-      const stTxt = st === 'pass' ? 'Đạt' : (st === 'fail' ? 'Có lỗi' : 'Chưa test');
+      const isSkip = st === 'skip';
+      const fTxt = (FAULTS[t.id] || '').trim();
+      const dotCls = st === 'pass' ? 'good' : ((st === 'fail' || fTxt) ? 'bad' : '');
+      const stTxt = isSkip ? 'Bỏ qua' : (st === 'pass' ? 'Đạt' : ((st === 'fail' || fTxt) ? 'Có lỗi' : 'Chưa test'));
       return `
-      <div class="tsx-item ${st}">
+      <div class="tsx-item ${fTxt && !st ? 'fail' : st}">
         <span class="tsx-idx mono-num">${String(idx + 1).padStart(2, '0')}</span>
         <svg class="tsx-ico" viewBox="0 0 24 24" aria-hidden="true">${t.ico}</svg>
         <div class="tsx-info">
           <b>${t.n}</b>
           <small>${t.d}</small>
+          ${fTxt ? `<div class="flt-note-line">Lỗi: ${esc(fTxt)}</div>` : ''}
         </div>
         <div class="tsx-r">
-          <span class="tsx-st"><i class="ovx-dot ${dotCls}"></i>${stTxt}</span>
-          <button class="btn sm" data-act="test" data-arg="${t.id}">${st?'Test lại':'Bắt đầu'}</button>
+          <span class="tsx-st" title="${isSkip ? 'Không ghi mục này vào phiếu xuất' : ''}"><i class="ovx-dot ${dotCls}"></i>${stTxt}</span>
+          ${isSkip
+            ? `<button class="btn sm ghost" data-act="unskipTest" data-arg="${t.id}" title="Bỏ đánh dấu bỏ qua">Hoàn tác</button>`
+            : `<button class="btn sm ghost" data-act="skipTest" data-arg="${t.id}" title="Máy không có phần cứng này — bỏ qua để không ghi vào phiếu xuất">Bỏ qua</button>${faultBtnHtml(t.id, t.n)}`}
+          <button class="btn sm ${st?'':'cta'}" data-act="test" data-arg="${t.id}">${st?'Test lại':'Bắt đầu'}</button>
         </div>
       </div>`;
     }).join('')}
+  </section>
+  <section class="tech-card flt-hw-card">
+    <div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div>
+        <div class="ovx-lbl">Ghi nhận lỗi Linh kiện Phần cứng &amp; Ngoại hình</div>
+        <div class="hint" style="margin-top:3px">Bấm chọn linh kiện để nhập lỗi nhanh. Dữ liệu tự lưu vào ổ cứng và tự đưa vào Phiếu kiểm tra khi xuất.</div>
+      </div>
+      ${faultList.length || genNote ? `<button class="btn sm danger-txt" data-act="clearAllFaults">Xóa tất cả lỗi</button>` : ''}
+    </div>
+    <div class="flt-hw-grid">
+      ${HW_FAULT_ITEMS.map(it => {
+        const err = (FAULTS[it.key] || '').trim();
+        return `<button type="button" class="flt-hw-btn ${err ? 'has-err' : ''}" data-act="reportFault" data-arg="${it.key}|${esc(it.label)}">
+          <div style="min-width:0">
+            <b>${esc(it.label)}</b>
+            <small>${err ? esc(err) : 'Bấm để báo lỗi'}</small>
+          </div>
+          <i class="ovx-dot ${err ? 'bad' : ''}"></i>
+        </button>`;
+      }).join('')}
+    </div>
+    ${faultList.length ? `
+      <div class="flt-list">
+        <div class="ovx-lbl">Danh sách lỗi sẽ xuất ra phiếu (${faultList.length})</div>
+        ${faultList.map(f => `
+          <div class="flt-list-row">
+            <div><b style="color:var(--status-err)">${esc(f.label)}:</b> ${esc(f.text)}</div>
+            <div class="row" style="gap:6px;flex:none">
+              <button class="btn sm" data-act="reportFault" data-arg="${esc(f.key)}|${esc(f.label)}">Sửa</button>
+              <button class="btn sm danger-txt" data-act="clearFault" data-arg="${esc(f.key)}">Xóa</button>
+            </div>
+          </div>`).join('')}
+      </div>` : ''}
+    <div class="flt-gen-row">
+      <input id="genFaultNote" class="flt-gen-inp" type="text" value="${esc(genNote)}" placeholder="Ghi chú kỹ thuật chung (VD: Máy đã vệ sinh tra keo, bảo hành 3 tháng…)">
+      <button class="btn sm" data-act="saveGenNote">Lưu ghi chú</button>
+    </div>
+    ${FAULTS_PATH ? `<div class="hint mono" style="margin-top:8px;font-size:11px">Tệp lưu: ${esc(FAULTS_PATH)}</div>` : ''}
   </section>`;
 }
 
@@ -2443,27 +3149,66 @@ function openTest(id){
   if(!t) return;
   let cleanup = null;
   const st = STAGE[id](t);
+  const curErr = (FAULTS[id] || '').trim();
+  const chips = getFaultChips(id);
   modal({
     title: 'Kiểm tra: ' + t.n,
     small: false, ok:'', cancel:'',
     onClose: () => { cleanup && cleanup(); if(location.hash==='#tests') renderTests(); },
     body: `${st.html}
-      <div class="row" style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line);justify-content:flex-end">
-        <button class="btn" data-skip>Bỏ qua</button>
+      <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)">
+        <div class="row" style="gap:8px;align-items:center">
+          <input id="testFaultInp" class="flt-gen-inp" type="text" value="${esc(curErr)}" placeholder="Nếu có lỗi, nhập mô tả ngắn tại đây trước khi bấm Có lỗi…">
+        </div>
+        <div class="flt-chips" style="margin-top:6px">
+          ${chips.map(c => `<button type="button" class="flt-chip" data-tchip="${esc(c)}">+ ${esc(c)}</button>`).join('')}
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px;justify-content:flex-end">
+        <button class="btn" data-skip title="Máy không có phần cứng này — bỏ qua và không ghi vào phiếu xuất">Bỏ qua (không lưu phiếu)</button>
         <button class="btn bad" data-res="fail">Ghi nhận: Có lỗi</button>
         <button class="btn good" data-res="pass">Ghi nhận: Hoạt động tốt</button>
       </div>`,
     mount: (o, close) => {
       cleanup = st.mount && st.mount(o, close);
       o.addEventListener('click', e => {
+        const ch = e.target.closest('[data-tchip]');
+        if(ch){
+          const inp = $('#testFaultInp', o);
+          if(inp){
+            const txt = ch.dataset.tchip;
+            const v = inp.value.trim();
+            inp.value = !v ? txt : (v.toLowerCase().includes(txt.toLowerCase()) ? v : (v + ', ' + txt));
+            inp.focus();
+          }
+          return;
+        }
         const r = e.target.closest('[data-res]');
         const s = e.target.closest('[data-skip]');
         if(r || s){
-          if(r) R[id] = r.dataset.res;
+          if(r){
+            R[id] = r.dataset.res;
+            const inp = $('#testFaultInp', o);
+            const noteVal = inp ? inp.value.trim() : '';
+            if(R[id] === 'fail'){
+              if(noteVal) FAULTS[id] = noteVal;
+            } else if(R[id] === 'pass'){
+              delete FAULTS[id];
+            }
+            saveFaultsNow(true);
+          } else if(s){
+            R[id] = 'skip';
+            delete FAULTS[id];
+            saveFaultsNow(true);
+          }
           const nx = seqMode ? nextPending(id) : null;
           close();
           if(nx) setTimeout(()=>openTest(nx), 60);
-          else { seqMode = false; if(r) toast(R[id]==='pass' ? 'Đã lưu kết quả: ĐẠT' : 'Đã lưu kết quả: CÓ LỖI'); }
+          else {
+            seqMode = false;
+            if(r) toast(R[id]==='pass' ? 'Đã lưu kết quả: ĐẠT' : 'Đã lưu kết quả: CÓ LỖI');
+            else if(s) toast('Đã bỏ qua ' + faultComponentLabel(id) + ' (không lưu vào phiếu xuất)');
+          }
         }
       });
     }
@@ -3759,25 +4504,39 @@ function stressCard(k, idx, title, sub, extraCtlHtml='', advHtml=''){
     : k==='gpu'
     ? stCell('Tải GPU', live('gpuLoad','pct')) + stCell('Xung', live('gpuClock','mhz')) + stCell('Nhiệt độ', live('gpuTemp','c')) + stCell('Công suất', live('gpuPower','w'))
     : k==='disk'
-    ? `<div class="stx-stat"><span class="lbl">Tốc độ đọc</span><span class="stx-v" style="color:var(--good)" id="diskSpeed">${Math.round(s.diskSpeed||0).toLocaleString('vi-VN')} MB/s</span></div><div class="stx-stat"><span class="lbl">Tốc độ đỉnh</span><span class="stx-v" id="diskPeak">${Math.round(s.diskPeak||0).toLocaleString('vi-VN')} MB/s</span></div><div class="stx-stat"><span class="lbl">Đã đọc</span><span class="stx-v" id="diskReadGb">${(s.diskReadGb||0).toFixed(2)} GB</span></div><div class="stx-stat"><span class="lbl">Lỗi đọc</span><span class="stx-v" style="color:var(--${(s.diskErrors||0)>0?'bad':'good'})" id="diskErr">${s.diskErrors||0}</span></div>`
+    ? `<div class="stx-stat"><span class="lbl">Tốc độ đọc</span><span class="stx-v" style="color:var(--good)" id="diskSpeed">${(s.diskSpeed||0)>=100?Math.round(s.diskSpeed).toLocaleString('vi-VN'):Number(s.diskSpeed||0).toFixed(1)} MB/s</span></div><div class="stx-stat"><span class="lbl">IOPS · Độ trễ</span><span class="stx-v" style="font-size:13px" id="diskIopsLat">${fmtIopsShort(s.diskIops)} · ${fmtLatUs(s.diskLatUs)}</span></div><div class="stx-stat"><span class="lbl">Đỉnh · Đã đọc</span><span class="stx-v" style="font-size:13px" id="diskPeakGb">${Math.round(s.diskPeak||0).toLocaleString('vi-VN')} MB/s · ${(s.diskReadGb||0).toFixed(2)} GB</span></div><div class="stx-stat"><span class="lbl">Lỗi · Block chậm</span><span class="stx-v" style="font-size:13px;color:var(--${(s.diskErrors||0)>0?'bad':((s.diskSlow||0)>0?'warn':'good')})" id="diskErr">${s.diskErrors||0} lỗi · ${s.diskSlow||0} chậm</span></div>`
     : stCell('RAM dùng', live('ramUsed','gb')) + `<div class="stx-stat"><span class="lbl">Đã quét</span><span class="stx-v" id="ramScan">${(s.ramScannedGb||0).toFixed(1)} GB</span></div><div class="stx-stat"><span class="lbl">Lỗi bit</span><span class="stx-v" style="color:var(--${s.ramErrors>0?'bad':'good'})" id="ramErr">${s.ramErrors||0}</span></div><div class="stx-stat"><span class="lbl">Mẫu bit</span><span class="stx-v" style="font-size:12.5px" id="ramPat">${esc(s.ramPat||'—')}</span></div>`;
 
   const showTempLimit = (k === 'cpu' || k === 'gpu');
-  const dotCls = s.preparing ? 'acc' : (s.running ? 'warn' : (s.res ? (s.res.verdict === 'good' ? 'good' : 'bad') : ''));
-  const stTxt = s.preparing ? 'Đang tải FurMark…' : (s.running ? 'Đang chạy' : (s.res ? s.res.vt : 'Sẵn sàng'));
+  const dotCls = s.preparing ? 'acc' : (s.running ? 'warn' : (s.res ? (s.res.verdict === 'good' ? 'good' : (s.res.verdict === 'warn' ? 'warn' : 'bad')) : ''));
+  const stTxt = s.preparing ? 'Đang tải FurMark…' : (s.running ? (k === 'disk' && s.diskMode ? s.diskMode : 'Đang chạy') : (s.res ? s.res.vt : 'Sẵn sàng'));
+  const diskSpMax = Math.max(200, Math.ceil((s.diskPeak || 600) / 200) * 200);
   const activeVisual = (k === 'cpu' || k === 'gpu') && s.running
     ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">${spark(k==='cpu'?'cpuTemp':'gpuTemp',25,100,'hot')}${spark(k==='cpu'?'cpuLoad':'gpuLoad',0,100,'')}</div>`
-    : (k === 'ram' && (s.running || s.res)
-        ? `<div class="ramgrid" id="ramgrid" style="margin-top:8px">${Array.from({length:160},()=>'<i></i>').join('')}</div>`
-        : '');
+    : (k === 'disk' && s.running
+        ? `<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-top:8px"><div><span class="lbl">Đồ thị tốc độ đọc (MB/s)</span>${spark('diskSpeed',0,diskSpMax,'')}</div><div><span class="lbl">Nhiệt độ ổ cứng (°C)</span>${spark('diskTemp',20,85,'hot')}</div></div>`
+        : (k === 'ram' && (s.running || s.res)
+            ? `<div class="ramgrid" id="ramgrid" style="margin-top:8px">${Array.from({length:160},()=>'<i></i>').join('')}</div>`
+            : ''));
 
   return `<div class="stx-row ${s.running?'running':''}" id="st-${k}">
     ${s.preparing && s.statusMsg ? `<div class="banner" style="margin-bottom:8px;border-color:var(--accent)"><div><span>${esc(s.statusMsg)}</span></div></div>` : ''}
     <div class="stx-main">
-      <div class="stx-id">
-        <div class="stx-id-top"><span class="stx-idx">${String(idx).padStart(2,'0')}</span><b>${title}</b></div>
-        <small>${sub}</small>
-        <span class="stx-st"><i class="ovx-dot ${dotCls}"></i>${esc(stTxt)}</span>
+      <div class="stx-top">
+        <div class="stx-id">
+          <div class="stx-id-top"><span class="stx-idx">${String(idx).padStart(2,'0')}</span><b>${title}</b><span class="stx-st"><i class="ovx-dot ${dotCls}"></i>${esc(stTxt)}</span></div>
+          <small>${sub}</small>
+        </div>
+        <div class="stx-ctl">
+          <select class="stx-sel" title="Thời lượng test" data-chg="dur" data-k="${k}" ${s.running?'disabled':''}>${opt(DURS,s.dur)}</select>
+          <select class="stx-sel" title="Mức tải" data-chg="inten" data-k="${k}" ${s.running?'disabled':''}>${opt(IN,s.inten)}</select>
+          ${showTempLimit ? `<span class="stx-unit" title="Nhiệt độ tự ngắt bảo vệ"><input class="stx-inp" type="number" min="60" max="108" value="${s.limit}" data-chg="limit" data-k="${k}" ${s.running?'disabled':''}>°C</span>` : ''}
+          ${extraCtlHtml}
+          ${faultBtnHtml(k, k === 'cpu' ? 'CPU' : (k === 'gpu' ? 'Card VGA' : (k === 'ram' ? 'RAM' : 'Ổ cứng')))}
+          ${s.running
+            ? `<button class="btn sm danger-txt" style="min-width:78px" data-act="stopS" data-arg="${k}">Dừng</button>`
+            : `<button class="btn sm cta" style="min-width:78px" data-act="startS" data-arg="${k}">Bắt đầu</button>`}
+        </div>
       </div>
       <div class="stx-tele">
         <div class="stx-stats">${live4}</div>
@@ -3786,16 +4545,8 @@ function stressCard(k, idx, title, sub, extraCtlHtml='', advHtml=''){
           <span class="stx-prog-t"><span class="tm">${mmss(s.el)}</span> / <span class="tdur">${mmss(s.dur)}</span></span>
         </div>
       </div>
-      <div class="stx-ctl">
-        <select class="stx-sel" title="Thời lượng test" data-chg="dur" data-k="${k}" ${s.running?'disabled':''}>${opt(DURS,s.dur)}</select>
-        <select class="stx-sel" title="Mức tải" data-chg="inten" data-k="${k}" ${s.running?'disabled':''}>${opt(IN,s.inten)}</select>
-        ${showTempLimit ? `<span class="stx-unit" title="Nhiệt độ tự ngắt bảo vệ"><input class="stx-inp" type="number" min="60" max="108" value="${s.limit}" data-chg="limit" data-k="${k}" ${s.running?'disabled':''}>°C</span>` : ''}
-        ${extraCtlHtml}
-        ${s.running
-          ? `<button class="btn sm danger-txt" style="min-width:78px" data-act="stopS" data-arg="${k}">Dừng</button>`
-          : `<button class="btn sm" style="min-width:78px" data-act="startS" data-arg="${k}">Bắt đầu</button>`}
-      </div>
     </div>
+    ${(FAULTS[k] || '').trim() ? `<div class="flt-note-line"><b>Lỗi đã ghi nhận:</b> ${esc(FAULTS[k])}</div>` : ''}
     ${k==='gpu' && s.running && s.webglFallback ? `<canvas id="glStressCv" style="width:100%;height:120px;border-radius:var(--radius-md);border:1px solid var(--accent);margin-top:8px;display:block"></canvas>` : ''}
     ${activeVisual}
     ${advHtml}
@@ -4054,7 +4805,7 @@ function renderStress(){
     ? `<span class="chip" title="${esc(gpuLbl)}">Máy văn phòng (Bỏ qua GPU)</span>`
     : (SC.gpu.detectedPath
         ? `<span class="chip good">Card rời · FurMark sẵn sàng</span>`
-        : `<button class="btn sm" data-act="dlFurmark">Tải FurMark 2</button>`);
+        : `<button class="btn sm cta" data-act="dlFurmark">Tải FurMark 2</button>`);
 
   const psuRailBadge = L.hasPsuVoltages
     ? `<span class="chip ${(L.v12>=11.4&&L.v12<=12.6)?'good':'bad'}" id="stressPsuChip">+12V: ${live('v12','v')} · ${live('batW','w')}</span>`
@@ -4174,14 +4925,16 @@ function renderStress(){
   if(!SC.disk.running && !SC.disk._userPicked && validNums.length) SC.disk.diskIdx = validNums[0];
   const diskOpts = disks.map((d, i) => {
     const val = (d.driveNum !== undefined) ? Number(d.driveNum) : i;
-    const lbl = `#${val} ${d.name}`;
+    const letTag = d.letters ? (String(d.letters).trim() + ' · ') : (`#${i+1} · `);
+    const capTag = d.capShort ? ` (${d.capShort})` : '';
+    const lbl = `${letTag}${d.name}${capTag}`;
     return `<option value="${val}" ${Number(SC.disk.diskIdx)===val?'selected':''}>${esc(lbl)}</option>`;
   }).join('');
 
   const gpuAdvHtml = !SC.gpu.detectedPath
     ? `<div class="row stx-sub" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
          <span class="hint">Chưa cài FurMark 2 — mặc định dùng Shader tích hợp hoặc bấm tải tự động</span>
-         <div class="row" style="gap:6px"><button class="btn sm" data-act="dlFurmark">Tải FurMark 2</button><button class="btn sm" data-act="pickFm">Chọn .exe…</button></div>
+         <div class="row" style="gap:6px"><button class="btn sm cta" data-act="dlFurmark">Tải FurMark 2</button><button class="btn sm" data-act="pickFm">Chọn .exe…</button></div>
        </div>`
     : `<details class="stx-sub"><summary class="hint" style="cursor:pointer">Đường dẫn FurMark 2 (${esc(SC.gpu.path || SC.gpu.detectedPath)})</summary><div class="row" style="margin-top:6px;flex-wrap:nowrap"><input class="stx-sel" style="flex:1;min-width:0" placeholder="tools\\furmark\\furmark.exe" value="${esc(SC.gpu.path || SC.gpu.detectedPath)}" data-chg="path" data-k="gpu"><button class="btn sm" data-act="pickFm">Chọn…</button></div></details>`;
 
@@ -4192,8 +4945,14 @@ function renderStress(){
       `<select class="stx-sel" title="Độ phân giải GPU" data-chg="preset" data-k="gpu" ${SC.gpu.running?'disabled':''}>${['720p','1080p','1440p','4K'].map(x=>`<option ${x===SC.gpu.preset?'selected':''}>${x}</option>`).join('')}</select>`,
       gpuAdvHtml)}
     ${stressCard('ram', 3, 'Test RAM (Lỗi Bit)', 'Quét 4 mẫu bit trên bộ nhớ vật lý')}
-    ${stressCard('disk', 4, 'Test Đọc Ổ Cứng', 'Chỉ đọc (0 ghi · an toàn cho SSD)',
-      `<select class="stx-sel" title="Chuẩn đọc" data-chg="preset" data-k="disk" ${SC.disk.running?'disabled':''}><option value="SEQ1M" ${(SC.disk.preset||'SEQ1M')==='SEQ1M'?'selected':''}>SEQ1M</option><option value="RND4K" ${SC.disk.preset==='RND4K'?'selected':''}>RND4K</option></select><select class="stx-sel" style="max-width:148px" title="Chọn ổ đĩa" data-chg="diskIdx" data-k="disk" ${SC.disk.running?'disabled':''}>${diskOpts}</select>`)}
+    ${stressCard('disk', 4, 'Test Đọc Ổ Cứng (KDiskMark IOCP)', 'Đọc trực tiếp 0 ghi · IOPS, Độ trễ μs & Dò block chậm',
+      `<select class="stx-sel" title="Chế độ đọc chuẩn KDiskMark" data-chg="preset" data-k="disk" ${SC.disk.running?'disabled':''}>
+        <option value="SEQ1M" ${(SC.disk.preset||'SEQ1M')==='SEQ1M'?'selected':''}>SEQ1M Q8T1 (Tuần tự 1M)</option>
+        <option value="SEQ128K" ${SC.disk.preset==='SEQ128K'?'selected':''}>SEQ128K Q32 (NVMe 128K)</option>
+        <option value="RND4K" ${SC.disk.preset==='RND4K'?'selected':''}>RND4K Q32 (Đa luồng IOPS)</option>
+        <option value="RND4K_Q1" ${SC.disk.preset==='RND4K_Q1'?'selected':''}>RND4K Q1T1 (Độ trễ μs)</option>
+        <option value="SURFACE" ${SC.disk.preset==='SURFACE'?'selected':''}>Quét bề mặt LBA (Bad/Chậm)</option>
+      </select><select class="stx-sel" style="max-width:175px" title="Chọn ổ đĩa vật lý" data-chg="diskIdx" data-k="disk" ${SC.disk.running?'disabled':''}>${diskOpts}</select>`)}
   </section>`;
 
   $('#view').innerHTML = `
@@ -4227,11 +4986,17 @@ function updateStressLiveDom(){
       if(sEl) sEl.textContent = (s.ramScannedGb||0).toFixed(1) + ' GB';
       if(eEl) eEl.textContent = s.ramErrors || 0;
     } else if(k === 'disk'){
-      const sp = $('#diskSpeed',c), pk = $('#diskPeak',c), gb = $('#diskReadGb',c), er = $('#diskErr',c);
-      if(sp) sp.textContent = Math.round(s.diskSpeed||0).toLocaleString('vi-VN') + ' MB/s';
-      if(pk) pk.textContent = Math.round(s.diskPeak||0).toLocaleString('vi-VN') + ' MB/s';
-      if(gb) gb.textContent = (s.diskReadGb||0).toFixed(2) + ' GB';
-      if(er) er.textContent = s.diskErrors || 0;
+      const sp = $('#diskSpeed',c), il = $('#diskIopsLat',c), pg2 = $('#diskPeakGb',c), er = $('#diskErr',c), st = $('.stx-st',c);
+      if(sp) sp.textContent = ((s.diskSpeed||0)>=100 ? Math.round(s.diskSpeed).toLocaleString('vi-VN') : Number(s.diskSpeed||0).toFixed(1)) + ' MB/s';
+      if(il) il.textContent = `${fmtIopsShort(s.diskIops)} · ${fmtLatUs(s.diskLatUs)}`;
+      if(pg2) pg2.textContent = `${Math.round(s.diskPeak||0).toLocaleString('vi-VN')} MB/s · ${(s.diskReadGb||0).toFixed(2)} GB`;
+      if(er){
+        er.textContent = `${s.diskErrors||0} lỗi · ${s.diskSlow||0} chậm`;
+        er.style.color = `var(--${(s.diskErrors||0)>0?'bad':((s.diskSlow||0)>0?'warn':'good')})`;
+      }
+      if(st && s.running && s.diskMode){
+        st.innerHTML = `<i class="ovx-dot warn"></i>${esc(s.diskMode)}`;
+      }
     }
   }
   updateBurnInDom();
@@ -4870,26 +5635,62 @@ const TOOLTABS = [
 const EV = {
   mode: 'scan', // 'scan' | 'catalog'
   days: 30,
-  cat: 'all',
-  kind: 'all', // 'all' | 'event' | 'bsod'
+  cat: 'all',   // 'all' | 'power_bsod' | 'hw_therm' | 'gpu' | 'disk' | 'net'
+  kind: 'all',  // 'all' | 'bsod' | 'event'
   q: '',
   loading: false,
   data: null,
   catalog: null
 };
 
+const DEMO_EV_DATA = {
+  ok: true, days: 30, total: 2, verdict: 'warn',
+  headline: 'Bản xem trước giao diện — Mở LapTool.exe để quét trực tiếp Windows Event Viewer & Minidump trên máy thật.',
+  diagNotes: [
+    'Tự động giải mã tham số BugCheck (P1..P4), Kernel-Power 41 (BugcheckCode, PowerButton, Sleep), WHEA APIC/PCIe và tệp Minidump.'
+  ],
+  counts: { power:0, bsod:0, thermal:1, hardware:0, gpu:1, disk:0, net:0 },
+  minidumps: [],
+  events: [
+    { time:'22/12/2026 14:15:08', id:4101, provider:'Display', cat:'gpu', sev:'warn', codeBadge:'Event 4101', module:'nvlddmkm', params:'', repeat:1,
+      title:'Display 4101 — Driver Card đồ họa bị treo và tự khôi phục (nvlddmkm)',
+      cause:'GPU ngừng phản hồi quá hạn nên Windows phải reset nóng driver hiển thị (gây nháy đen màn hình 1–3 giây, văng game hoặc phần mềm đồ họa).',
+      fix:'Dùng DDU gỡ sạch driver cũ và cài lại bản WHQL ổn định; mở tab Stress Test chạy GPU Stress / FurMark kiểm tra nhiệt độ và hiện tượng sọc/rác hình.', raw:'' },
+    { time:'20/12/2026 20:42:19', id:37, provider:'Kernel-Processor-Power', cat:'thermal', sev:'warn', codeBadge:'Event 37', module:'Luồng CPU #0:0', params:'', repeat:2,
+      title:'Kernel-Processor-Power 37 — BIOS/EC đang khóa giới hạn xung nhịp CPU',
+      cause:'Firmware chủ động ép hạ xung CPU (BD PROCHOT) do sạc laptop không đủ công suất, quá nhiệt CPU/VRM hoặc pin báo lỗi.',
+      fix:'Kiểm tra công suất sạc thực tế và xung nhịp GHz dưới tải trong tab Thông số / Tổng quan; thử cục sạc zin đúng công suất.', raw:'' }
+  ]
+};
+
+const DEMO_EV_CATALOG = [
+  { code:'Event 41', kind:'event', cat:'power', sev:'bad', title:'Kernel-Power 41 — Hệ thống sập nguồn hoặc khởi động lại bất thường', cause:'Tách rõ 4 trường hợp: BugcheckCode≠0 (do BSOD), PowerButton≠0 (ấn giữ nút nguồn tắt cứng), SleepInProgress=true (sập khi đang Sleep), hoặc Bugcheck=0 (mất điện đột ngột / pin sập áp / lỗi nguồn main).', fix:'Đối chiếu trường hợp được giải mã; chạy Stress Test kiểm tra nhiệt độ, độ chai pin và công suất sạc/PSU.' },
+  { code:'Event 161', kind:'event', cat:'disk', sev:'bad', title:'volmgr 161 — Ghi tệp Minidump thất bại (Dấu hiệu rớt SSD hệ thống)', cause:'Ổ cứng hệ thống C: bị ngắt kết nối đột ngột ngay lúc máy sập nên Windows không thể lưu tệp chẩn đoán Minidump.', fix:'Tháo vệ sinh cắm chặt lại SSD M.2/SATA, kiểm tra nhiệt độ SSD và cập nhật firmware SSD.' },
+  { code:'0x00000124', kind:'bsod', cat:'hardware', sev:'bad', title:'WHEA_UNCORRECTABLE_ERROR — Lỗi phần cứng mức nhân CPU / PCIe / NVMe', cause:'P1=0x0: lỗi nhân/cache CPU hoặc thiếu áp VCore; P1=0x4: lỗi thiết bị khe PCIe (VGA, NVMe, Wi-Fi); P1=0x10: lỗi controller SSD NVMe.', fix:'Reset BIOS mặc định (tắt OC/Undervolt), kiểm tra nhiệt độ CPU/GPU, cắm lại SSD NVMe & VGA.' },
+  { code:'0x00000116', kind:'bsod', cat:'gpu', sev:'bad', title:'VIDEO_TDR_FAILURE — Card đồ họa bị treo cứng và không thể khôi phục', cause:'GPU ngừng phản hồi và Windows không thể reset driver hiển thị (nvlddmkm / amdkmdag / igdkmdn64).', fix:'Dùng DDU gỡ sạch cài lại driver VGA WHQL; chạy FurMark kiểm tra nhiệt độ và chip GPU/VRAM.' },
+  { code:'0x0000001A', kind:'bsod', cat:'hardware', sev:'bad', title:'MEMORY_MANAGEMENT — Lỗi nghiêm trọng trình quản lý bộ nhớ vật lý (RAM)', cause:'P1=0x41790/0x41792/0x61941 chỉ điểm thanh RAM bị lỗi bit phần cứng hoặc lỏng chân tiếp xúc.', fix:'Chạy Test RAM, vệ sinh khe RAM và thử từng thanh RAM độc lập.' },
+  { code:'0x0000007A', kind:'bsod', cat:'disk', sev:'bad', title:'KERNEL_DATA_INPAGE_ERROR — Không đọc được dữ liệu nhân từ ổ cứng/Pagefile', cause:'P2=0xC000009C: Bad Sector/lỗi NAND vật lý; P2=0xC000009D/0xC000000E: ổ cứng bị rớt kết nối khe M.2/cáp SATA.', fix:'Kiểm tra S.M.A.R.T ổ cứng ngay lập tức, cắm chặt lại SSD/cáp SATA và sao lưu dữ liệu.' }
+];
+
+function evMatchCatGroup(itemCat, group){
+  if(!group || group === 'all') return true;
+  if(group === 'power_bsod') return itemCat === 'power' || itemCat === 'bsod';
+  if(group === 'hw_therm')   return itemCat === 'thermal' || itemCat === 'hardware';
+  return itemCat === group;
+}
+
 async function loadEventViewer(force=false){
   if(!API.isReal) return;
   if(EV.loading) return;
   if(!force && EV.data && EV.data.days === EV.days) return;
   EV.loading = true;
-  if(location.hash === '#tools' && toolTab === 'sec') renderTools();
+  if((location.hash || '').slice(1) === 'evlog') renderEvLog();
   try{
     const r = await API.post('/api/events/scan', {days: String(EV.days)});
     if(r && r.ok) EV.data = r;
   }catch(e){}
   EV.loading = false;
-  if(location.hash === '#tools' && toolTab === 'sec') renderTools();
+  if((location.hash || '').slice(1) === 'evlog') renderEvLog();
 }
 
 async function loadEventCatalog(){
@@ -4898,12 +5699,197 @@ async function loadEventCatalog(){
     const r = await API.get('/api/events/catalog');
     if(r && r.ok) EV.catalog = r.items || [];
   }catch(e){}
-  if(location.hash === '#tools' && toolTab === 'sec') renderTools();
+  if((location.hash || '').slice(1) === 'evlog') renderEvLog();
+}
+
+function loadEvLogAndRender(){
+  if(API.isReal){
+    if(!EV.data && !EV.loading) loadEventViewer(false);
+    if(!EV.catalog) loadEventCatalog();
+  }
+  renderEvLog();
+}
+
+function renderEvLog(){
+  const catList = API.isReal ? (EV.catalog || []) : DEMO_EV_CATALOG;
+  const catCountLbl = catList.length ? `${catList.length} mã` : '110+ mã';
+  const qn = normVn(EV.q.trim());
+
+  const GROUPS = [
+    ['all',        'Tất cả'],
+    ['power_bsod', 'Nguồn & BSOD'],
+    ['hw_therm',   'Nhiệt & CPU/RAM'],
+    ['gpu',        'Card đồ họa'],
+    ['disk',       'Ổ cứng & File'],
+    ['net',        'Mạng & Ứng dụng']
+  ];
+
+  let mainHtml = '';
+
+  if(EV.mode === 'scan'){
+    const d = API.isReal ? EV.data : DEMO_EV_DATA;
+    const evs = (d && d.events) ? d.events : [];
+    const cnts = (d && d.counts) ? d.counts : {};
+    const dumps = (d && d.minidumps) ? d.minidumps : [];
+
+    const grpCounts = {
+      all: evs.length,
+      power_bsod: (cnts.power || 0) + (cnts.bsod || 0),
+      hw_therm: (cnts.thermal || 0) + (cnts.hardware || 0),
+      gpu: cnts.gpu || 0,
+      disk: cnts.disk || 0,
+      net: cnts.net || 0
+    };
+
+    const filtered = evs.filter(x => {
+      if(!evMatchCatGroup(x.cat, EV.cat)) return false;
+      if(!qn) return true;
+      return normVn(`${x.id} ${x.codeBadge||''} ${x.stopCode||''} ${x.module||''} ${x.params||''} ${x.provider} ${x.title} ${x.cause} ${x.fix} ${x.raw||''}`).includes(qn);
+    });
+
+    const vTone = EV.loading || !d ? 'acc' : (d.verdict === 'bad' ? 'bad' : (d.verdict === 'warn' ? 'warn' : 'good'));
+    const vText = EV.loading || !d ? 'Đang phân tích…' : (d.verdict === 'bad' ? 'Cần kiểm tra phần cứng / driver' : (d.verdict === 'warn' ? 'Có cảnh báo hệ thống' : 'Hệ thống ổn định'));
+
+    mainHtml = `
+      <section class="evx-sum tech-card hud-frame">
+        <div class="evx-sum-top">
+          <div class="evx-sum-h">
+            <i class="ovx-dot ${vTone}"></i>
+            <b>${EV.loading ? `Đang quét nhật ký hệ thống & Minidump (${EV.days} ngày gần nhất)…` : esc(d ? d.headline : 'Đang khởi tạo trình phân tích Event Viewer…')}</b>
+          </div>
+          <span class="chip ${vTone}">${vText}</span>
+        </div>
+        ${(!EV.loading && d && d.diagNotes && d.diagNotes.length)
+          ? `<ul class="evx-notes">${d.diagNotes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`
+          : ''}
+        ${(!EV.loading && d && (dumps.length > 0 || d.hasMemoryDmp))
+          ? `<div class="evx-dumps">
+               <span class="lbl">Tệp Crash Dump phát hiện trên ổ C:</span>
+               ${d.hasMemoryDmp ? `<span class="evx-mod">C:\\Windows\\MEMORY.DMP</span>` : ''}
+               ${dumps.map(dm => `<span class="evx-mod">${esc(dm.name)} (${esc(dm.time)} · ${dm.kb} KB)</span>`).join('')}
+             </div>`
+          : ''}
+      </section>
+
+      <section class="evx-kpis tech-card" role="group" aria-label="Bộ lọc nhóm lỗi">
+        ${GROUPS.map(([gid, glbl]) => {
+          const val = grpCounts[gid] || 0;
+          const valCls = gid === 'all' ? '' : ((gid === 'power_bsod' || gid === 'disk') && val > 0 ? 'bad' : (val > 0 ? 'warn' : ''));
+          return `<button class="evx-kpi" aria-pressed="${EV.cat === gid}" data-act="evCat" data-arg="${gid}">
+            <span class="evx-kpi-l">${glbl}</span>
+            <span class="evx-kpi-v ${valCls}">${EV.loading && !d ? '–' : val}</span>
+          </button>`;
+        }).join('')}
+      </section>
+
+      <section class="evx-list tech-card">
+        ${EV.loading && !d
+          ? `<div class="ovx-empty">Đang đọc dữ liệu trực tiếp từ Windows Event Log (System &amp; Application)…</div>`
+          : (filtered.length
+            ? filtered.map(x => `
+              <article class="evx-row">
+                <div class="evx-head">
+                  <div class="evx-title">
+                    <i class="ovx-dot ${x.sev === 'bad' ? 'bad' : 'warn'}"></i>
+                    <span class="evx-code">${esc(x.codeBadge || ('Event ' + x.id))}</span>
+                    ${(x.repeat || 1) > 1 ? `<span class="evx-mod">Lặp ×${x.repeat}</span>` : ''}
+                    <b>${esc(x.title)}</b>
+                    ${x.module ? `<span class="evx-mod">${esc(x.module)}</span>` : ''}
+                  </div>
+                  <span class="evx-time">${esc(x.time)} · ${esc(x.provider)}</span>
+                </div>
+                <div class="evx-cols">
+                  <div class="evx-col"><span class="evx-col-l">Chẩn đoán nguyên nhân</span><p>${esc(x.cause)}</p></div>
+                  <div class="evx-col fix"><span class="evx-col-l">Hướng xử lý</span><p>${esc(x.fix)}</p></div>
+                </div>
+                ${(x.raw || x.params)
+                  ? `<details class="evx-raw">
+                       <summary>Chi tiết kỹ thuật gốc${x.params ? ' · ' + esc(x.params) : ''}</summary>
+                       <pre>${esc((x.params ? '[' + x.params + ']\n' : '') + (x.raw || ''))}</pre>
+                     </details>`
+                  : ''}
+              </article>`).join('')
+            : `<div class="ovx-empty">${evs.length === 0 ? `Không ghi nhận sự kiện lỗi phần cứng, sập nguồn hay màn hình xanh nào trong ${EV.days} ngày gần nhất.` : 'Không có sự kiện nào khớp với bộ lọc / từ khóa hiện tại.'}</div>`)}
+      </section>`;
+  } else {
+    const byKind = catList.filter(x => EV.kind === 'all' || x.kind === EV.kind);
+    const grpCounts = {
+      all: byKind.length,
+      power_bsod: byKind.filter(x => evMatchCatGroup(x.cat, 'power_bsod')).length,
+      hw_therm: byKind.filter(x => evMatchCatGroup(x.cat, 'hw_therm')).length,
+      gpu: byKind.filter(x => x.cat === 'gpu').length,
+      disk: byKind.filter(x => x.cat === 'disk').length,
+      net: byKind.filter(x => x.cat === 'net').length
+    };
+
+    const filteredCat = byKind.filter(x => {
+      if(!evMatchCatGroup(x.cat, EV.cat)) return false;
+      if(!qn) return true;
+      return normVn(`${x.code} ${x.title} ${x.cause} ${x.fix}`).includes(qn);
+    });
+
+    mainHtml = `
+      <section class="evx-kpis tech-card" role="group" aria-label="Bộ lọc nhóm từ điển mã lỗi">
+        ${GROUPS.map(([gid, glbl]) => `<button class="evx-kpi" aria-pressed="${EV.cat === gid}" data-act="evCat" data-arg="${gid}">
+          <span class="evx-kpi-l">${glbl}</span>
+          <span class="evx-kpi-v">${grpCounts[gid] || 0}</span>
+        </button>`).join('')}
+      </section>
+
+      <section class="evx-list tech-card">
+        ${filteredCat.length
+          ? filteredCat.map(x => `
+            <article class="evx-row">
+              <div class="evx-head">
+                <div class="evx-title">
+                  <i class="ovx-dot ${x.sev === 'bad' ? 'bad' : 'warn'}"></i>
+                  <span class="evx-code">${esc(x.code)}</span>
+                  <b>${esc(x.title)}</b>
+                </div>
+                <span class="evx-time">${x.kind === 'bsod' ? 'BSOD Stop Code' : 'Windows Event ID'}</span>
+              </div>
+              <div class="evx-cols">
+                <div class="evx-col"><span class="evx-col-l">Nguyên nhân chi tiết</span><p>${esc(x.cause)}</p></div>
+                <div class="evx-col fix"><span class="evx-col-l">Hướng xử lý chuẩn</span><p>${esc(x.fix)}</p></div>
+              </div>
+            </article>`).join('')
+          : `<div class="ovx-empty">Không tìm thấy mã lỗi khớp với từ khóa "${esc(EV.q)}". Thử nhập mã Hex (VD: 0x116, 0x124, 0x7A) hoặc số Event (41, 161, 4101).</div>`}
+      </section>`;
+  }
+
+  $('#view').innerHTML = `
+    <div class="evx-wrap">
+      <div class="evx-bar">
+        <div class="seg" role="tablist">
+          <button aria-pressed="${EV.mode === 'scan'}" data-act="evMode" data-arg="scan">Nhật ký lỗi máy này</button>
+          <button aria-pressed="${EV.mode === 'catalog'}" data-act="evMode" data-arg="catalog">Từ điển mã lỗi (${catCountLbl})</button>
+        </div>
+        <div class="evx-ctrl">
+          <input id="evSearch" data-chg="evSearch" class="evx-search" placeholder="${EV.mode === 'scan' ? 'Lọc theo mã lỗi, linh kiện, driver (41, 0x116, WHEA, SSD…)' : 'Tra nhanh mã lỗi / triệu chứng (0x116, 0x124, Event 41, RAM, SSD…)'}" value="${esc(EV.q)}">
+          ${EV.q.trim() ? `<button class="btn sm" data-act="evClearQ">Xóa lọc</button>` : ''}
+          ${EV.mode === 'scan' ? `
+            <select data-chg="evDays" class="stx-sel">
+              ${[[7,'7 ngày'],[30,'30 ngày'],[90,'90 ngày'],[365,'365 ngày']].map(([v,n])=>`<option value="${v}" ${v===EV.days?'selected':''}>${n}</option>`).join('')}
+            </select>
+            <button class="btn sm" data-act="shell" data-arg="eventvwr">Event Viewer gốc</button>
+            <button class="btn sm pri" data-act="evRescan" ${EV.loading?'disabled':''}>${EV.loading?'Đang quét…':'Quét lại'}</button>
+          ` : `
+            <div class="seg">
+              ${[['all','Tất cả'],['bsod','BSOD (0x…)'],['event','Event ID']].map(([id,lbl])=>
+                `<button aria-pressed="${EV.kind===id}" data-act="evKind" data-arg="${id}">${lbl}</button>`
+              ).join('')}
+            </div>
+          `}
+        </div>
+      </div>
+      ${mainHtml}
+    </div>`;
 }
 
 const TLOAD = { fast:false, clean:false, backup:false, bitlocker:false, gen:0 };
 
-async function loadToolsAndRender(){
+async function loadToolsAndRender(notifyDone=false){
+  if(notifyDone) TSTATE = null;
   renderTools();
   if(!API.isReal) return;
   const gen = ++TLOAD.gen;
@@ -4928,7 +5914,7 @@ async function loadToolsAndRender(){
   TLOAD.bitlocker = true;
 
   // 1. Nhanh (<50ms): Registry + ổ đĩa + startup -> vẽ ngay trạng thái thật
-  API.get('/api/tools/state/fast').then(r => {
+  const pFast = API.get('/api/tools/state/fast').then(r => {
     merge(r);
   }).catch(()=>{}).finally(() => {
     if(gen === TLOAD.gen) TLOAD.fast = false;
@@ -4936,26 +5922,34 @@ async function loadToolsAndRender(){
   });
 
   // 2. Các nhóm nặng chạy song song, xong phần nào cập nhật phần đó
-  API.get('/api/tools/state/clean').then(r => {
+  const pClean = API.get('/api/tools/state/clean').then(r => {
     merge(r);
   }).catch(()=>{}).finally(() => {
     if(gen === TLOAD.gen) TLOAD.clean = false;
     rerenderIf(['setup']);
   });
 
-  API.get('/api/tools/state/backup').then(r => {
+  const pBackup = API.get('/api/tools/state/backup').then(r => {
     merge(r);
   }).catch(()=>{}).finally(() => {
     if(gen === TLOAD.gen) TLOAD.backup = false;
     rerenderIf(['data']);
   });
 
-  API.get('/api/tools/state/bitlocker').then(r => {
+  const pBit = API.get('/api/tools/state/bitlocker').then(r => {
     merge(r);
   }).catch(()=>{}).finally(() => {
     if(gen === TLOAD.gen) TLOAD.bitlocker = false;
     rerenderIf(['data']);
   });
+
+  if(notifyDone){
+    await Promise.all([pFast, pClean, pBackup, pBit]);
+    if(gen === TLOAD.gen){
+      rerenderIf(null);
+      toast('Đã làm mới trạng thái Tiện ích PC!');
+    }
+  }
 }
 
 function renderTools(){
@@ -4997,7 +5991,7 @@ function renderTools(){
   const pw = ts.power || {powerIdx:1};
 
   // Tương thích mã tab cũ nếu được gọi từ nơi khác
-  const tabAlias = { opt:'setup', quick:'net', office:'utils', evlog:'sec', backup:'data', disk:'data' };
+  const tabAlias = { opt:'setup', quick:'net', office:'utils', backup:'data', disk:'data' };
   if(tabAlias[toolTab]) toolTab = tabAlias[toolTab];
 
   let body = '';
@@ -5013,14 +6007,12 @@ function renderTools(){
 
   const sfcArg  = encodeURIComponent(JSON.stringify(['sfc_scan','Kiểm tra tệp hệ thống Windows (SFC)','Quét phát hiện file hệ thống Windows bị hỏng hoặc lỗi sau cập nhật.','sfc /verifyonly',true]));
   const tcpArg  = encodeURIComponent(JSON.stringify(['network_reset','Sửa lỗi mất mạng / Reset TCP-IP','Xóa cache DNS, đặt lại Winsock & TCP/IP khi Wi-Fi chập chờn.','ipconfig /flushdns & netsh winsock reset & netsh int ip reset',true]));
-  const bsodArg = encodeURIComponent(JSON.stringify(['bsod_check','Phân tích nhanh Minidump BSOD','Kiểm tra Minidump và nhật ký tắt nguồn đột ngột (Event Log Level 1).','wevtutil qe System /q:"*[System[(Level=1)]]" & dir C:\\Windows\\Minidump',false]));
-  const drvChkArg = encodeURIComponent(JSON.stringify(['driver_check','Kiểm tra Driver lỗi / thiếu','Quét toàn bộ phần cứng tìm thiết bị lỗi Driver và liệt kê gói driver bên thứ 3.','Win32_PnPEntity (ConfigManagerErrorCode <> 0) & pnputil /enum-drivers',false]));
 
   const qNorm = normVn(toolQuickQuery.trim());
   if(qNorm){
     const ALL_SEARCH_ITEMS = [
       { tab:'Thiết lập & Tối ưu', kw:'setup may moi 1 click gio ha noi utc+7 24h icon desktop explorer chuot phai win 11 hinh nen 4k', title:'Thiết lập chuẩn Việt Nam cho máy mới (1-Click & Chỉnh lẻ)', desc:'Giờ Hà Nội 24h, kéo Icon ra Desktop, chuột phải cổ điển Win 11, DNS 1.1.1.1, Fix Share LAN và Kho Ảnh 4K.', act:'<button class="btn sm pri" data-act="setupNewPcAll">Thiết lập 1-Click</button><button class="btn sm" data-act="setupTimeVn">Giờ UTC+7</button><button class="btn sm" data-act="setupDesktopIcons">Icon Desktop</button><button class="btn sm" data-act="setupExplorer">Explorer</button><button class="btn sm" data-act="wallpaperPicker">Kho Ảnh 4K</button>' },
-      { tab:'Thiết lập & Tối ưu', kw:'preset toi uu he thong co ban van phong gaming tang toc ram don rac temp', title:'Preset Tối ưu Hệ thống & Dọn rác / Giải phóng RAM', desc:'Chọn nhanh cấu hình Cơ bản, Văn phòng, Gaming hoặc dọn tệp tạm và giải phóng bộ nhớ chờ.', act:'<button class="btn sm" data-act="optPreset" data-arg="basic">Cơ bản</button><button class="btn sm" data-act="optPreset" data-arg="office">Văn phòng</button><button class="btn sm" data-act="optPreset" data-arg="gaming">Gaming</button><button class="btn sm" data-act="clearToolSearchTo" data-arg="setup">Mở Dọn rác</button>' },
+      { tab:'Thiết lập & Tối ưu', kw:'preset toi uu he thong co ban van phong gaming bao mat toi da toc do toi da ram don rac temp', title:'Preset Tối ưu Hệ thống & Dọn rác / Giải phóng RAM', desc:'5 bộ cấu hình chuẩn: Cơ bản, Văn phòng, Gaming, Bảo mật tối đa, Tốc độ tối đa.', act:'<button class="btn sm opt-p opt-c-basic" data-act="optPreset" data-arg="basic">Cơ bản</button><button class="btn sm opt-p opt-c-office" data-act="optPreset" data-arg="office">Văn phòng</button><button class="btn sm opt-p opt-c-gaming" data-act="optPreset" data-arg="gaming">Gaming</button><button class="btn sm opt-p opt-c-security" data-act="optPreset" data-arg="security">Bảo mật tối đa</button><button class="btn sm opt-p opt-c-maxspeed" data-act="optPreset" data-arg="maxspeed">Tốc độ tối đa</button>' },
       { tab:'Thiết lập & Tối ưu', kw:'khoi dong nhanh fast startup ngu dong hibernate hiberfil bao cao pin startup apps power plan', title:'Nguồn điện, Fast Startup, Ngủ đông & Startup Apps', desc:'Chỉnh chế độ nguồn, tắt Fast Startup / Hibernate (giải phóng 6–16 GB ổ C:), quản lý app khởi động và xuất báo cáo Pin.', act:`<button class="btn sm" data-act="toggleFastBoot" data-arg="${ts.fastBootOn?'0':'1'}">${ts.fastBootOn?'Tắt Fast Startup':'Bật Fast Startup'}</button><button class="btn sm" data-act="toggleHiber" data-arg="${ts.hiberOn?'0':'1'}">${ts.hiberOn?'Tắt Ngủ đông':'Bật Ngủ đông'}</button><button class="btn sm" data-act="batReport">Báo cáo Pin</button>` },
 
       { tab:'Mạng & Máy in', kw:'may in usb lan canon 2900 whql driver printer ket may in spooler hang doi', title:'Máy in USB / LAN & Xóa kẹt lệnh in (Spooler)', desc:'Tự dò dây USB, cài Canon 2900 / WHQL và xóa sạch hàng đợi lệnh in bị treo.', act:'<button class="btn sm pri" data-act="detectPrinters">Dò & Cài máy in</button><button class="btn sm" data-act="fixSpooler">Xóa lệnh kẹt</button>' },
@@ -5028,18 +6020,17 @@ function renderTools(){
       { tab:'Mạng & Máy in', kw:'dns 1.1.1.1 8.8.8.8 cloudflare google reset mang tcp ip winsock mat mang', title:'Đổi DNS tốc độ cao & Reset mạng TCP/IP', desc:'Đổi DNS Cloudflare/Google hoặc xóa cache DNS, đặt lại Winsock & TCP/IP khi mạng chập chờn.', act:`<button class="btn sm" data-act="setDns" data-arg="cf">1.1.1.1</button><button class="btn sm" data-act="setDns" data-arg="gg">8.8.8.8</button><button class="btn sm" data-act="setDns" data-arg="dhcp">Mặc định</button><button class="btn sm" data-act="maint" data-arg="${tcpArg}">Reset mạng</button>` },
       { tab:'Mạng & Máy in', kw:'wifi mat khau password speed test toc do mang ping download upload bluetooth', title:'Mật khẩu Wi-Fi đã lưu & Đo Speed Test mạng', desc:'Xem danh sách mật khẩu Wi-Fi trên máy hoặc đo tốc độ Ping / Download / Upload trực tiếp.', act:'<button class="btn sm" data-act="wifiPass">Xem mật khẩu Wi-Fi</button><button class="btn sm" data-act="test" data-arg="wifi">Mở Speed Test</button>' },
 
-      { tab:'Bảo mật & Cứu hộ', kw:'windows defender diet virus antivirus tuong lua firewall windows update cap nhat', title:'Windows Defender, Tường lửa Firewall & Windows Update', desc:'Quản lý bật/tắt đồng bộ bảo vệ thời gian thực, tường lửa 3 profile và dịch vụ Windows Update.', act:'<button class="btn sm" data-act="clearToolSearchTo" data-arg="sec">Mở Quản lý Bảo mật</button>' },
+      { tab:'Bảo mật & Cứu hộ', kw:'windows defender diet virus antivirus tuong lua firewall windows update cap nhat tat ca 2 bat ca 2', title:'Windows Defender & Tường lửa Firewall (Tắt/Bật cả 2) & Windows Update', desc:'Tắt hoặc bật đồng bộ cả Windows Defender + Firewall 3 profile và quản lý dịch vụ Windows Update.', act:'<button class="btn sm danger-txt" data-act="toggleSecBoth" data-arg="0">Tắt cả 2</button><button class="btn sm" data-act="toggleSecBoth" data-arg="1">Bật cả 2</button><button class="btn sm" data-act="clearToolSearchTo" data-arg="sec">Mở Bảo mật</button>' },
       { tab:'Bảo mật & Cứu hộ', kw:'diet virus shortcut usb an thu muc autorun go app cung dau 360 wps mcafee avast bloatware', title:'Diệt Virus Shortcut USB & Gỡ Bloatware cứng đầu', desc:'Xóa virus ẩn thư mục USB và gỡ sạch 360, WPS, McAfee, Avast, AppX rác cài sẵn.', act:'<button class="btn sm pri" data-act="shortcutVirus">Diệt Virus USB</button><button class="btn sm danger-txt" data-act="scanBloat">Gỡ Bloatware</button>' },
       { tab:'Bảo mật & Cứu hộ', kw:'sfc kiem tra file he thong restart taskbar explorer restore point diem khoi phuc bios uefi', title:'Cứu hộ nhanh: SFC, Explorer, Restore Point & Vào BIOS', desc:'Kiểm tra file hệ thống, sửa đơ Taskbar, lưu mốc khôi phục hoặc tự khởi động thẳng vào BIOS/UEFI.', act:`<button class="btn sm" data-act="maint" data-arg="${sfcArg}">Chạy SFC</button><button class="btn sm" data-act="restartExp">Restart Explorer</button><button class="btn sm" data-act="createRestore">Tạo Restore Point</button><button class="btn sm danger-txt" data-act="rebootUefi">Vào BIOS</button>` },
-      { tab:'Bảo mật & Cứu hộ', kw:'bsod man hinh xanh event viewer sap nguon whea minidump', title:'Nhật ký lỗi hệ thống & Từ điển BSOD (Event Viewer)', desc:'Quét Event Viewer & Minidump tìm lỗi sập nguồn, màn hình xanh, quá nhiệt & tra 47+ mã lỗi.', act:'<button class="btn sm" data-act="openEvLog">Mở Nhật ký lỗi</button>' },
+      { tab:'Nhật ký lỗi & BSOD', kw:'bsod man hinh xanh event viewer sap nguon whea minidump nhat ky loi', title:'Nhật ký lỗi hệ thống & Từ điển BSOD (Event Viewer)', desc:'Chuyển sang tab Nhật ký lỗi & BSOD chuyên biệt với 110+ mã lỗi giải mã chi tiết.', act:'<button class="btn sm" data-act="openEvLog">Mở tab Nhật ký lỗi</button>' },
 
       { tab:'Dữ liệu, Driver & Ổ đĩa', kw:'backup restore phuc hoi sao luu zalo wifi desktop documents data', title:'Sao lưu & Phục hồi Dữ liệu khách hàng (1-Click / Chọn lẻ)', desc:'Sao lưu Wi-Fi, Desktop, Documents & Zalo sang USB hoặc phục hồi lại sau cài Win.', act:'<button class="btn sm pri" data-act="quickBackupAll">Backup 1-Click</button><button class="btn sm" data-act="quickRestoreAll">Phục hồi</button>' },
-      { tab:'Dữ liệu, Driver & Ổ đĩa', kw:'driver whql thieu cham than vang export sao luu phuc hoi driver offline', title:'Quét cài Driver WHQL & Sao lưu / Khôi phục Driver Offline', desc:'Dò cài driver thiếu hoặc trích xuất / nạp lại toàn bộ bộ Driver gốc từ USB.', act:'<button class="btn sm" data-act="scanDrivers">Quét WHQL</button><button class="btn sm" data-act="clearToolSearchTo" data-arg="data">Mở Sao lưu Driver</button>' },
-      { tab:'Dữ liệu, Driver & Ổ đĩa', kw:'chia o cung bitlocker ma hoa phan vung treesize format mbr gpt tib acronis', title:'Phân vùng Ổ đĩa, TreeSize, MBR→GPT & BitLocker', desc:'Chia ổ không mất dữ liệu, phân tích dung lượng, kiểm tra MBR→GPT, bung .TIB và quản lý mã hóa BitLocker.', act:'<button class="btn sm" data-act="treeSize">TreeSize</button><button class="btn sm" data-act="clearToolSearchTo" data-arg="data">Mở Quản lý Ổ đĩa</button>' },
+      { tab:'Dữ liệu, Driver & Ổ đĩa', kw:'driver export sao luu phuc hoi driver offline usb', title:'Sao lưu & Khôi phục toàn bộ Driver gốc (Offline)', desc:'Trích xuất hoặc nạp lại toàn bộ bộ Driver gốc từ USB khi cài lại Windows.', act:'<button class="btn sm" data-act="clearToolSearchTo" data-arg="data">Mở Sao lưu Driver</button>' },
+      { tab:'Dữ liệu, Driver & Ổ đĩa', kw:'chia o cung bitlocker ma hoa phan vung', title:'Chia tách Phân vùng Ổ đĩa & Quản lý BitLocker', desc:'Chia tách ổ đĩa mới trực tiếp không mất dữ liệu và bật/tắt mã hóa BitLocker.', act:'<button class="btn sm" data-act="clearToolSearchTo" data-arg="data">Mở Phân vùng & BitLocker</button>' },
 
-      { tab:'Office & Công cụ', kw:'office odt cai office 2016 2019 2021 2024 365 nd30 0xc004f011 ban quyen slmgr ospp', title:'Cài đặt Microsoft Office (ODT), Sửa lỗi, Chuẩn NĐ30 & Bản quyền', desc:'Cài/tải Office chính chủ, sửa trắng khung đăng nhập, lỗi 0xC004F011, áp lề Word NĐ30 và kiểm tra bản quyền.', act:'<button class="btn sm" data-act="clearToolSearchTo" data-arg="utils">Mở Office & Bản quyền</button>' },
-      { tab:'Office & Công cụ', kw:'font tieng viet tcvn3 vni unicode chuyen ma', title:'Chuyển mã Font Tiếng Việt Offline (TCVN3 ↔ VNI ↔ Unicode)', desc:'Chuyển mã nhanh Clipboard, văn bản hoặc file Word (.docx) không cần mạng.', act:'<button class="btn sm" data-act="clearToolSearchTo" data-arg="utils">Mở Chuyển Font</button>' },
-      { tab:'Office & Công cụ', kw:'dien thoai iphone android qr file clipboard scrcpy airplay doi dinh dang anh png jpg ico lich am 5d', title:'Liên kết Điện thoại QR / Scrcpy, Đổi ảnh & Lịch Âm 5D', desc:'Truyền file/chiếu màn hình điện thoại, đổi định dạng ảnh Offline và bật Widget Lịch Âm Desktop.', act:'<button class="btn sm" data-act="phoneLink">Điện thoại</button><button class="btn sm" data-act="imgConvert">Đổi ảnh</button><button class="btn sm" data-act="lunarToggle">Lịch Âm</button>' }
+      { tab:'Office & Công cụ', kw:'office odt cai office 2016 2019 2021 2024 365 word excel powerpoint', title:'Cài đặt / Tải Offline Microsoft Office (2016–365)', desc:'Cài đặt hoặc tải bộ cài Office chính chủ (Word, Excel, PowerPoint 64-bit) qua Microsoft ODT.', act:'<button class="btn sm" data-act="clearToolSearchTo" data-arg="utils">Mở Cài đặt Office</button>' },
+      { tab:'Office & Công cụ', kw:'dien thoai iphone android qr file clipboard scrcpy airplay', title:'Liên kết Điện thoại (Truyền file QR & Chiếu màn hình Scrcpy / AirPlay)', desc:'Truyền file, đồng bộ Clipboard qua mã QR nội bộ và chiếu màn hình Android Scrcpy 60 FPS / iPhone.', act:'<button class="btn sm" data-act="phoneLink">Liên kết Điện thoại</button>' }
     ];
     const hits = ALL_SEARCH_ITEMS.filter(it => normVn(it.kw + ' ' + it.title + ' ' + it.desc + ' ' + it.tab).includes(qNorm));
     body = `
@@ -5064,9 +6055,9 @@ function renderTools(){
           '<button class="btn sm" data-act="setupTimeVn">Giờ UTC+7</button><button class="btn sm" data-act="setupDesktopIcons">Icon Desktop</button><button class="btn sm" data-act="setupExplorer">Explorer</button><button class="btn sm" data-act="wallpaperPicker">Kho Ảnh 4K</button><button class="btn sm pri" data-act="setupNewPcAll">Thiết lập 1-Click</button>'
         )}
         ${tlRow(
-          'Preset tối ưu hệ thống & Tăng tốc nhanh',
-          'Chọn cấu hình tối ưu đồng bộ theo nhu cầu sử dụng (Cơ bản · Văn phòng êm mát · Gaming tối đa FPS).',
-          '<button class="btn sm" data-act="optPreset" data-arg="basic">Cơ bản</button><button class="btn sm" data-act="optPreset" data-arg="office">Văn phòng</button><button class="btn sm" data-act="optPreset" data-arg="gaming">Gaming</button><button class="btn sm" data-act="boostExec">Tăng tốc 1 chạm</button>'
+          'Preset tối ưu hệ thống',
+          '5 bộ cấu hình đồng bộ (Cơ bản · Văn phòng · Gaming · Bảo mật tối đa · Tốc độ tối đa) — chọn bước tùy ý và chạy tự động.',
+          '<button class="btn sm opt-p opt-c-basic" data-act="optPreset" data-arg="basic">Cơ bản</button><button class="btn sm opt-p opt-c-office" data-act="optPreset" data-arg="office">Văn phòng</button><button class="btn sm opt-p opt-c-gaming" data-act="optPreset" data-arg="gaming">Gaming</button><button class="btn sm opt-p opt-c-security" data-act="optPreset" data-arg="security">Bảo mật tối đa</button><button class="btn sm opt-p opt-c-maxspeed" data-act="optPreset" data-arg="maxspeed">Tốc độ tối đa</button><button class="btn sm ghost" data-act="optRestoreDefaults" title="Đưa Power Plan, Giao diện, Dịch vụ, DNS &amp; Hosts về mặc định Windows">Khôi phục mặc định</button>'
         )}
       </div>
 
@@ -5154,126 +6145,25 @@ function renderTools(){
       </div>
     </div>`;
   } else if(toolTab === 'sec'){
-    if(API.isReal && !EV.data && !EV.loading) loadEventViewer(false);
-    if(API.isReal && !EV.catalog) loadEventCatalog();
-
-    const EVCATS = [
-      ['all',      'Tất cả'],
-      ['power',    'Sập nguồn'],
-      ['bsod',     'BSOD'],
-      ['thermal',  'Quá nhiệt'],
-      ['hardware', 'Phần cứng (WHEA/RAM)'],
-      ['gpu',      'VGA'],
-      ['disk',     'Ổ cứng'],
-      ['net',      'Wi-Fi / App']
-    ];
-    const qn = normVn(EV.q.trim());
-
-    let evInner = '';
-    if(EV.mode === 'scan'){
-      const d = EV.data;
-      const evs = (d && d.events) ? d.events : [];
-      const cnts = (d && d.counts) ? d.counts : {};
-      const filtered = evs.filter(x => {
-        if(EV.cat !== 'all' && x.cat !== EV.cat) return false;
-        if(!qn) return true;
-        return normVn(`${x.id} ${x.stopCode||''} ${x.provider} ${x.title} ${x.cause} ${x.fix} ${x.raw||''}`).includes(qn);
-      });
-
-      const verdictCls = !d ? 'acc' : (d.verdict==='bad' ? 'bad' : (d.verdict==='warn' ? 'warn' : 'good'));
-      const verdictLbl = !d ? 'Đang quét…' : (d.verdict==='bad' ? 'Phát hiện lỗi nghiêm trọng' : (d.verdict==='warn' ? 'Có cảnh báo' : 'Hệ thống sạch lỗi'));
-
-      evInner = `
-        <div class="tl-pad">
-          <div class="row" style="justify-content:space-between;margin-bottom:10px;gap:10px;flex-wrap:wrap">
-            <div class="row" style="gap:8px;flex:1;min-width:260px">
-              <select data-chg="evDays" class="stx-sel">
-                ${[[7,'7 ngày gần nhất'],[30,'30 ngày gần nhất'],[90,'90 ngày gần nhất']].map(([v,n])=>`<option value="${v}" ${v===EV.days?'selected':''}>${n}</option>`).join('')}
-              </select>
-              <input id="evSearch" data-chg="evSearch" class="stx-sel" style="flex:1;min-width:180px" placeholder="Lọc theo mã lỗi / từ khóa (41, 0x116, WHEA, SSD, VGA…)" value="${esc(EV.q)}">
-            </div>
-            <div class="row" style="gap:6px">
-              <span class="chip ${verdictCls}">${verdictLbl}</span>
-              <button class="btn sm" data-act="maint" data-arg="${bsodArg}">Quét Minidump</button>
-              <button class="btn sm" data-act="evRescan" ${EV.loading?'disabled':''}>${EV.loading?'Đang quét…':'Quét lại'}</button>
-            </div>
-          </div>
-          ${EV.loading ? `<div class="note" style="padding:8px 0">Đang đọc &amp; phân tích Windows Event Viewer (${EV.days} ngày gần nhất)…</div>` : (d ? `
-          <div style="background:var(--bg-canvas);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:10px 12px;margin-bottom:10px">
-            <div style="font-weight:600;font-size:13px;margin-bottom:${(d.diagNotes&&d.diagNotes.length)?'4px':'0'}">${esc(d.headline)}</div>
-            ${(d.diagNotes||[]).map(n => `<div style="font-size:12px;color:var(--text-secondary);margin-top:3px">• ${esc(n)}</div>`).join('')}
-          </div>
-          <div class="row" style="gap:5px;flex-wrap:wrap;margin-bottom:10px">
-            ${EVCATS.map(([id,lbl]) => {
-              const c = id==='all' ? evs.length : (cnts[id]||0);
-              return `<button class="btn sm ${EV.cat===id?'pri':''}" data-act="evCat" data-arg="${id}">${lbl} (${c})</button>`;
-            }).join('')}
-          </div>
-          ${filtered.length ? `<div style="display:flex;flex-direction:column;gap:8px;max-height:380px;overflow-y:auto;padding-right:2px">${filtered.map(x => `
-            <div style="border:1px solid var(--border-subtle);background:var(--bg-canvas);border-radius:var(--radius-md);padding:10px 12px">
-              <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-                <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
-                  <span class="chip ${x.sev==='bad'?'bad':'warn'}">Event ${x.id}${x.stopCode?' · '+esc(x.stopCode):''}</span>
-                  ${(x.repeat||1) > 1 ? `<span class="chip acc">×${x.repeat}</span>` : ''}
-                  <b style="font-size:13px">${esc(x.title)}</b>
-                </div>
-                <span class="mono hint">${esc(x.time)} · ${esc(x.provider)}</span>
-              </div>
-              <div style="font-size:12px;margin-bottom:3px"><b>Nguyên nhân:</b> ${esc(x.cause)}</div>
-              <div style="font-size:12px;color:var(--good)"><b>Xử lý:</b> ${esc(x.fix)}</div>
-              ${x.raw ? `<details style="margin-top:5px"><summary class="hint" style="cursor:pointer">Chi tiết gốc Event Viewer</summary><div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:4px;white-space:pre-wrap;word-break:break-word">${esc(x.raw)}</div></details>` : ''}
-            </div>`).join('')}</div>`
-          : `<p class="note" style="margin:4px 0">Không có sự kiện nào khớp với bộ lọc hiện tại.</p>`}`
-          : `<p class="note" style="margin:4px 0">Mở <code class="mono">LapTool.exe</code> để quét Event Viewer thực tế trên máy.</p>`)}
-        </div>`;
-    } else {
-      const catItems = EV.catalog || [];
-      const filteredCat = catItems.filter(x => {
-        if(EV.kind !== 'all' && x.kind !== EV.kind) return false;
-        if(EV.cat !== 'all' && x.cat !== EV.cat) return false;
-        if(!qn) return true;
-        return normVn(`${x.code} ${x.title} ${x.cause} ${x.fix}`).includes(qn);
-      });
-
-      evInner = `
-        <div class="tl-pad">
-          <div class="row" style="justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap">
-            <input id="evSearch" data-chg="evSearch" class="stx-sel" style="flex:1;min-width:220px" placeholder="Tra mã lỗi / triệu chứng (VD: 41, 0x116, 0x124, WHEA, RAM, SSD…)" value="${esc(EV.q)}">
-            <div class="row" style="gap:6px">
-              <div class="seg">
-                ${[['all','Tất cả'],['event','Event ID'],['bsod','BSOD (0x...)']].map(([id,lbl])=>
-                  `<button aria-pressed="${EV.kind===id}" data-act="evKind" data-arg="${id}">${lbl}</button>`
-                ).join('')}
-              </div>
-              <span class="chip acc">${filteredCat.length} / ${catItems.length} mã</span>
-            </div>
-          </div>
-          <div class="row" style="gap:5px;flex-wrap:wrap;margin-bottom:10px">
-            ${EVCATS.map(([id,lbl])=>`<button class="btn sm ${EV.cat===id?'pri':''}" data-act="evCat" data-arg="${id}">${lbl}</button>`).join('')}
-          </div>
-          ${filteredCat.length ? `<div style="display:flex;flex-direction:column;gap:7px;max-height:380px;overflow-y:auto;padding-right:2px">${filteredCat.map(x => `
-            <div style="border:1px solid var(--border-subtle);background:var(--bg-canvas);border-radius:var(--radius-md);padding:10px 12px">
-              <div class="row" style="justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px">
-                <div class="row" style="gap:8px;align-items:center">
-                  <span class="chip ${x.sev==='bad'?'bad':'warn'} mono">${esc(x.code)}</span>
-                  <b style="font-size:13px">${esc(x.title)}</b>
-                </div>
-                <span class="hint">${x.kind==='bsod'?'Màn hình xanh BSOD':'Windows Event ID'}</span>
-              </div>
-              <div style="font-size:12px;color:var(--muted);margin-bottom:2px"><b>Nguyên nhân:</b> ${esc(x.cause)}</div>
-              <div style="font-size:12px;color:var(--good)"><b>Xử lý:</b> ${esc(x.fix)}</div>
-            </div>`).join('')}</div>`
-          : `<p class="note" style="margin:4px 0">Không tìm thấy mã lỗi phù hợp.</p>`}
-        </div>`;
-    }
+    const defOn = ts.defenderRtOn !== false;
+    const fwOn  = ts.firewallOn !== false;
+    const secBothBadge = (defOn && fwOn)
+      ? '<span class="chip good">Đang bật cả 2</span>'
+      : ((!defOn && !fwOn)
+        ? '<span class="chip warn">Đã tắt cả 2</span>'
+        : `<span class="chip warn">Defender: ${defOn?'Bật':'Tắt'} · Firewall: ${fwOn?'Bật':'Tắt'}</span>`);
 
     body = `
     <div class="tl-wrap">
       <div class="tl-sec">
-        <div class="tl-sec-h"><span>Phòng vệ &amp; Cập nhật Windows</span><small>Defender · Firewall · Update</small></div>
+        <div class="tl-sec-h"><span>Phòng vệ &amp; Cập nhật Windows</span><small>Defender + Firewall · Update</small></div>
         <div class="tl-list">
-          ${tlRow('Windows Defender (Bảo vệ thời gian thực)', `Tạm tắt hoặc bật lại Windows Defender${ts.tamperOn?' · <b style="color:var(--warn)">Tamper Protection đang bật</b>':''}.`, `<button class="btn sm" data-act="openDefenderUi">Win Security</button><button class="btn sm ${ts.defenderRtOn!==false?'danger-txt':''}" data-act="toggleDefender" data-arg="${ts.defenderRtOn!==false?'0':'1'}">${ts.defenderRtOn!==false?'Tắt Defender':'Bật lại'}</button>`, `<span class="chip ${ts.defenderRtOn!==false?'good':'warn'}">${ts.defenderRtOn!==false?'Đang bật':'Đã tắt'}</span>`)}
-          ${tlRow('Tường lửa Windows Firewall', 'Tắt hoặc bật lại đồng bộ trên cả 3 profile (Domain, Private, Public).', `<button class="btn sm ${ts.firewallOn!==false?'danger-txt':''}" data-act="toggleFirewall" data-arg="${ts.firewallOn!==false?'0':'1'}">${ts.firewallOn!==false?'Tắt Tường lửa':'Bật lại'}</button>`, `<span class="chip ${ts.firewallOn!==false?'good':'warn'}">${ts.firewallOn!==false?'Đang bật':'Đã tắt'}</span>`)}
+          ${tlRow(
+            'Windows Defender & Tường lửa Windows Firewall',
+            `Tắt hoặc bật lại đồng bộ Bảo vệ thời gian thực (Windows Defender) và Tường lửa trên cả 3 profile (Domain, Private, Public)${ts.tamperOn?' · <b style="color:var(--warn)">Tamper Protection đang bật</b>':''}.`,
+            `<button class="btn sm" data-act="openDefenderUi">Win Security</button><button class="btn sm danger-txt" data-act="toggleSecBoth" data-arg="0">Tắt cả 2</button><button class="btn sm" data-act="toggleSecBoth" data-arg="1">Bật cả 2</button>`,
+            secBothBadge
+          )}
           ${tlRow('Windows Update (Dịch vụ &amp; Policy)', 'Tắt hoặc bật lại đồng bộ wuauserv, UsoSvc, Group Policy &amp; Scheduled Task.', `<button class="btn sm ${ts.winUpdateOn!==false?'danger-txt':''}" data-act="toggleWinUpdate" data-arg="${ts.winUpdateOn!==false?'0':'1'}">${ts.winUpdateOn!==false?'Tắt Update':'Bật lại'}</button>`, `<span class="chip ${ts.winUpdateOn!==false?'acc':'warn'}">${ts.winUpdateOn!==false?'Đang bật':'Đã tắt'}</span>`)}
         </div>
       </div>
@@ -5291,19 +6181,6 @@ function renderTools(){
             'Quét kiểm tra tệp Windows (SFC), sửa đơ Taskbar, lưu Restore Point hoặc khởi động thẳng vào BIOS/UEFI.',
             `<button class="btn sm" data-act="maint" data-arg="${sfcArg}">Kiểm tra SFC</button><button class="btn sm" data-act="restartExp">Restart Explorer</button><button class="btn sm" data-act="createRestore">Tạo Restore Point</button><button class="btn sm danger-txt" data-act="rebootUefi">Vào BIOS</button>`
           )}
-        </div>
-      </div>
-
-      <div class="tl-sec" id="evSection">
-        <div class="tl-sec-h">
-          <span>Nhật ký lỗi hệ thống &amp; Từ điển BSOD (Event Viewer)</span>
-          <div class="seg">
-            <button aria-pressed="${EV.mode==='scan'}" data-act="evMode" data-arg="scan">Quét Event Viewer</button>
-            <button aria-pressed="${EV.mode==='catalog'}" data-act="evMode" data-arg="catalog">Từ điển 47+ Mã lỗi</button>
-          </div>
-        </div>
-        <div class="tl-list">
-          ${evInner}
         </div>
       </div>
     </div>`;
@@ -5336,13 +6213,8 @@ function renderTools(){
       </div>
 
       <div class="tl-sec">
-        <div class="tl-sec-h"><span>Quản lý, Cài đặt &amp; Sao lưu Driver</span><small>WHQL · Offline USB</small></div>
+        <div class="tl-sec-h"><span>Sao lưu &amp; Khôi phục Driver</span><small>Offline USB</small></div>
         <div class="tl-list">
-          ${tlRow(
-            'Dò & cài Driver thiếu chuẩn Microsoft WHQL',
-            'Kiểm tra thiết bị báo chấm than vàng trong Device Manager và tự nạp gói driver tương thích.',
-            `<button class="btn sm" data-act="maint" data-arg="${drvChkArg}">Kiểm tra lỗi</button><button class="btn sm" data-act="shell" data-arg="devmgmt">Device Manager</button><button class="btn sm" data-act="scanDrivers">Quét &amp; Cài WHQL</button>`
-          )}
           <div class="tl-row" style="flex-wrap:wrap">
             <div class="tl-l" style="min-width:230px">
               <div class="tl-t"><span>Sao lưu &amp; Khôi phục toàn bộ Driver gốc (Offline)</span><span class="chip good">Offline</span></div>
@@ -5359,13 +6231,8 @@ function renderTools(){
       </div>
 
       <div class="tl-sec">
-        <div class="tl-sec-h"><span>Phân vùng Ổ đĩa, Dung lượng &amp; BitLocker</span><small>${blLoading ? 'Đang quét…' : `${(ts.bitlocker||[]).length} phân vùng`}</small></div>
+        <div class="tl-sec-h"><span>Phân vùng Ổ đĩa &amp; BitLocker</span><small>${blLoading ? 'Đang quét…' : `${(ts.bitlocker||[]).length} phân vùng`}</small></div>
         <div class="tl-list">
-          ${tlRow(
-            'Công cụ ổ đĩa nhanh & Bung ảnh hệ thống (.TIB)',
-            'Phân tích thư mục chiếm nhiều GB (TreeSize), kiểm tra MBR → GPT, Format ổ phụ (tự khóa ổ C:) hoặc mở Acronis.',
-            '<button class="btn sm" data-act="treeSize">Phân tích dung lượng</button><button class="btn sm" data-act="mbr2gptCheck">MBR → GPT</button><button class="btn sm" data-act="openTib">Bung .TIB</button><button class="btn sm danger-txt" data-act="formatDataVol">Format ổ phụ</button><button class="btn sm" data-act="shell" data-arg="diskmgmt">Disk Management</button>'
-          )}
           <div class="tl-pad">
             <div class="row" style="justify-content:space-between;margin-bottom:8px;gap:10px">
               <b style="font-size:13px">Chia tách phân vùng mới trực tiếp (Không làm mất dữ liệu)</b>
@@ -5411,7 +6278,7 @@ function renderTools(){
     body = `
     <div class="tl-wrap">
       <div class="tl-sec">
-        <div class="tl-sec-h"><span>Microsoft Office, Chuẩn Văn bản &amp; Bản quyền</span><small>ODT chính chủ · NĐ30</small></div>
+        <div class="tl-sec-h"><span>Microsoft Office chính chủ</span><small>Office Deployment Tool (ODT)</small></div>
         <div class="tl-list">
           ${tlRow('Cài đặt / Tải Offline Microsoft Office (2016–365)', 'Tự tạo cấu hình Word + Excel + PowerPoint 64-bit gọn nhẹ qua Microsoft Office Deployment Tool.', `
             <select id="offVer" class="stx-sel">
@@ -5421,50 +6288,18 @@ function renderTools(){
               <option value="2019">Office 2019 ProPlus</option>
               <option value="2016">Office 2016 ProPlus</option>
             </select>
-            <button class="btn sm" data-act="officeOdt" data-arg="download">Tải về USB</button>
+            <button class="btn sm cta" data-act="officeOdt" data-arg="download">Tải về USB</button>
             <button class="btn sm pri" data-act="officeOdt" data-arg="install">Cài 1-Click</button>`, '<span class="chip acc">ODT</span>')}
-          ${tlRow(
-            'Sửa lỗi Office, Áp chuẩn lề Word NĐ30 & Kiểm tra Bản quyền',
-            'Sửa trắng khung đăng nhập, lỗi 0xC004F011, đặt lề chuẩn hành chính A4 (Times New Roman 13pt) và xem bản quyền Win/Office.',
-            '<button class="btn sm" data-act="fixOfficeLogin">Fix đăng nhập</button><button class="btn sm" data-act="fixOffice011">Fix 0xC004F011</button><button class="btn sm" data-act="officeNd30">Áp chuẩn NĐ30</button><button class="btn sm" data-act="licenseCheck">Xem bản quyền</button>'
-          )}
         </div>
       </div>
 
       <div class="tl-sec">
-        <div class="tl-sec-h"><span>Chuyển mã Font Tiếng Việt Offline</span><small>TCVN3 (.VnTime) ↔ VNI ↔ Unicode</small></div>
-        <div class="tl-list">
-          <div class="tl-row" style="flex-wrap:wrap">
-            <div class="tl-l" style="min-width:220px">
-              <div class="tl-t"><span>Chuyển mã nhanh Clipboard, Văn bản &amp; File Word (.docx)</span><span class="chip good">Offline</span></div>
-              <small>Chọn bảng mã nguồn/đích rồi chuyển ngay nội dung đang Copy hoặc chọn file .docx.</small>
-            </div>
-            <div class="row" style="gap:6px;flex-wrap:wrap">
-              <select id="fcFrom" class="stx-sel"><option value="auto" selected>Nguồn: Tự nhận diện</option><option value="tcvn3">Nguồn: TCVN3 (.VnTime)</option><option value="vni">Nguồn: VNI-Windows</option><option value="unicode">Nguồn: Unicode</option></select>
-              <select id="fcTo" class="stx-sel"><option value="unicode" selected>Đích: Unicode</option><option value="tcvn3">Đích: TCVN3 (.VnTime)</option><option value="vni">Đích: VNI-Windows</option></select>
-              <button class="btn sm" data-act="fcClip">Chuyển Clipboard</button>
-              <button class="btn sm" data-act="fcDocx">Chọn file .docx</button>
-              <button class="btn sm" data-act="toggleDispMore" data-arg="fcTextBox">Khung dán chữ ▾</button>
-            </div>
-          </div>
-          <div class="tl-pad" id="fcTextBox" style="display:none">
-            <textarea id="fcIn" rows="2" style="width:100%;background:var(--bg-canvas);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:7px 10px;color:inherit;font-family:inherit;resize:vertical;margin-bottom:8px" placeholder="Dán trực tiếp đoạn chữ bị lỗi font TCVN3 / VNI vào đây để chuyển thử…"></textarea>
-            <div class="row" style="gap:8px;margin-bottom:8px">
-              <button class="btn sm" data-act="fcText">Chuyển đoạn chữ trên</button>
-              <button class="btn sm" data-act="fcCopyOut">Copy kết quả</button>
-            </div>
-            <textarea id="fcOut" rows="2" readonly style="width:100%;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:7px 10px;color:var(--good);font-family:inherit;resize:vertical" placeholder="Kết quả chuyển mã sẽ hiện ở đây…"></textarea>
-          </div>
-        </div>
-      </div>
-
-      <div class="tl-sec">
-        <div class="tl-sec-h"><span>Tiện ích độc lập</span><small>Điện thoại · Đổi ảnh · Lịch Âm</small></div>
+        <div class="tl-sec-h"><span>Liên kết Điện thoại &amp; Truyền dữ liệu</span><small>QR · Scrcpy · AirPlay</small></div>
         <div class="tl-list">
           ${tlRow(
-            'Liên kết Điện thoại, Đổi định dạng ảnh & Widget Lịch Âm Desktop',
-            'Truyền file QR / chiếu màn hình Android Scrcpy 60 FPS &amp; iPhone, chuyển ảnh PNG/JPG/ICO offline và bật Lịch Âm 5D.',
-            '<button class="btn sm" data-act="phoneLink">Liên kết Điện thoại</button><button class="btn sm" data-act="imgConvert">Đổi định dạng ảnh</button><button class="btn sm" data-act="lunarToggle">Bật / Tắt Lịch Âm</button>'
+            'Liên kết Điện thoại (Truyền file QR & Chiếu màn hình)',
+            'Truyền file hai chiều, đồng bộ Clipboard qua mã QR nội bộ và chiếu màn hình Android Scrcpy 60 FPS / iPhone.',
+            '<button class="btn sm" data-act="phoneLink">Liên kết Điện thoại</button>'
           )}
         </div>
       </div>
@@ -5566,7 +6401,7 @@ function renderAppsTableRows(shown, p, running){
             ${a.installed ? `<button class="btn sm ghost danger-txt" data-act="appUninstallOne" data-arg="${a.id}" ${running?'disabled':''}>Gỡ</button>` : ''}
             ${a.portalUrl && !a.cached
               ? `<button class="btn sm ghost" data-act="appOne" data-arg="${a.id}" ${running?'disabled':''}>Trang hãng</button>`
-              : `<button class="btn sm ${a.installed?'ghost':''}" data-act="appOne" data-arg="${a.id}" ${running?'disabled':''}>${a.installed?'Cài lại':'Cài ngay'}</button>`}
+              : `<button class="btn sm ${a.installed?'ghost':'cta'}" data-act="appOne" data-arg="${a.id}" ${running?'disabled':''}>${a.installed?'Cài lại':'Cài ngay'}</button>`}
           </div>
         </td>
       </tr>`;
@@ -5770,7 +6605,7 @@ function renderApps(){
           ? `<button class="btn sm danger-txt" data-act="appStop">Dừng tiến trình</button>`
           : `<button class="btn sm" data-act="appUpgradeAll" title="Nâng cấp hàng loạt các phần mềm đã cài trên máy qua Winget">Nâng cấp tất cả</button>
              <button class="btn sm danger-txt" data-act="appUninstallSel" ${selInstalledCount===0?'disabled':''} title="Gỡ các ứng dụng đã cài đang được tích chọn">Gỡ (${selInstalledCount})</button>
-             <button class="btn sm" data-act="appStartDl" ${selCount===0?'disabled':''}>Chỉ tải (${selCount})</button>
+             <button class="btn sm cta" data-act="appStartDl" ${selCount===0?'disabled':''}>Chỉ tải (${selCount})</button>
              <button class="btn sm pri" data-act="appStartInst" ${selCount===0?'disabled':''}>Tải &amp; Cài đặt (${selCount})</button>`}
       </div>
     </div>
@@ -6300,10 +7135,6 @@ function renderSettings(){
           <div class="st-r"><label class="tg"><input type="checkbox" data-act="setAutoStart" data-arg="app" ${APP_SET.autoStart?'checked':''}><span></span></label></div>
         </div>
         <div class="set-row">
-          <div class="st-l"><b>Tự mở Lịch Âm 5D ngoài Desktop</b><small>Chạy độc lập chế độ siêu nhẹ (<code class="mono">--lunar</code>).</small></div>
-          <div class="st-r"><label class="tg"><input type="checkbox" data-act="setAutoStart" data-arg="lunar" ${APP_SET.autoLunar?'checked':''}><span></span></label></div>
-        </div>
-        <div class="set-row">
           <div class="st-l"><b>Tần suất cập nhật cảm biến</b><small>Chọn 2–4 giây để tiết kiệm pin Laptop.</small></div>
           <div class="st-r">
             <div class="seg">
@@ -6329,11 +7160,7 @@ function renderSettings(){
       <div class="set-list">
         <div class="set-row">
           <div class="st-l"><b>Overlay Taskbar</b><small>Hiển thị CPU, GPU, Nhiệt độ &amp; FPS nổi ngay trên thanh Taskbar.</small></div>
-          <div class="st-r"><button class="btn sm pri" data-act="toggleOverlay">Bật / Tắt</button></div>
-        </div>
-        <div class="set-row">
-          <div class="st-l"><b>Widget Lịch Âm 5D ngoài Desktop</b><small>Xem Âm lịch, Can Chi &amp; đếm ngày Tết dạng kính mờ.</small></div>
-          <div class="st-r"><button class="btn sm good" data-act="lunarToggle">Bật / Tắt</button></div>
+          <div class="st-r"><button class="btn sm" data-act="toggleOverlay">Bật / Tắt</button></div>
         </div>
         <div class="set-row">
           <div class="st-l"><b>Kho Hình nền PC 4K</b><small>Duyệt cuộn vô hạn hình nền 4K (Anime · Marvel · Cyberpunk) &amp; đặt nền 1 chạm.</small></div>
@@ -6367,7 +7194,18 @@ function renderSettings(){
   </div>`;
 }
 
-const RENDER = {overview:renderOverview, specs:renderSpecs, tests:renderTests, stress:renderStress, tools:loadToolsAndRender, apps:loadAppsAndRender, warranty:renderWarranty, settings:loadSettingsAndRender};
+const RENDER = {overview:renderOverview, specs:renderSpecs, tests:renderTests, stress:renderStress, evlog:loadEvLogAndRender, tools:loadToolsAndRender, apps:loadAppsAndRender, warranty:renderWarranty, settings:loadSettingsAndRender};
+const REFRESH_TITLES = {
+  overview: 'Quét lại tổng quan phần cứng & cảm biến',
+  specs:    'Quét lại thông số phần cứng (CPU, RAM, Ổ cứng, Màn hình, Quạt…)',
+  tests:    'Tải lại trạng thái Test chức năng & lỗi đã lưu',
+  stress:   'Làm mới cảm biến nhiệt độ & trạng thái Stress Test',
+  evlog:    'Quét lại Nhật ký lỗi Windows & BSOD',
+  tools:    'Quét lại trạng thái dọn rác, ổ đĩa, khởi động & cấu hình hệ thống',
+  apps:     'Quét lại danh sách ứng dụng đã cài & kho bộ cài',
+  warranty: 'Quét lại Serial máy, Mainboard & ổ cứng',
+  settings: 'Làm mới cài đặt ứng dụng & kiểm tra bản cập nhật'
+};
 
 function triggerViewEnter(el){
   if(!el) return;
@@ -6384,6 +7222,8 @@ function route(scrollTop=true){
     else b.removeAttribute('aria-current');
   });
   $('#pageTitle').textContent = VIEWS.find(x=>x[0]===v)[1];
+  const refBtn = $('[data-act="refreshHw"]');
+  if(refBtn) refBtn.title = REFRESH_TITLES[v] || 'Làm mới dữ liệu tab hiện tại';
   RENDER[v]();
   if(scrollTop) triggerViewEnter($('#view'));
   updateLive();
@@ -6574,10 +7414,11 @@ async function pollBackendTick(){
       delete lv.stress;
       delete lv.burnin;
       Object.assign(L, lv);
+      if(stressObj) syncStressState(stressObj);
+      L.diskSpeed = Number(SC.disk.diskSpeed || 0);
       for(const k of HIST_KEYS){
         if(L[k] !== undefined){ H[k].push(Number(L[k])||0); H[k].shift(); }
       }
-      if(stressObj) syncStressState(stressObj);
       if(burnObj) syncBurnInState(burnObj);
       updateLive();
     }catch(e){}
@@ -6590,6 +7431,319 @@ async function pollBackendTick(){
     for(const k of HIST_KEYS){ H[k].push(L[k]||0); H[k].shift(); }
     updateLive();
   }
+}
+
+/* ============ PRESET TỐI ƯU HỆ THỐNG (5 BỘ CẤU HÌNH CHUẨN) ============ */
+const OPT_PRESETS = [
+  {
+    id: 'basic',
+    name: 'Cơ bản',
+    time: 'Khoảng 1–3 phút',
+    ico: '<circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.3 2.3 4.7-5"/>',
+    desc: 'Máy mới cài hoặc chuẩn bị giao cho người khác dùng. Chỉ làm những thứ an toàn tuyệt đối: không đổi DNS, không đụng hosts, không đổi power plan, giữ nguyên tìm kiếm Windows và Hibernate.',
+    steps: [
+      { id:'ui_basic',      n:'Chỉnh giao diện cơ bản',               cat:'Giao diện' },
+      { id:'clean_junk',    n:'Dọn dẹp file rác',                     cat:'Dọn dẹp' },
+      { id:'privacy_basic', n:'Tắt thu thập dữ liệu, quảng cáo',      cat:'Riêng tư' },
+      { id:'bloat_safe',    n:'Gỡ bloatware (An toàn)',               cat:'Gỡ ứng dụng' },
+      { id:'svc_default',   n:'Đặt lại dịch vụ về mặc định',          cat:'Dịch vụ' },
+      { id:'clean_wu',      n:'Dọn cache Windows Update',             cat:'Sửa lỗi' }
+    ]
+  },
+  {
+    id: 'office',
+    name: 'Văn phòng',
+    time: 'Khoảng 2–5 phút',
+    ico: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>',
+    desc: 'Tối ưu nhẹ cho máy văn phòng - dọn dẹp + tắt telemetry, quảng cáo gợi ý + chặn tự chạy USB + tăng tốc Internet (máy vào domain thì giữ DNS công ty).',
+    steps: [
+      { id:'ui_office',      n:'Tinh chỉnh giao diện',                   cat:'Giao diện' },
+      { id:'clean_junk',     n:'Dọn dẹp file rác',                       cat:'Dọn dẹp' },
+      { id:'perf_light',     n:'Tối ưu hiệu năng nhẹ',                   cat:'Hiệu năng' },
+      { id:'privacy_basic',  n:'Tắt thu thập dữ liệu, quảng cáo',        cat:'Riêng tư' },
+      { id:'sec_autorun',    n:'Chặn tự chạy từ USB, ổ đĩa',             cat:'Bảo mật' },
+      { id:'dns_cloudflare', n:'Đặt DNS Cloudflare',                     cat:'DNS' },
+      { id:'bloat_safe',     n:'Gỡ ứng dụng không cần (an toàn)',        cat:'Gỡ ứng dụng' },
+      { id:'svc_default',    n:'Đặt cấu hình dịch vụ mặc định',          cat:'Dịch vụ' },
+      { id:'clean_wu',       n:'Xoá cache Windows Update',               cat:'Sửa lỗi' },
+      { id:'power_balanced', n:'Đặt power plan Cân bằng',                cat:'Power plan' }
+    ]
+  },
+  {
+    id: 'gaming',
+    name: 'Gaming',
+    time: 'Khoảng 3–6 phút',
+    ico: '<rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/>',
+    desc: 'Tối ưu hiệu năng game - power plan Hiệu năng cao + tắt SysMain + Game Mode + chặn telemetry game.',
+    steps: [
+      { id:'power_high',     n:'Đặt power plan Hiệu năng cao',                      cat:'Power plan' },
+      { id:'perf_gaming',    n:'Tối ưu hiệu năng gaming',                           cat:'Hiệu năng' },
+      { id:'svc_gaming',     n:'Đặt cấu hình dịch vụ Gaming',                       cat:'Dịch vụ' },
+      { id:'clean_junk',     n:'Dọn dẹp file rác',                                  cat:'Dọn dẹp' },
+      { id:'privacy_basic',  n:'Tắt thu thập dữ liệu, quảng cáo',                   cat:'Riêng tư' },
+      { id:'dns_cloudflare', n:'Đặt DNS Cloudflare',                                cat:'DNS' },
+      { id:'hosts_game_ads', n:'Chặn quảng cáo game qua Hosts',                     cat:'Hosts' },
+      { id:'bloat_gaming',   n:'Gỡ ứng dụng (cấu hình IT, giữ Xbox, Đồng hồ)',      cat:'Gỡ ứng dụng' },
+      { id:'ui_office',      n:'Tinh chỉnh giao diện',                              cat:'Giao diện' },
+      { id:'clean_wu',       n:'Xoá cache Windows Update',                          cat:'Sửa lỗi' }
+    ]
+  },
+  {
+    id: 'security',
+    name: 'Bảo mật tối đa',
+    time: 'Khoảng 3–6 phút',
+    ico: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
+    desc: 'Khoá an toàn Windows - bật Defender/Firewall/SmartScreen/UAC, TẮT Remote Desktop + chặn malware/SMBv1/AutoRun USB, tắt Recall, gỡ Copilot.',
+    steps: [
+      { id:'sec_lockdown',      n:'Bật Defender + UAC + Firewall + SmartScreen, chặn AutoRun/SMBv1/RDP', cat:'Bảo mật' },
+      { id:'privacy_max',       n:'Tắt toàn bộ telemetry',                                               cat:'Riêng tư' },
+      { id:'hosts_malware',     n:'Chặn malware qua Hosts',                                              cat:'Hosts' },
+      { id:'dns_quad9',         n:'Đặt DNS Quad9 (bảo mật)',                                             cat:'DNS' },
+      { id:'sec_browser',       n:'Bật bảo vệ trình duyệt',                                              cat:'Trình duyệt' },
+      { id:'ui_office',         n:'Tinh chỉnh giao diện',                                                cat:'Giao diện' },
+      { id:'bloat_recommended', n:'Gỡ ứng dụng (khuyến nghị)',                                           cat:'Gỡ ứng dụng' },
+      { id:'bloat_copilot',     n:'Gỡ ứng dụng Copilot',                                                 cat:'Gỡ ứng dụng' },
+      { id:'svc_balanced',      n:'Đặt cấu hình dịch vụ Cân bằng',                                       cat:'Dịch vụ' },
+      { id:'clean_wu',          n:'Xoá cache Windows Update',                                            cat:'Sửa lỗi' }
+    ]
+  },
+  {
+    id: 'maxspeed',
+    name: 'Tốc độ tối đa',
+    time: 'Khoảng 4–8 phút',
+    ico: '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
+    desc: 'Tối ưu triệt để - dọn rác + Ultimate plan (máy dùng pin tự hạ xuống Hiệu năng cao) + gỡ toàn bộ danh sách Triệt để + chặn quảng cáo + reset cache.',
+    steps: [
+      { id:'power_ultimate',   n:'Đặt power plan Ultimate',          cat:'Power plan' },
+      { id:'perf_max',         n:'Tối ưu hiệu năng triệt để',        cat:'Hiệu năng' },
+      { id:'clean_junk',       n:'Dọn dẹp file rác',                 cat:'Dọn dẹp' },
+      { id:'svc_gaming',       n:'Đặt cấu hình dịch vụ Gaming',      cat:'Dịch vụ' },
+      { id:'ui_maxspeed',      n:'Tinh chỉnh giao diện triệt để',    cat:'Giao diện' },
+      { id:'privacy_max',      n:'Tắt telemetry',                    cat:'Riêng tư' },
+      { id:'hosts_ads',        n:'Chặn quảng cáo qua Hosts',         cat:'Hosts' },
+      { id:'dns_cloudflare',   n:'Đặt DNS Cloudflare',               cat:'DNS' },
+      { id:'bloat_aggressive', n:'Gỡ ứng dụng triệt để',             cat:'Gỡ ứng dụng' },
+      { id:'clean_wu',         n:'Xoá cache Windows Update',         cat:'Sửa lỗi' },
+      { id:'clean_font_cache', n:'Xoá cache Font',                   cat:'Sửa lỗi' }
+    ]
+  }
+];
+
+function openOptPresetModal(initialId='basic'){
+  let activeId = OPT_PRESETS.some(p => p.id === initialId) ? initialId : 'basic';
+  const checkedByPreset = {};
+  OPT_PRESETS.forEach(p => { checkedByPreset[p.id] = new Set(p.steps.map(s => s.id)); });
+  let stepState = {}; // stepId -> { st:'idle'|'run'|'ok'|'err', msg:'' }
+  let running = false;
+  let stopReq = false;
+
+  const getPreset = () => OPT_PRESETS.find(p => p.id === activeId) || OPT_PRESETS[0];
+
+  const stIconHtml = st => {
+    if(st === 'run') return '<span class="opt-st-ico run" title="Đang chạy">●</span>';
+    if(st === 'ok')  return '<span class="opt-st-ico ok" title="Hoàn tất">✔</span>';
+    if(st === 'err') return '<span class="opt-st-ico err" title="Lỗi">✖</span>';
+    return '<span class="opt-st-ico" title="Chờ">○</span>';
+  };
+
+  const renderContent = (root) => {
+    const p = getPreset();
+    const sel = checkedByPreset[p.id];
+    const selCount = p.steps.filter(s => sel.has(s.id)).length;
+    const allChecked = selCount === p.steps.length;
+
+    root.innerHTML = `
+      <div class="opt-wrap">
+        <div class="opt-nav" role="tablist">
+          ${OPT_PRESETS.map(pr => `
+            <button type="button" class="opt-tab opt-c-${pr.id} ${pr.id===p.id?'active':''}" data-opt-pick="${pr.id}" ${running?'disabled':''}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">${pr.ico}</svg>
+              <div class="opt-tab-b">
+                <b>${esc(pr.name)}</b>
+                <small>${esc(pr.desc)}</small>
+                <span>${pr.steps.length} bước</span>
+              </div>
+            </button>`).join('')}
+        </div>
+        <div class="opt-main opt-c-${p.id}">
+          <div class="opt-head">
+            <div class="opt-title">
+              <svg viewBox="0 0 24 24" aria-hidden="true">${p.ico}</svg>
+              <h3>${esc(p.name)}</h3>
+            </div>
+            <button type="button" class="btn sm ghost" id="optToggleAll" ${running?'disabled':''}>${allChecked ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}</button>
+          </div>
+          <p class="opt-desc">${esc(p.desc)}</p>
+          <div class="opt-meta">
+            <span>${esc(p.time)} &nbsp;·&nbsp; ${selCount} / ${p.steps.length} bước được chọn</span>
+          </div>
+          <div class="opt-steps">
+            ${p.steps.map(st => {
+              const info = stepState[st.id] || { st:'idle', msg:'' };
+              const isChk = sel.has(st.id);
+              return `
+              <label class="opt-step ${info.st==='run'?'running':''}">
+                <input type="checkbox" data-opt-chk="${st.id}" ${isChk?'checked':''} ${running?'disabled':''}>
+                ${stIconHtml(info.st)}
+                <div class="opt-step-txt">
+                  <b>${esc(st.n)}</b>
+                  ${info.msg ? `<small class="${info.st==='err'?'err':''}">${esc(info.msg)}</small>` : ''}
+                </div>
+                <span class="opt-cat">${esc(st.cat)}</span>
+              </label>`;
+            }).join('')}
+          </div>
+          <div class="opt-foot">
+            <span class="opt-foot-info" id="optFootInfo">${esc(p.name)} · ${esc(p.time)} · ${selCount} bước</span>
+            <div class="row" style="gap:8px">
+              <button type="button" class="btn sm" id="optRestoreBtn" ${running?'disabled':''} title="Đưa Power Plan, Giao diện, Dịch vụ, DNS &amp; Hosts về mặc định Windows">Khôi phục mặc định</button>
+              <button type="button" class="btn sm" id="optCloseBtn" ${running?'disabled':''}>Đóng</button>
+              ${running
+                ? `<button type="button" class="btn sm danger-txt" id="optStopBtn">${stopReq ? 'Đang dừng…' : 'Dừng lại'}</button>`
+                : `<button type="button" class="btn sm pri" id="optRunBtn" ${selCount===0?'disabled':''}>▶ Bắt đầu</button>`}
+            </div>
+          </div>
+        </div>
+      </div>`;
+  };
+
+  modal({
+    title: 'Preset tối ưu hệ thống',
+    small: false,
+    ok: '',
+    cancel: '',
+    body: '<div id="optStudioRoot"></div>',
+    mount: (o, close) => {
+      const root = $('#optStudioRoot', o);
+      renderContent(root);
+
+      const runRestoreDefaults = async () => {
+        running = true;
+        renderContent(root);
+        const foot = $('#optFootInfo', root);
+        if(foot) foot.textContent = 'Đang khôi phục cấu hình mặc định Windows…';
+        try{
+          if(API.isReal){
+            const r = await API.post('/api/tools/run/opt_restore_defaults', {});
+            toast((r && r.message) ? r.message : 'Đã khôi phục mặc định Windows!', 4500);
+            if(foot) foot.textContent = (r && r.message) ? r.message : 'Đã khôi phục mặc định Windows!';
+            if((location.hash || '#overview').slice(1) === 'tools') loadToolsAndRender();
+          } else {
+            await new Promise(ok => setTimeout(ok, 300));
+            toast('Chế độ xem trước HTML — chạy LapTool.exe để khôi phục mặc định thật.');
+            if(foot) foot.textContent = 'Đã mô phỏng khôi phục mặc định (bản xem trước).';
+          }
+        }catch(e){
+          toast('Khôi phục thất bại: ' + (e && e.message ? e.message : 'Lỗi kết nối'));
+        }finally{
+          running = false;
+          stepState = {};
+          renderContent(root);
+        }
+      };
+
+      const runSelected = async () => {
+        const p = getPreset();
+        const sel = checkedByPreset[p.id];
+        const todo = p.steps.filter(s => sel.has(s.id));
+        if(!todo.length) return;
+        running = true;
+        stopReq = false;
+        stepState = {};
+        renderContent(root);
+
+        let okCnt = 0, errCnt = 0;
+        for(let i = 0; i < todo.length; i++){
+          if(stopReq) break;
+          const st = todo[i];
+          stepState[st.id] = { st:'run', msg:'Đang thực thi…' };
+          renderContent(root);
+          const foot = $('#optFootInfo', root);
+          if(foot) foot.textContent = `Đang chạy bước ${i+1}/${todo.length}: ${st.n}…`;
+
+          if(API.isReal){
+            try{
+              const r = await API.post('/api/tools/run/opt_step', { step: st.id });
+              if(r && r.ok){
+                okCnt++;
+                stepState[st.id] = { st:'ok', msg: r.message || 'Hoàn tất' };
+              } else {
+                errCnt++;
+                stepState[st.id] = { st:'err', msg: (r && r.message) ? r.message : 'Không thành công' };
+              }
+            }catch(e){
+              errCnt++;
+              stepState[st.id] = { st:'err', msg: (e && e.message) ? e.message : 'Lỗi kết nối backend' };
+            }
+          } else {
+            await new Promise(ok => setTimeout(ok, 280));
+            okCnt++;
+            stepState[st.id] = { st:'ok', msg: 'Chế độ xem trước HTML — chạy LapTool.exe để áp dụng thật.' };
+          }
+          renderContent(root);
+        }
+
+        running = false;
+        renderContent(root);
+        const foot = $('#optFootInfo', root);
+        if(foot){
+          foot.textContent = stopReq
+            ? `Đã dừng · Hoàn tất ${okCnt}/${todo.length} bước${errCnt ? ` (${errCnt} lỗi)` : ''}`
+            : `Hoàn tất Preset ${p.name}: ${okCnt}/${todo.length} bước thành công${errCnt ? ` · ${errCnt} lỗi` : ''}`;
+        }
+        toast(stopReq
+          ? `Đã dừng Preset ${p.name} (${okCnt}/${todo.length} bước)`
+          : `Đã chạy xong Preset ${p.name}: ${okCnt}/${todo.length} bước!`, 4000);
+        if(API.isReal && (location.hash || '#overview').slice(1) === 'tools') loadToolsAndRender();
+      };
+
+      root.addEventListener('click', e => {
+        const pick = e.target.closest('[data-opt-pick]');
+        if(pick && !running){
+          activeId = pick.dataset.optPick;
+          stepState = {};
+          renderContent(root);
+          return;
+        }
+        if(e.target.closest('#optToggleAll') && !running){
+          const p = getPreset();
+          const sel = checkedByPreset[p.id];
+          if(sel.size === p.steps.length) sel.clear();
+          else p.steps.forEach(s => sel.add(s.id));
+          renderContent(root);
+          return;
+        }
+        if(e.target.closest('#optRunBtn') && !running){
+          runSelected();
+          return;
+        }
+        if(e.target.closest('#optStopBtn') && running){
+          stopReq = true;
+          renderContent(root);
+          return;
+        }
+        if(e.target.closest('#optRestoreBtn') && !running){
+          runRestoreDefaults();
+          return;
+        }
+        if(e.target.closest('#optCloseBtn') && !running){
+          close();
+          return;
+        }
+      });
+
+      root.addEventListener('change', e => {
+        const chk = e.target.closest('[data-opt-chk]');
+        if(chk && !running){
+          const p = getPreset();
+          const sel = checkedByPreset[p.id];
+          if(chk.checked) sel.add(chk.dataset.optChk);
+          else sel.delete(chk.dataset.optChk);
+          renderContent(root);
+        }
+      });
+    }
+  });
 }
 
 /* ============ XỬ LÝ SỰ KIỆN CLICK & INPUT ============ */
@@ -6612,21 +7766,123 @@ const ACT = {
     if(!API.isReal) return toast('Chỉ khả dụng trong LapTool.exe');
     await API.post('/api/tray/minimize');
   },
-  refreshHw: async () => {
+  refreshHw: async (arg, btn) => {
     if(!API.isReal) return toast('Chỉ khả dụng trong LapTool.exe');
-    toast('Đang quét lại phần cứng song song…');
-    S = await API.get('/api/specs?refresh=1');
-    route(false);
-    startProgressiveSync(true);
+    const id = (location.hash || '#overview').slice(1);
+    const v = RENDER[id] ? id : 'overview';
+    if(btn && btn.dataset.busy === '1') return;
+    if(btn){
+      btn.dataset.busy = '1';
+      btn.disabled = true;
+      btn.textContent = 'Đang làm mới…';
+    }
+    try{
+      if(v === 'overview'){
+        toast('Đang quét lại tổng quan phần cứng & cảm biến…');
+        S = await API.get('/api/specs?refresh=1');
+        await pollBackendTick();
+        route(false);
+        startProgressiveSync(true);
+      } else if(v === 'specs'){
+        if(specTab === 'fan'){
+          toast('Đang quét lại cảm biến & kênh điều khiển quạt…');
+          await pollBackendTick();
+          mountFanTab();
+          toast('Đã làm mới cảm biến & kênh quạt!');
+        } else {
+          toast('Đang quét lại thông số phần cứng…');
+          S = await API.get('/api/specs?refresh=1');
+          await pollBackendTick();
+          route(false);
+          startProgressiveSync(true);
+        }
+      } else if(v === 'tests'){
+        toast('Đang tải lại dữ liệu Test chức năng & lỗi đã lưu…');
+        await loadSavedFaults();
+        renderTests();
+        toast('Đã làm mới dữ liệu Test chức năng!');
+      } else if(v === 'stress'){
+        toast('Đang làm mới cảm biến & trạng thái Stress Test…');
+        await pollBackendTick();
+        renderStress();
+        updateLive();
+        toast('Đã cập nhật cảm biến & trạng thái Stress Test!');
+      } else if(v === 'evlog'){
+        toast('Đang quét lại Nhật ký lỗi & BSOD…');
+        EV.catalog = null;
+        await Promise.all([loadEventViewer(true), loadEventCatalog()]);
+        toast('Đã quét xong Nhật ký lỗi & BSOD!');
+      } else if(v === 'tools'){
+        toast('Đang quét lại trạng thái Tiện ích PC…');
+        await loadToolsAndRender(true);
+      } else if(v === 'apps'){
+        toast('Đang quét lại ứng dụng đã cài trên máy…');
+        await loadAppsAndRender();
+        toast('Đã cập nhật trạng thái ứng dụng!');
+      } else if(v === 'warranty'){
+        toast('Đang đọc lại Serial máy, Mainboard & ổ cứng…');
+        warrantySn = '';
+        S = await API.get('/api/specs?refresh=1');
+        route(false);
+        startProgressiveSync(true);
+      } else if(v === 'settings'){
+        toast('Đang làm mới cài đặt & kiểm tra bản cập nhật…');
+        await loadSettingsAndRender();
+        await checkAppUpdate(true, true);
+        if((location.hash || '#overview').slice(1) === 'settings') renderSettings();
+        toast('Đã làm mới Cài đặt & trạng thái cập nhật!');
+      } else {
+        toast('Đang quét lại phần cứng song song…');
+        S = await API.get('/api/specs?refresh=1');
+        route(false);
+        startProgressiveSync(true);
+      }
+    }catch(e){
+      toast('Làm mới thất bại: ' + (e && e.message ? e.message : 'Lỗi kết nối'));
+    }finally{
+      if(btn){
+        delete btn.dataset.busy;
+        btn.disabled = false;
+        btn.textContent = 'Làm mới';
+      }
+    }
   },
   quickReport: () => openQuickReportModal(),
   report: async () => {
     if(!API.isReal){
-      return modal({title:'Xuất phiếu báo cáo',ok:'',cancel:'Đóng',body:'<p style="margin-top:0">Hãy chạy <b>LapDoctor.exe</b> để xuất Phiếu Kiểm Tra Cấu Hình & Sức Khỏe Phần Cứng (HTML / In PDF) của máy thật.</p>'});
+      return modal({title:'Xuất phiếu báo cáo',ok:'',cancel:'Đóng',body:'<p style="margin-top:0">Hãy chạy <b>LapTool.exe</b> để xuất Phiếu Kiểm Tra Linh Kiện &amp; Sức Khỏe Máy Tính (HTML / In PDF) của máy thật.</p>'});
     }
-    toast('Đang tạo Phiếu báo cáo kiểm tra…');
-    const r = await API.post('/api/tools/run/export_report', {testsJson: JSON.stringify(R)});
-    toast(r.message || 'Đã xuất báo cáo!', 4200);
+    toast('Đang tạo Phiếu kiểm tra linh kiện…');
+    const r = await API.post('/api/tools/run/export_report', {
+      testsJson: JSON.stringify(getExportTestsObj()),
+      faultsJson: JSON.stringify(FAULTS)
+    });
+    toast(r.message || 'Đã xuất phiếu kiểm tra!', 4200);
+  },
+  reportFault: arg => {
+    const idx = String(arg || '').indexOf('|');
+    if(idx > 0) openFaultModal(arg.slice(0, idx), arg.slice(idx + 1));
+    else openFaultModal(String(arg || 'board'), '');
+  },
+  clearFault: async arg => {
+    if(!arg) return;
+    delete FAULTS[arg];
+    await saveFaultsNow(true);
+    rerenderActiveFaultViews();
+    toast('Đã xóa báo lỗi');
+  },
+  saveGenNote: async () => {
+    const inp = $('#genFaultNote');
+    const val = inp ? inp.value.trim() : '';
+    if(val) FAULTS._note = val;
+    else delete FAULTS._note;
+    await saveFaultsNow(false);
+  },
+  clearAllFaults: async () => {
+    for(const k in FAULTS) delete FAULTS[k];
+    await saveFaultsNow(true);
+    rerenderActiveFaultViews();
+    toast('Đã xóa toàn bộ ghi nhận lỗi phần cứng');
   },
   spec: a => { specTab = a; renderSpecs(true); triggerViewEnter($('#specBody')); },
   specgo: a => { specTab = a; location.hash === '#specs' ? (renderSpecs(true), triggerViewEnter($('#specBody'))) : (location.hash = 'specs'); },
@@ -6635,40 +7891,35 @@ const ACT = {
   clearToolSearchTo: a => { toolQuickQuery = ''; toolTab = a; renderTools(); triggerViewEnter($('#view')); },
   toolQCat: a => { toolQuickCat = a; renderTools(); },
   openEvLog: () => {
-    toolQuickQuery = '';
-    toolTab = 'sec';
     EV.mode = 'scan';
-    if(location.hash === '#tools'){
-      renderTools();
-      setTimeout(() => { const el = $('#evSection'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); }, 40);
-    } else {
-      location.hash = 'tools';
-      setTimeout(() => { const el = $('#evSection'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); }, 120);
-    }
+    if(location.hash === '#evlog') renderEvLog();
+    else location.hash = 'evlog';
   },
-  evMode: a => { EV.mode = a; EV.cat = 'all'; renderTools(); },
-  evCat: a => { EV.cat = a; renderTools(); },
-  evKind: a => { EV.kind = a; renderTools(); },
+  evMode: a => { EV.mode = a; EV.cat = 'all'; renderEvLog(); },
+  evCat: a => { EV.cat = (EV.cat === a && a !== 'all') ? 'all' : a; renderEvLog(); },
+  evKind: a => { EV.kind = a; renderEvLog(); },
+  evClearQ: () => { EV.q = ''; renderEvLog(); },
   evRescan: () => { loadEventViewer(true); },
-  diskBench: async (arg, btn) => {
-    const [letter, idx] = arg.split('|');
-    if(!API.isReal) return toast('Mở LapDoctor.exe để đo tốc độ Đọc/Ghi phần cứng thực tế!');
-    if(btn){ btn.disabled = true; btn.textContent = `Đang đo tốc độ ${letter} (3–5s)…`; }
-    toast(`Đang đo tốc độ Đọc/Ghi trực tiếp (bỏ qua RAM cache) trên ổ ${letter}…`, 4500);
+  diskBench: (arg) => {
+    const [letter, idxStr] = String(arg || '').split('|');
+    const idx = parseInt(idxStr, 10) || 0;
+    startKdmBench(letter, idx);
+  },
+  diskBenchRun: (arg) => {
+    const [letter, idxStr] = String(arg || '').split('|');
+    const idx = parseInt(idxStr, 10) || 0;
+    startKdmBench(letter, idx);
+  },
+  diskBenchStop: async () => {
+    if(!API.isReal) return;
     try{
-      const r = await API.post('/api/disk-bench', {letter});
-      if(r.ok){
-        DISK_BENCH[letter] = r;
-        renderSpecs();
-        toast(r.message, 4000);
-      } else {
-        toast(r.message || 'Không đo được tốc độ ổ này');
-        if(btn){ btn.disabled = false; btn.textContent = `⚡ Đo tốc độ Đọc/Ghi thật (${letter})`; }
-      }
-    }catch(err){
-      toast('Lỗi đo tốc độ: ' + err.message);
-      if(btn){ btn.disabled = false; btn.textContent = `⚡ Đo tốc độ Đọc/Ghi thật (${letter})`; }
-    }
+      await API.post('/api/disk-bench/stop');
+      toast('Đang dừng bài đo & dọn tệp tạm…');
+    }catch(e){}
+  },
+  kdmUnit: (u) => {
+    KDM_UI.unit = u || 'mbps';
+    patchOpenKdmPanels();
   },
   test: a => { seqMode = false; openTest(a); },
   seq: () => {
@@ -6676,7 +7927,21 @@ const ACT = {
     if(!n) return toast(`Đã hoàn thành cả ${TESTS.length} mục test! Bấm Đặt lại nếu muốn test lần nữa.`);
     seqMode = true; openTest(n.id);
   },
-  resetTests: () => { for(const k in R) delete R[k]; renderTests(); },
+  resetTests: () => { for(const k in R) delete R[k]; saveFaultsNow(true); renderTests(); },
+  skipTest: id => {
+    if(!id) return;
+    R[id] = 'skip';
+    delete FAULTS[id];
+    saveFaultsNow(true);
+    renderTests();
+    toast('Đã bỏ qua ' + faultComponentLabel(id) + ' (không lưu vào phiếu xuất)');
+  },
+  unskipTest: id => {
+    if(!id) return;
+    if(R[id] === 'skip') delete R[id];
+    saveFaultsNow(true);
+    renderTests();
+  },
   startS: k => startStress(k),
   stopS: k => stopStress(k, 'Dừng thủ công'),
   biStart: async () => {
@@ -7100,15 +8365,13 @@ const ACT = {
     runBackendActionModal('Dọn dẹp tệp rác hệ thống', `Sẽ dọn sạch ${items.length} hạng mục đã chọn (ước tính giải phóng khoảng ${gb.toFixed(2)} GB). Các tệp cá nhân và tài liệu không bị ảnh hưởng.`, `Clean categories: [${ids}] (%TEMP%, Windows\\Temp, SoftwareDistribution\\Download, RecycleBin, ShaderCache)`, 'clean', {ids}, false, false);
   },
   boostExec: () => runBackendActionModal('Tăng tốc máy tính 1 chạm', 'Thực hiện đồng thời: Giải phóng vùng nhớ RAM chờ (EmptyWorkingSet), dọn tệp tạm %TEMP%, làm mới bộ đệm DNS và kích hoạt cấu hình nguồn Hiệu năng cao.', 'EmptyWorkingSet(*) + Clean(%TEMP%) + ipconfig /flushdns + powercfg /setactive SCHEME_MIN', 'boost', {}, false, false),
-  optPreset: preset => {
-    const map = {
-      basic: ['Preset Cơ Bản', 'Dọn %TEMP%, giải phóng RAM chờ, làm mới DNS và tắt Telemetry nền.', 'CleanTemp + EmptyWorkingSet + FlushDNS + Power Balanced'],
-      office: ['Preset Văn Phòng', 'Cân bằng pin & hiệu năng, tối ưu tốc độ phản hồi giao diện và tắt Telemetry.', 'CleanTemp + EmptyWorkingSet + PerfVisuals + Power Balanced'],
-      gaming: ['Preset Gaming', 'Kích hoạt Hiệu năng cao + Windows Game Mode, tắt SysMain & Telemetry để tối ưu FPS.', 'CleanTemp + EmptyWorkingSet + GameMode + HighPerf + Disable SysMain']
-    };
-    const [t, d, cmd] = map[preset] || map.basic;
-    runBackendActionModal(t, d, cmd, 'opt_preset', {preset}, false, false);
-  },
+  optPreset: preset => openOptPresetModal(preset || 'basic'),
+  optRestoreDefaults: () => runBackendActionModal(
+    'Khôi phục cấu hình mặc định Windows',
+    'Đưa hệ thống quay về trạng thái mặc định an toàn: Power Plan Cân bằng, bật lại hiệu ứng giao diện & dịch vụ mặc định (SysMain, Update, Search), trả DNS về Tự động (DHCP) và gỡ các dòng chặn Hosts do LapTool thêm vào.',
+    'Power Balanced + VisualEffects Default + Restore Services + Reset Hosts + DNS DHCP',
+    'opt_restore_defaults', {}, false, false
+  ),
   closeToolJob: () => {
     if(TOOL_JOB.timer){ clearInterval(TOOL_JOB.timer); TOOL_JOB.timer = null; }
     TOOL_JOB.state = 'idle';
@@ -8162,6 +9425,19 @@ const ACT = {
     true,
     false
   ),
+  toggleSecBoth: on => runBackendActionModal(
+    on === '1' ? 'Bật lại cả Windows Defender & Tường lửa Firewall' : 'Tắt đồng bộ cả Windows Defender & Tường lửa Firewall',
+    on === '1'
+      ? 'Kích hoạt lại đồng bộ Tường lửa Windows (Domain, Private, Public) và bảo vệ thời gian thực Windows Defender.'
+      : 'Tạm tắt đồng bộ Tường lửa Windows (3 profile) và bảo vệ thời gian thực Windows Defender. Lưu ý: Nếu Tamper Protection đang bật, hãy tắt Tamper Protection trong Win Security trước để tắt được Defender.',
+    on === '1'
+      ? 'netsh advfirewall set allprofiles state on & Set-MpPreference -DisableRealtimeMonitoring $false'
+      : 'netsh advfirewall set allprofiles state off & Set-MpPreference -DisableRealtimeMonitoring $true',
+    'toggle_security_both',
+    {on},
+    true,
+    false
+  ),
   openDefenderUi: async () => {
     if(!API.isReal) return toast('Mở LapTool.exe để mở Windows Security');
     await runToolJob('Mở Windows Security', () => API.post('/api/tools/run/open_defender_ui', {}), 'Đang mở giao diện bảo mật Windows…');
@@ -8184,6 +9460,31 @@ document.addEventListener('change', async e => {
   else if(c==='preset') SC[k].preset = t.value;
   else if(c==='path') SC[k].path = t.value;
   else if(c==='diskIdx'){ SC[k].diskIdx = +t.value; SC[k]._userPicked = true; }
+  else if(c==='kdmMode'){
+    const letKey = t.dataset.letter;
+    if(letKey){
+      const cfg = getKdmCfg(null, letKey);
+      cfg.mode = t.value;
+      if(DISK_BENCH[letKey] && !KDM_UI.running) delete DISK_BENCH[letKey];
+      patchOpenKdmPanels();
+    }
+  }
+  else if(c==='kdmPreset'){
+    const letKey = t.dataset.letter;
+    if(letKey){
+      const cfg = getKdmCfg(null, letKey);
+      cfg.preset = t.value;
+      if(DISK_BENCH[letKey] && !KDM_UI.running) delete DISK_BENCH[letKey];
+      patchOpenKdmPanels();
+    }
+  }
+  else if(c==='kdmSize'){
+    const letKey = t.dataset.letter;
+    if(letKey){
+      const cfg = getKdmCfg(null, letKey);
+      cfg.sizeMiB = +t.value || 1024;
+    }
+  }
   else if(c==='biDur') BI.dur = +t.value;
   else if(c==='biInten'){ BI.intensity = +t.value; const fcv = $('#biFsCanvas'); if(fcv) startBurnInFsCanvas(fcv); }
   else if(c==='biScene') setBurnInScene(t.value, false);
@@ -8267,7 +9568,7 @@ document.addEventListener('input', e => {
     EV.q = e.target.value;
     const pos = e.target.selectionStart;
     const y = window.scrollY;
-    renderTools();
+    renderEvLog();
     window.scrollTo(0, y);
     const inp = $('#evSearch');
     if(inp){ inp.focus(); try{ inp.setSelectionRange(pos, pos); }catch(err){} }
@@ -8312,7 +9613,7 @@ async function startProgressiveSync(notifyDone=false){
             const v = (location.hash || '#overview').slice(1);
             const inModal = $('#layer') && $('#layer').children.length > 0;
             // Re-render only data-driven views when a new hardware section finishes loading
-            if(!inModal && (v === 'overview' || v === 'specs' || v === 'used')){
+            if(!inModal && (v === 'overview' || v === 'specs' || v === 'warranty' || v === 'used')){
               const y = window.scrollY;
               route(false);
               window.scrollTo(0, y);
@@ -8353,6 +9654,7 @@ async function startProgressiveSync(notifyDone=false){
     S = makeEmptyShell();
     route(true);
     startProgressiveSync(false);
+    loadSavedFaults();
     pollBackendTick().then(() => {
       for(const k of HIST_KEYS){ if(L[k]!==undefined) H[k] = Array(60).fill(Number(L[k])||0); }
     });
@@ -8360,6 +9662,7 @@ async function startProgressiveSync(notifyDone=false){
     setTimeout(() => { checkAppUpdate(false, true); }, 2500);
   } else {
     S = DEMO_SPECS;
+    loadSavedFaults();
     route(true);
   }
   applyPollInterval(Number(getSavedPref('pollMs', '1000')));

@@ -52,7 +52,7 @@ namespace LapDoctor
                     return string.Format("v{0}.{1}.{2}", v.Major, v.Minor, Math.Max(0, v.Build));
             }
             catch { }
-            return "v1.2.25";
+            return "v1.2.26";
         }
 
         private static Version ParseSemVer(string tag)
