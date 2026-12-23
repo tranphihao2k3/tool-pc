@@ -273,7 +273,7 @@ nav.side{position:sticky;top:0;height:100vh;background:var(--surface);border-rig
 .ovx-lbl{font-family:var(--font-mono);font-size:10.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}
 .ovx-score-row{display:flex;align-items:baseline;gap:6px;margin:10px 0 12px}
 .ovx-score-num{font-size:48px;font-weight:600;line-height:.9;letter-spacing:-.03em;color:var(--text-primary)}
-.ovx-score-num.warn{color:var(--status-warn)}.ovx-score-num.bad{color:var(--status-err)}
+.ovx-score-num.warn{color:var(--status-warn)}.ovx-score-num.bad{color:var(--status-err)}.ovx-score-num.is-pending{color:var(--text-muted)}
 .ovx-score-max{font-size:13px;color:var(--text-muted)}
 .ov-seg16{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;margin:0 0 12px}
 .ov-seg16 i,.ov-seg10 i{display:block;height:6px;border-radius:1px;background:var(--bg-elevated);box-shadow:inset 0 0 0 1px var(--border-subtle)}
@@ -475,7 +475,7 @@ tr:last-child td{border-bottom:0}
 .tsx-stats{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px;font-family:var(--font-mono);font-size:11.5px;color:var(--text-secondary)}
 .tsx-stats>span{display:inline-flex;align-items:center;gap:6px}
 .tsx-matrix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:hidden}
-.tsx-item{display:grid;grid-template-columns:22px 18px minmax(0,1fr) auto;gap:12px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--border-subtle);border-right:1px solid var(--border-subtle);transition:background .12s}
+.tsx-item{display:grid;grid-template-columns:22px 18px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border-subtle);border-right:1px solid var(--border-subtle);transition:background .12s}
 .tsx-item:nth-child(2n){border-right:0}
 .tsx-item:nth-last-child(-n+2){border-bottom:0}
 .tsx-item:hover{background:var(--bg-elevated)}
@@ -1510,6 +1510,61 @@ function ovSegs(count, filled, cls){
   return h;
 }
 
+const _ovScoreAnim = { raf: 0, animated: false, current: 0, target: null };
+
+function animateOverviewScore(target, scoreTone){
+  if(_ovScoreAnim.raf){ cancelAnimationFrame(_ovScoreAnim.raf); _ovScoreAnim.raf = 0; }
+  const numEl = $('[data-ov-score-num]');
+  const segEl = $('[data-ov-score-seg]');
+  if(!numEl) return;
+
+  const paintSegs = (val) => {
+    if(!segEl) return;
+    const filled = Math.round(val / 100 * 16);
+    const items = segEl.children;
+    for(let i = 0; i < items.length; i++){
+      items[i].className = i < filled ? ('on ' + scoreTone) : '';
+    }
+  };
+
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const from = _ovScoreAnim.animated ? _ovScoreAnim.current : 0;
+  _ovScoreAnim.animated = true;
+  _ovScoreAnim.target = target;
+
+  if(reduceMotion || from === target){
+    _ovScoreAnim.current = target;
+    numEl.textContent = String(target);
+    paintSegs(target);
+    return;
+  }
+
+  const diff = Math.abs(target - from);
+  const duration = Math.max(360, Math.min(900, Math.round(diff * 9.5)));
+  const t0 = performance.now();
+  numEl.textContent = String(from);
+  paintSegs(from);
+
+  const step = (now) => {
+    if(!numEl.isConnected){ _ovScoreAnim.raf = 0; return; }
+    const p = Math.min(1, (now - t0) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    const val = Math.round(from + (target - from) * eased);
+    _ovScoreAnim.current = val;
+    numEl.textContent = String(val);
+    paintSegs(val);
+    if(p < 1){
+      _ovScoreAnim.raf = requestAnimationFrame(step);
+    } else {
+      _ovScoreAnim.current = target;
+      numEl.textContent = String(target);
+      paintSegs(target);
+      _ovScoreAnim.raf = 0;
+    }
+  };
+  _ovScoreAnim.raf = requestAnimationFrame(step);
+}
+
 function renderOverview(){
   if(!S) return;
   const score = computeOverallScore();
@@ -1519,7 +1574,18 @@ function renderOverview(){
   const g0 = (S.gpus && S.gpus[0]) || {name:'GPU',vramGb:0};
   const dp0 = (S.displays && S.displays[0]) || {curW:1920,curH:1080,curHz:60,maxHz:60,maxHzNative:60,name:'Màn hình'};
   const alerts = S.alerts || [];
-  const healthReady = secReady('disks') || secReady('battery');
+  const healthReady = secReady('disks') && secReady('battery') && secReady('board');
+  if(!healthReady){
+    if(_ovScoreAnim.raf){ cancelAnimationFrame(_ovScoreAnim.raf); _ovScoreAnim.raf = 0; }
+    _ovScoreAnim.animated = false;
+    _ovScoreAnim.current = 0;
+    _ovScoreAnim.target = null;
+  }
+  const initScore = !healthReady
+    ? 0
+    : (_ovScoreAnim.animated && _ovScoreAnim.current === score && _ovScoreAnim.target === score
+      ? score
+      : (_ovScoreAnim.animated ? _ovScoreAnim.current : 0));
 
   // 1. Các thanh đo 10 nấc cho khối KPI
   const smartDisks = disks.filter(d => d.hasSmart !== false);
@@ -1631,10 +1697,10 @@ function renderOverview(){
     <div class="ovx-score">
       <div class="ovx-lbl">Chỉ số sức khỏe hệ thống</div>
       <div class="ovx-score-row">
-        <span class="ovx-score-num mono-num ${healthReady && scoreTone !== 'good' ? scoreTone : ''}">${healthReady ? score : '…'}</span>
+        <span class="ovx-score-num mono-num ${!healthReady ? 'is-pending' : (scoreTone !== 'good' ? scoreTone : '')}" data-ov-score-num>${healthReady ? initScore : '??'}</span>
         <span class="ovx-score-max mono-num">/ 100</span>
       </div>
-      <div class="ov-seg16">${ovSegs(16, healthReady ? Math.round(score/100*16) : 6, healthReady ? scoreTone : 'good')}</div>
+      <div class="ov-seg16" data-ov-score-seg>${ovSegs(16, healthReady ? Math.round(initScore/100*16) : 0, healthReady ? scoreTone : 'good')}</div>
       <div class="ovx-state">${dot(healthReady ? scoreTone : 'acc')}<span><b>${healthReady ? (score>=85?'Hệ thống tốt':score>=65?'Cần lưu ý':'Cảnh báo') : 'Đang quét'}</b> · SMART, Driver, cảm biến</span></div>
     </div>
 
@@ -1707,6 +1773,8 @@ function renderOverview(){
       <span class="ovx-meta">${esc(brd.bootMode||'UEFI')} · Uptime: <span id="upTxt" class="mono-num">${esc(L.uptime||brd.uptime||'—')}</span></span>
     </button>
   </section>`;
+
+  if(healthReady) animateOverviewScore(score, scoreTone);
 }
 
 /* ============ 2. THÔNG SỐ KỸ THUẬT CHI TIẾT (SPECS) ============ */
@@ -3080,9 +3148,8 @@ function renderTests(){
       <div class="tsx-item ${fTxt && !st ? 'fail' : st}">
         <span class="tsx-idx mono-num">${String(idx + 1).padStart(2, '0')}</span>
         <svg class="tsx-ico" viewBox="0 0 24 24" aria-hidden="true">${t.ico}</svg>
-        <div class="tsx-info">
+        <div class="tsx-info" title="${esc(t.d)}">
           <b>${t.n}</b>
-          <small>${t.d}</small>
           ${fTxt ? `<div class="flt-note-line">Lỗi: ${esc(fTxt)}</div>` : ''}
         </div>
         <div class="tsx-r">

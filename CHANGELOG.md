@@ -1,6 +1,6 @@
 # Nhật Ký Phiên Bản (Changelog) — LapTool (`LapLapCanTho.store`)
 
-Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và sửa lỗi phần cứng từ phiên bản đầu tiên **`v1.0.0`** đến **`v1.2.26`**.
+Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và sửa lỗi phần cứng từ phiên bản đầu tiên **`v1.0.0`** đến **`v1.2.27`**.
 
 ---
 
@@ -8,6 +8,7 @@ Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và s�
 
 | Phiên bản | Ngày | Nhóm thay đổi chính | Tóm tắt nổi bật |
 | :--- | :---: | :--- | :--- |
+| **[v1.2.27](#v1227--2026-12-23)** | 2026-12-23 | UI · Tổng quan · Test | Chỉ số sức khỏe hiện `??` khi đang tải & hiệu ứng đếm tăng dần khi tải xong; làm gọn danh sách Test chức năng (bỏ dòng mô tả dài) |
 | **[v1.2.26](#v1226--2026-12-23)** | 2026-12-23 | UI · Tiện ích PC · Test | 5 Preset tối ưu (5 màu + chạy từng bước + Khôi phục mặc định), nút Làm mới theo từng tab, 13 tag lỗi màn hình, Bỏ qua mục test không lưu phiếu, làm gọn UI Stress Test & làm nổi nút Bắt đầu/Tải về |
 | **[v1.2.25](#v1225--2026-12-22)** | 2026-12-22 | Stress Test | Giữ nguyên thời lượng Stress GPU/FurMark người dùng chọn khi poll realtime |
 | **[v1.2.24](#v1224--2026-12-21)** | 2026-12-21 | UI · Phần cứng · Apps | Thiết kế lại giao diện **Hardware Precision UI**, kiểm tra KMS, Face ID IR, điều khiển quạt Fan Control & icon ứng dụng |
@@ -42,6 +43,13 @@ Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và s�
 ---
 
 ## Chi tiết cập nhật theo từng phiên bản
+
+### `v1.2.27` — 2026-12-23
+- **Chỉ số sức khỏe hệ thống (Tổng quan):**
+  - Hiển thị `??` và để trống thanh 16 vạch khi dữ liệu ổ cứng (SMART), pin và bo mạch chủ chưa quét xong (tránh hiển thị điểm tạm).
+  - Chạy hiệu ứng đếm số tăng dần mượt (`requestAnimationFrame` ease-out) kèm thanh 16 vạch sáng dần theo nhịp ngay khi tải xong; tiếp nối mượt nếu phần cứng khác hoàn tất sau đó.
+- **Test chức năng:**
+  - Bỏ dòng mô tả dài dưới tên từng mục test (giữ làm tooltip khi rê chuột) và thu gọn padding hàng để danh sách gọn, dễ nhìn hơn.
 
 ### `v1.2.26` — 2026-12-23
 - **5 Preset tối ưu hệ thống (bảng 2 cột + chạy từng bước realtime):**
