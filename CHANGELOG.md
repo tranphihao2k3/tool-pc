@@ -1,0 +1,154 @@
+# Nhật Ký Phiên Bản (Changelog) — LapTool (`LapLapCanTho.store`)
+
+Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và sửa lỗi phần cứng từ phiên bản đầu tiên **`v1.0.0`** đến **`v1.2.26`**.
+
+---
+
+## Bảng tổng hợp nhanh các phiên bản
+
+| Phiên bản | Ngày | Nhóm thay đổi chính | Tóm tắt nổi bật |
+| :--- | :---: | :--- | :--- |
+| **[v1.2.26](#v1226--2026-12-23)** | 2026-12-23 | UI · Tiện ích PC · Test | 5 Preset tối ưu (5 màu + chạy từng bước + Khôi phục mặc định), nút Làm mới theo từng tab, 13 tag lỗi màn hình, Bỏ qua mục test không lưu phiếu, làm gọn UI Stress Test & làm nổi nút Bắt đầu/Tải về |
+| **[v1.2.25](#v1225--2026-12-22)** | 2026-12-22 | Stress Test | Giữ nguyên thời lượng Stress GPU/FurMark người dùng chọn khi poll realtime |
+| **[v1.2.24](#v1224--2026-12-21)** | 2026-12-21 | UI · Phần cứng · Apps | Thiết kế lại giao diện **Hardware Precision UI**, kiểm tra KMS, Face ID IR, điều khiển quạt Fan Control & icon ứng dụng |
+| **[v1.2.23](#v1223--2026-12-21)** | 2026-12-21 | macOS | Báo cáo nhanh MacBook (CPU/GPU, True Tone, MDM bypass, iCloud) & test loa bằng YouTube |
+| **[v1.2.22](#v1222--2026-12-21)** | 2026-12-21 | macOS | Ra mắt **LapDoctor Mac Edition** (Apple Silicon `arm64` & Intel `amd64`) |
+| **[v1.2.21](#v1221--2026-12-20)** | 2026-12-20 | UI · Tools · Burn-In | Tinh chỉnh Swiss UI, bố cục Tiện ích PC 6 tab 1 cột, quét máy in USB trước khi có driver & telemetry Burn-In realtime |
+| **[v1.2.20](#v1220--2026-12-15)** | 2026-12-15 | UI · Hiệu năng | Cập nhật giao diện và tối ưu hiệu năng toàn app |
+| **[v1.2.19](#v1219--2026-12-15)** | 2026-12-15 | Burn-In · Vân tay · Apps | Burn-In 3 cấp độ giữ mát/êm quạt, quét vân tay Windows Hello 4 bước & nâng cấp trình tải bền bỉ |
+| **[v1.2.18](#v1218--2026-12-14)** | 2026-12-14 | Burn-In · Apps | Cảnh báo mất mạng trong Burn-In 24H & sửa tải/cài Foxit Reader, LibreOffice |
+| **[v1.2.17](#v1217--2026-12-14)** | 2026-12-14 | Ổ cứng SMART | Sửa đọc NVMe SMART qua Intel VMD/RST & hiệu chuẩn % sức khỏe SATA SSD khớp HD Sentinel |
+| **[v1.2.16](#v1216--2026-12-14)** | 2026-12-14 | Media · Ổ cứng · CI | Studio Loa/Mic/Camera, ThinkPad 2 pin, chỉnh độ phân giải/EDID, engine SMART `DiskHealthLib`, tự động hóa GitHub Release |
+| **[v1.2.15](#v1215--2026-12-13)** | 2026-12-13 | Cài ứng dụng | Thêm Hard Disk Sentinel Pro & BatteryMon (PassMark) vào kho Cài ứng dụng |
+| **[v1.2.14](#v1214--2026-12-13)** | 2026-12-13 | Ổ cứng SMART | Giải mã chính xác thuộc tính hao mòn M.2 SATA / SATA SSD (`E6h/E7h/E9h/CAh/B1h/A9h/ADh/F5h`) |
+| **[v1.2.13](#v1213--2026-12-13)** | 2026-12-13 | Test chức năng | Thêm test phím click vật lý Touchpad & danh sách Wi-Fi + Speed Test |
+| **[v1.2.12](#v1212--2026-12-13)** | 2026-12-13 | Cài đặt | Thiết kế lại trang Cài đặt dạng lưới 2 cột cân đối, thẻ chọn font trực quan |
+| **[v1.2.11](#v1211--2026-12-13)** | 2026-12-13 | Cài đặt | Tùy chỉnh Font chữ, tỷ lệ giao diện (85–125%), độ đậm chữ & mật độ hiển thị |
+| **[v1.2.10](#v1210--2026-12-13)** | 2026-12-13 | Tiện ích PC | Bật/Tắt có thể hoàn tác cho Windows Update, Firewall & Windows Defender + trang web giới thiệu `index.html` |
+| **[v1.2.9](#v129--2026-12-13)** | 2026-12-13 | Setup · Docs | Lệnh chạy nhanh `irm nexgzone.top \| iex`, Thiết lập máy mới VN, Kho hình nền 4K, đo `SEQ1M Q8T1`, fix pin >100% |
+| **[v1.2.8](#v128--2026-12-12)** | 2026-12-12 | Âm thanh | Điều khiển cân bằng loa Trái/Phải (L/R) realtime ở tầng Windows Core Audio khi phát nhạc YouTube |
+| **[v1.2.7](#v127--2026-12-12)** | 2026-12-12 | Test chức năng | Test loa YouTube, test chạm vân tay WinBio, làm gọn test màn hình LCD |
+| **[v1.2.6](#v126--2026-12-12)** | 2026-12-12 | GPU Stress | Sửa nhận diện FurMark 2 CLI/fallback, đồng bộ trạng thái & nút tải FurMark 2 |
+| **[v1.2.5](#v125--2026-12-12)** | 2026-12-12 | BIOS | Phát hiện mật khẩu BIOS (Supervisor/Power-On) qua WMI Lenovo/HP/Dell & cảnh báo ở Tổng quan/Báo cáo nhanh |
+| **[v1.2.4](#v124--2026-12-12)** | 2026-12-12 | Tiện ích PC | Sửa lệnh vào thẳng BIOS/UEFI (`/f` + fallback `/r /o`) & gỡ tab QC cũ |
+| **[v1.2.3](#v123--2026-12-12)** | 2026-12-12 | Apps · Bảo hành | Thêm LibreOffice vào gói Văn phòng, gỡ ứng dụng 1-Click & tinh gọn danh sách tra cứu bảo hành |
+| **[v1.2.2](#v122--2026-12-12)** | 2026-12-12 | Sao lưu | Thêm Khôi phục 1-Click cho bản sao lưu Zalo + Wi-Fi + Desktop + Documents |
+| **[v1.2.1](#v121--2026-12-12)** | 2026-12-12 | Cảm biến · Log | Đọc Fan RPM Laptop, phân tích 47 mã lỗi Event Viewer, test đọc `RND4K` & Gỡ ứng dụng cứng đầu Pro |
+| **[v1.2.0](#v120--2026-12-11)** | 2026-12-11 | Burn-In 24H | Ra mắt **Treo Test 24H (Burn-In)** kèm màn hình 3D Full-Screen, dò kẹt phím & báo động đỏ |
+| **[v1.1.1](#v111--2026-12-11)** | 2026-12-11 | Tiện ích · Launcher | AirPlay UxPlay, thiết kế lại Tiện ích PC có tìm kiếm, tự cài Driver WHQL/GPU & launcher 1 dòng `run.ps1` |
+| **[v1.1.0](#v110--2026-12-11)** | 2026-12-11 | Tiện ích · Apps | 3 Preset tối ưu, kho 49 ứng dụng + Nâng cấp tất cả, sửa LAN/Máy in, chuyển mã Font, sửa Office, Virus Shortcut, TreeSize, PhoneLink QR/Scrcpy & Lịch Âm 5D |
+| **[v1.0.0](#v100--2026-12-11)** | 2026-12-11 | Khởi tạo | Đổi tên thành **LapTool**, ra mắt giao diện thương mại, đọc dải màu EDID, Skeleton Loading, Báo cáo nhanh, Stress Test, HUD Overlay & Xuất phiếu HTML |
+
+---
+
+## Chi tiết cập nhật theo từng phiên bản
+
+### `v1.2.26` — 2026-12-23
+- **5 Preset tối ưu hệ thống (bảng 2 cột + chạy từng bước realtime):**
+  - Đầy đủ 5 bộ cấu hình phối 5 màu riêng biệt: **Cơ bản** (Cyan · 6 bước), **Văn phòng** (Xanh dương · 10 bước), **Gaming** (Tím · 10 bước), **Bảo mật tối đa** (Xanh lá · 10 bước), **Tốc độ tối đa** (Vàng cam · 11 bước).
+  - Cho phép tích chọn/bỏ chọn từng bước trước khi chạy, theo dõi trạng thái từng bước (`○` → `●` → `✔` / `✖`) và bỏ nút *Tăng tốc 1 chạm*.
+  - Thêm nút **Khôi phục mặc định** đưa Power Plan (Cân bằng), Giao diện, Dịch vụ Windows, DNS (DHCP) và tệp Hosts (gỡ các mục chặn của LapTool) về mặc định an toàn.
+- **Nút `Làm mới` thông minh theo từng tab:** Quét và cập nhật đúng dữ liệu của tab đang mở (Tổng quan, Thông số/Quạt, Test chức năng, Stress Test, Nhật ký lỗi BSOD, Tiện ích PC, Cài ứng dụng, Bảo hành, Cài đặt).
+- **Test chức năng:**
+  - Bổ sung 13 tag lỗi màn hình chi tiết (*Đốm sáng / Phản quang, Điểm chết, Sọc màn hình, Hằn màn / Trầy xước, Hằn phím, Đỏ màn / Ám hồng, Ám vàng / Ố màu, Hở sáng nhiều, Bầm màn / Chảy mực, Bụi trong màn, Lưu ảnh / Bóng mờ, Nhấp nháy / Chớp tắt, Nứt / Vỡ kính*) và hiển thị toàn bộ tag ngay trong hộp thoại test.
+  - Bấm **Bỏ qua** cho các mục máy không có (Face ID / Vân tay, Cảm ứng…) sẽ không lưu kết quả và không xuất ra Phiếu kiểm tra HTML/PDF.
+- **Giao diện Stress Test & Nút hành động:**
+  - Tách hàng Stress Test sang bố cục 2 tầng (thanh 4 ô thông số dàn đủ 100% chiều rộng, thẳng hàng dọc, hết cắt chữ).
+  - Thêm kiểu nút nhấn `.btn.cta` giúp các nút **Bắt đầu**, **Tải về**, **Cài ngay**, **Chạy đo** nổi bật và dễ nhìn hơn.
+
+### `v1.2.25` — 2026-12-22
+- Sửa lỗi Stress Test tự đặt lại thời lượng GPU/FurMark đã chọn khi cập nhật dữ liệu realtime.
+
+### `v1.2.24` — 2026-12-21
+- Thiết kế lại toàn bộ giao diện theo hệ thống **Hardware Precision UI** (theme *Lab Ceramic Light* / *Carbon Graphite Dark*, lưới vi điểm, phân cấp nút rõ ràng).
+- Thêm kiểm tra bản quyền KMS, test **Face ID / Camera IR**, trang **Điều khiển quạt (Fan Control PWM/GPU)** và bộ icon sắc nét cho kho ứng dụng.
+
+### `v1.2.23` — 2026-12-21
+- **LapDoctor Mac:** Thêm Báo cáo nhanh cấu hình MacBook (CPU/GPU, True Tone, MDM bypass, trạng thái iCloud) và tính năng test loa bằng YouTube.
+
+### `v1.2.22` — 2026-12-21
+- Ra mắt **LapDoctor Mac Edition** (viết bằng Go, biên dịch sẵn cho Apple Silicon `arm64` và Intel `amd64`) kèm lệnh chạy nhanh `run-mac.sh`.
+
+### `v1.2.21` — 2026-12-20
+- Tinh chỉnh giao diện Swiss UI gọn gàng, sắp xếp **Tiện ích PC** thành 6 tab 1 cột dễ thao tác.
+- Thêm tính năng quét nhận diện máy in USB ngay cả trước khi cài driver và hiển thị telemetry Burn-In realtime.
+
+### `v1.2.20` — 2026-12-15
+- Cập nhật giao diện và tối ưu hiệu năng khởi chạy, giảm độ trễ chuyển tab.
+
+### `v1.2.19` — 2026-12-15
+- Nâng cấp **Burn-In 24H** với 3 cấp độ tải giữ mát & êm quạt (tự điều tiết nhiệt độ).
+- Nâng cấp bài test vân tay **Windows Hello 4 bước** và cải thiện bộ tải ứng dụng chống đứt kết nối.
+
+### `v1.2.18` — 2026-12-14
+- Thêm cảm biến giám sát & còi báo mất mạng/Wi-Fi trong **Burn-In 24H**.
+- Sửa lỗi tải và cài đặt tự động cho Foxit PDF Reader và LibreOffice.
+
+### `v1.2.17` — 2026-12-14
+- Sửa đọc thông số SMART cho ổ NVMe chạy sau **Intel VMD / RST**.
+- Hiệu chuẩn cách tính % sức khỏe SATA SSD khớp với Hard Disk Sentinel.
+
+### `v1.2.16` — 2026-12-14
+- Thêm **Studio Loa · Mic · Camera**, hiển thị dung lượng ổ cứng chuẩn thương mại (`256 GB / 512 GB / 1 TB…`), sửa lỗi mở link trình duyệt ngoài.
+- Hỗ trợ **Win11 Snap Layouts**, **Laptop 2 pin (ThinkPad PowerBridge)** và tùy chỉnh Độ phân giải / Hz (`EDID_OVERRIDE`).
+- Tích hợp engine đọc SMART `DiskHealthLib`, kho hình nền 4K cuộn vô hạn, sửa hàng loạt lỗi bộ cài ứng dụng (NVIDIA App, ZIP lồng nhau, MSIX, chống treo).
+- Thiết lập GitHub Actions CI tự động build & phát hành `LapTool.exe` khi push tag `v*`.
+
+### `v1.2.15` — 2026-12-13
+- Bổ sung **Hard Disk Sentinel Pro** và **BatteryMon (PassMark)** vào kho Cài ứng dụng.
+
+### `v1.2.14` — 2026-12-13
+- Giải mã chuẩn xác các thuộc tính hao mòn SMART trên M.2 SATA / SATA SSD (`E6h`, `E7h`, `E9h`, `CAh`, `B1h`, `A9h`, `ADh`, `F5h`).
+
+### `v1.2.13` — 2026-12-13
+- Bổ sung bài test **Touchpad & phím click vật lý** (đo thời gian giữ, bắt lỗi đúp nút) và **Danh sách Wi-Fi + Speed Test** (Download/Upload/Ping).
+
+### `v1.2.12` — 2026-12-13
+- Thiết kế lại trang **Cài đặt** với thẻ trạng thái tổng quan, chọn font chữ trực quan và lưới 2 cột cân đối.
+
+### `v1.2.11` — 2026-12-13
+- Thêm tùy chỉnh **Font chữ**, **tỷ lệ thu phóng giao diện (85–125%)**, **độ đậm chữ** và **mật độ hiển thị**.
+
+### `v1.2.10` — 2026-12-13
+- Thêm công tắc Bật/Tắt an toàn (có thể hoàn tác) cho **Windows Update**, **Firewall** và **Windows Defender**.
+- Thêm trang landing page tĩnh `index.html` giới thiệu phần mềm.
+
+### `v1.2.9` — 2026-12-13
+- Thêm lệnh chạy nhanh 1 dòng rút gọn `irm nexgzone.top | iex`.
+- Hoàn thiện Thiết lập máy mới chuẩn Việt Nam, Kho hình nền 4K, đo tốc độ `SEQ1M Q8T1`, tab Cài đặt, định danh thương hiệu `LapLapCanTho.store` và sửa hiển thị sức khỏe pin khi dung lượng sạc đầy vượt thiết kế (>100%).
+
+### `v1.2.8` — 2026-12-12
+- Hỗ trợ chỉnh cân bằng **Loa Trái / Phải (L/R)** trực tiếp ở tầng Windows Core Audio ngay trong lúc phát nhạc YouTube.
+
+### `v1.2.7` — 2026-12-12
+- Thêm test loa qua YouTube, test chạm vân tay qua `WinBio`, làm gọn test màn hình LCD và bỏ các mục test USB/HDMI không cần thiết.
+
+### `v1.2.6` — 2026-12-12
+- Sửa lỗi nhận diện CLI & cơ chế fallback của **FurMark 2**, đồng bộ trạng thái sau khi tải/chọn file và thêm nút tải FurMark 2 nổi bật.
+
+### `v1.2.5` — 2026-12-12
+- Phát hiện **Mật khẩu BIOS** (Supervisor / Power-On Password) qua WMI cho Lenovo, HP, Dell và hiển thị cảnh báo ngay trên Tổng quan & Báo cáo nhanh.
+
+### `v1.2.4` — 2026-12-12
+- Sửa lệnh khởi động lại vào thẳng BIOS/UEFI (`/f` kèm fallback `/r /o`) và gỡ bỏ tab QC cũ.
+
+### `v1.2.3` — 2026-12-12
+- Thêm **LibreOffice** vào gói Văn phòng, tính năng gỡ ứng dụng 1-Click và tinh gọn danh sách cổng tra cứu bảo hành hãng/NPP.
+
+### `v1.2.2` — 2026-12-12
+- Thêm **Khôi phục 1-Click (Restore)** cho bộ sao lưu dữ liệu Zalo, Wi-Fi, Desktop và Documents.
+
+### `v1.2.1` — 2026-12-12
+- Thêm đọc tốc độ quạt **Fan RPM Laptop**, bộ phân tích **47 mã lỗi Event Viewer**, bài test đọc ngẫu nhiên **Disk `RND4K`** và công cụ **Gỡ ứng dụng cứng đầu Pro**.
+
+### `v1.2.0` — 2026-12-11
+- Ra mắt **Treo Test 24H (Burn-In)** với màn hình trưng bày 3D Full-Screen, dò kẹt phím tự động và cơ chế báo động đỏ (Red Alert + còi).
+
+### `v1.1.1` — 2026-12-11
+- Tích hợp **AirPlay (UxPlay)**, thiết kế lại tab Tiện ích PC có thanh tìm kiếm nhanh, tự cài Driver WHQL/GPU và script chạy nhanh 1 dòng `run.ps1`.
+
+### `v1.1.0` — 2026-12-11
+- Bổ sung 3 Preset tối ưu ban đầu, kho **49 ứng dụng** + Nâng cấp tất cả, Sửa lỗi Share LAN/Máy in, Chuyển mã Font (VNI/TCVN3 → Unicode), Sửa lỗi Office, Diệt Virus Shortcut USB, TreeSize, PhoneLink QR/Scrcpy và **Widget Lịch Âm 5D**.
+
+### `v1.0.0` — 2026-12-11
+- Phát hành phiên bản đầu tiên dưới tên **LapTool** (tiền thân *TOOL CUA HAO / LapDoctor*): đọc dải màu màn hình **EDID (CIE 1931)**, **Skeleton Loading** đa luồng, **Báo cáo cấu hình nhanh**, **Stress Test**, **HUD Overlay Taskbar** và **Xuất phiếu kiểm tra HTML/PDF**.

@@ -297,6 +297,11 @@ Script `build.ps1` sẽ tự động:
 
 ---
 
+## 📋 Nhật ký phiên bản (Changelog)
+Xem đầy đủ lịch sử cập nhật từ **`v1.0.0`** đến **`v1.2.26`** tại [CHANGELOG.md](CHANGELOG.md).
+
+---
+
 ## 👤 Thông tin Tác giả & Liên hệ
 - **Thương hiệu:** [LapLapCanTho.store](https://laplapcantho.store) — Hệ thống mua bán & kiểm định Laptop uy tín Cần Thơ
 - **Tác giả:** **Trần Phi Hào**
