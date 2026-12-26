@@ -682,6 +682,12 @@ table.app-tbl tbody tr.sel.rec td:first-child{box-shadow:inset 2px 0 0 var(--acc
 .dlg>.bd{padding:18px;min-width:0;overflow:auto}
 .dlg>footer{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--line)}
 pre.cmd{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;font:12.5px/1.55 var(--font-mono);overflow:auto;max-height:320px;white-space:pre-wrap}
+.qrp-layout{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:16px;align-items:start}
+@media (max-width:760px){.qrp-layout{grid-template-columns:1fr}}
+.qrp-side{background:var(--bg-canvas);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px;position:sticky;top:0}
+.qrp-box{width:256px;height:256px;background:#FFFFFF;border:1px solid var(--border-subtle);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;padding:8px}
+.qrp-box canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
+.qrp-meta{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);text-align:center;line-height:1.45}
 .kbd-wrap{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
 .kbd{display:flex;flex-direction:column;gap:5px;flex:3;min-width:580px}
 .kbd-num{display:flex;flex-direction:column;gap:5px;flex:1;min-width:170px}
@@ -1120,7 +1126,235 @@ function modal({title,body,ok='Xác nhận',cancel='Huỷ',onOk,danger,small=tru
   return {el:o,close};
 }
 
-/* ============ MODAL BÁO CÁO NHANH (9 HẠNG MỤC KIỂM TRA MÁY) ============ */
+/* ============ OFFLINE QR CODE ENCODER (ISO 18004, UTF-8 BYTE MODE, ECC-L, V1..V25) ============ */
+const _QR_SPEC = (() => {
+  const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+  for(let i = 0, x = 1; i < 255; i++){ EXP[i] = x; LOG[x] = i; x <<= 1; if(x & 0x100) x ^= 0x11d; }
+  for(let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+  const mul = (a, b) => (a && b) ? EXP[LOG[a] + LOG[b]] : 0;
+  const rsGen = (n) => {
+    let p = [1];
+    for(let i = 0; i < n; i++){
+      const q = new Array(p.length + 1).fill(0);
+      for(let j = 0; j < p.length; j++){ q[j] ^= p[j]; q[j + 1] ^= mul(p[j], EXP[i]); }
+      p = q;
+    }
+    return p;
+  };
+  const rsRem = (data, ecLen) => {
+    const gen = rsGen(ecLen), rem = new Uint8Array(ecLen);
+    for(let i = 0; i < data.length; i++){
+      const f = data[i] ^ rem[0];
+      for(let j = 0; j < ecLen - 1; j++) rem[j] = rem[j + 1] ^ mul(gen[j + 1], f);
+      rem[ecLen - 1] = mul(gen[ecLen], f);
+    }
+    return rem;
+  };
+  // [ecPerBlock, g1Blocks, g1Data, g2Blocks, g2Data] for ECC-L versions 1..25
+  const L_TBL = [
+    null,
+    [7,1,19,0,0],[10,1,34,0,0],[15,1,55,0,0],[20,1,80,0,0],[26,1,108,0,0],
+    [18,2,68,0,0],[20,2,78,0,0],[24,2,97,0,0],[30,2,116,0,0],[18,2,68,2,69],
+    [20,4,81,0,0],[24,2,92,2,93],[26,4,107,0,0],[30,3,115,1,116],[22,5,87,1,88],
+    [24,5,98,1,99],[28,1,107,5,108],[30,5,120,1,121],[28,3,113,4,114],[28,3,107,5,108],
+    [28,4,116,4,117],[28,2,111,7,112],[30,4,121,5,122],[30,6,117,4,118],[26,8,106,4,107]
+  ];
+  const ALIGN = [
+    null,[],[6,18],[6,22],[6,26],[6,30],[6,34],
+    [6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],
+    [6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],
+    [6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110]
+  ];
+  const maskFn = [
+    (r,c)=>(r+c)%2===0, (r,c)=>r%2===0, (r,c)=>c%3===0, (r,c)=>(r+c)%3===0,
+    (r,c)=>((r>>1)+Math.floor(c/3))%2===0, (r,c)=>((r*c)%2+(r*c)%3)===0,
+    (r,c)=>(((r*c)%2+(r*c)%3)%2)===0, (r,c)=>(((r+c)%2+(r*c)%3)%2)===0
+  ];
+  const bchFormat = (mask) => {
+    const d = (1 << 3) | mask; // ECC L = 01
+    let r = d << 10;
+    for(let i = 4; i >= 0; i--) if(r & (1 << (i + 10))) r ^= 0x537 << i;
+    return ((d << 10) | r) ^ 0x5412;
+  };
+  const bchVersion = (v) => {
+    let r = v << 12;
+    for(let i = 5; i >= 0; i--) if(r & (1 << (i + 12))) r ^= 0x1f25 << i;
+    return (v << 12) | r;
+  };
+  return { L_TBL, ALIGN, maskFn, rsRem, bchFormat, bchVersion };
+})();
+
+function encodeQrMatrix(text){
+  const bytes = new TextEncoder().encode(String(text || ''));
+  let ver = 0;
+  for(let v = 1; v <= 25; v++){
+    const [, g1b, g1d, g2b, g2d] = _QR_SPEC.L_TBL[v];
+    const dataCapBytes = g1b * g1d + g2b * g2d;
+    const hdrBits = 4 + (v < 10 ? 8 : 16);
+    if(hdrBits + bytes.length * 8 <= dataCapBytes * 8){ ver = v; break; }
+  }
+  if(!ver) return null; // > 1273 bytes UTF-8
+
+  const [ecLen, g1b, g1d, g2b, g2d] = _QR_SPEC.L_TBL[ver];
+  const dataCap = g1b * g1d + g2b * g2d;
+  const bits = [];
+  const pushBits = (val, n) => { for(let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+  pushBits(0b0100, 4); // Byte mode
+  pushBits(bytes.length, ver < 10 ? 8 : 16);
+  for(let i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
+  const remBits = dataCap * 8 - bits.length;
+  for(let i = 0; i < Math.min(4, remBits); i++) bits.push(0);
+  while(bits.length % 8 !== 0) bits.push(0);
+  const cw = new Uint8Array(dataCap);
+  for(let i = 0; i < bits.length; i += 8){
+    let b = 0; for(let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+    cw[i >> 3] = b;
+  }
+  const pad = [0xEC, 0x11];
+  for(let i = bits.length >> 3, p = 0; i < dataCap; i++, p ^= 1) cw[i] = pad[p];
+
+  // Split into RS blocks & interleave
+  const dBlocks = [], eBlocks = [];
+  let off = 0;
+  for(let i = 0; i < g1b; i++){ const sl = cw.subarray(off, off + g1d); dBlocks.push(sl); eBlocks.push(_QR_SPEC.rsRem(sl, ecLen)); off += g1d; }
+  for(let i = 0; i < g2b; i++){ const sl = cw.subarray(off, off + g2d); dBlocks.push(sl); eBlocks.push(_QR_SPEC.rsRem(sl, ecLen)); off += g2d; }
+  const stream = [];
+  const maxD = Math.max(g1d, g2d);
+  for(let i = 0; i < maxD; i++) for(const b of dBlocks) if(i < b.length) stream.push(b[i]);
+  for(let i = 0; i < ecLen; i++) for(const b of eBlocks) stream.push(b[i]);
+
+  const sz = ver * 4 + 17;
+  const base = Array.from({length:sz}, () => new Uint8Array(sz));
+  const fn = Array.from({length:sz}, () => new Uint8Array(sz));
+  const setFn = (r, c, v) => { if(r >= 0 && r < sz && c >= 0 && c < sz){ base[r][c] = v ? 1 : 0; fn[r][c] = 1; } };
+
+  // Finder patterns + separators
+  const putFinder = (r0, c0) => {
+    for(let dr = -1; dr <= 7; dr++) for(let dc = -1; dc <= 7; dc++){
+      const r = r0 + dr, c = c0 + dc;
+      if(r < 0 || r >= sz || c < 0 || c >= sz) continue;
+      const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+      const onBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+      const inCore = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+      setFn(r, c, inOuter && (onBorder || inCore));
+    }
+  };
+  putFinder(0, 0); putFinder(0, sz - 7); putFinder(sz - 7, 0);
+
+  // Timing patterns & dark module
+  for(let i = 8; i < sz - 8; i++){ setFn(6, i, (i & 1) === 0); setFn(i, 6, (i & 1) === 0); }
+  setFn(sz - 8, 8, 1);
+
+  // Alignment patterns (chỉ bỏ qua 3 góc Finder, KHÔNG bỏ qua trục Timing hàng/cột 6!)
+  const ac = _QR_SPEC.ALIGN[ver];
+  for(const r of ac) for(const c of ac){
+    if((r === 6 && c === 6) || (r === 6 && c === sz - 7) || (r === sz - 7 && c === 6)) continue;
+    for(let dr = -2; dr <= 2; dr++) for(let dc = -2; dc <= 2; dc++){
+      setFn(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+    }
+  }
+
+  // Reserve format info & write version info (v >= 7)
+  for(let i = 0; i <= 8; i++){ if(!fn[8][i]) setFn(8, i, 0); if(!fn[i][8]) setFn(i, 8, 0); }
+  for(let i = sz - 8; i < sz; i++){ if(!fn[8][i]) setFn(8, i, 0); if(!fn[i][8]) setFn(i, 8, 0); }
+  if(ver >= 7){
+    const vb = _QR_SPEC.bchVersion(ver);
+    for(let i = 0; i < 18; i++){
+      const bit = (vb >>> i) & 1, a = Math.floor(i / 3), c = sz - 11 + (i % 3);
+      setFn(c, a, bit); setFn(a, c, bit);
+    }
+  }
+
+  // Place data bits in zigzag
+  let bi = 0;
+  const totalBits = stream.length * 8;
+  for(let col = sz - 1, up = true; col > 0; col -= 2, up = !up){
+    if(col === 6) col--;
+    for(let step = 0; step < sz; step++){
+      const r = up ? (sz - 1 - step) : step;
+      for(let dc = 0; dc < 2; dc++){
+        const c = col - dc;
+        if(fn[r][c]) continue;
+        let bit = 0;
+        if(bi < totalBits){ bit = (stream[bi >> 3] >>> (7 - (bi & 7))) & 1; bi++; }
+        base[r][c] = bit;
+      }
+    }
+  }
+
+  const writeFormat = (m, mask) => {
+    const f = _QR_SPEC.bchFormat(mask);
+    const b = i => (f >>> i) & 1;
+    const r8c = [0,1,2,3,4,5,7,8], c8r = [7,5,4,3,2,1,0];
+    for(let i = 0; i < 8; i++) m[8][r8c[i]] = b(14 - i);
+    for(let i = 0; i < 7; i++) m[c8r[i]][8] = b(6 - i);
+    for(let i = 0; i < 7; i++) m[sz - 1 - i][8] = b(14 - i);
+    for(let i = 0; i < 8; i++) m[8][sz - 8 + i] = b(7 - i);
+  };
+
+  const penalty = (m) => {
+    let sc = 0, dark = 0;
+    for(let r = 0; r < sz; r++){
+      let run = 1;
+      for(let c = 0; c < sz; c++){
+        if(m[r][c]) dark++;
+        if(c > 0 && m[r][c] === m[r][c - 1]){ run++; if(run === 5) sc += 3; else if(run > 5) sc++; }
+        else run = 1;
+      }
+    }
+    for(let c = 0; c < sz; c++){
+      let run = 1;
+      for(let r = 1; r < sz; r++){
+        if(m[r][c] === m[r - 1][c]){ run++; if(run === 5) sc += 3; else if(run > 5) sc++; }
+        else run = 1;
+      }
+    }
+    for(let r = 0; r < sz - 1; r++) for(let c = 0; c < sz - 1; c++){
+      const v = m[r][c];
+      if(v === m[r][c+1] && v === m[r+1][c] && v === m[r+1][c+1]) sc += 3;
+    }
+    sc += Math.floor(Math.abs(dark * 100 / (sz * sz) - 50) / 5) * 10;
+    return sc;
+  };
+
+  let bestM = null, bestScore = Infinity;
+  for(let mk = 0; mk < 8; mk++){
+    const mf = _QR_SPEC.maskFn[mk];
+    const cand = base.map((row, r) => row.map((v, c) => fn[r][c] ? v : (v ^ (mf(r, c) ? 1 : 0))));
+    writeFormat(cand, mk);
+    const sc = penalty(cand);
+    if(sc < bestScore){ bestScore = sc; bestM = cand; }
+  }
+  return { size: sz, version: ver, bytes: bytes.length, matrix: bestM };
+}
+
+function renderQrToCanvas(cv, text){
+  const qr = encodeQrMatrix(text);
+  if(!qr){
+    cv.width = 240; cv.height = 240;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, 240, 240);
+    ctx.fillStyle = '#DC2626'; ctx.font = '600 13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Nội dung quá dài cho mã QR', 120, 112);
+    ctx.fillStyle = '#525866'; ctx.font = '12px sans-serif';
+    ctx.fillText('Rút gọn bớt hoặc dùng QR Văn bản', 120, 134);
+    return null;
+  }
+  const quiet = 4, total = qr.size + quiet * 2;
+  const scale = Math.max(2, Math.floor(480 / total));
+  cv.width = total * scale; cv.height = total * scale;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = '#000000';
+  for(let r = 0; r < qr.size; r++){
+    for(let c = 0; c < qr.size; c++){
+      if(qr.matrix[r][c]) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+    }
+  }
+  return qr;
+}
+
+/* ============ MODAL BÁO CÁO NHANH + MÃ QR QUÉT LẤY THÔNG TIN ============ */
 function formatResName(w, h){
   if(w >= 3840 && h >= 2400) return '4K+ UHD+';
   if(w >= 3840 && h >= 2160) return '4K UHD';
@@ -1135,208 +1369,304 @@ function formatResName(w, h){
   return (w > 0 && h > 0) ? `${w}×${h}` : '—';
 }
 
+function _shortCpuName(raw){
+  let s = String(raw || 'Đang đọc…')
+    .replace(/\(R\)|\(TM\)|CPU\s+|Processor|with Radeon Graphics|w\/\s*Radeon.*/gi, '')
+    .replace(/\s+@.*$/, '')
+    .replace(/\s+/g, ' ').trim();
+  s = s.replace(/^AMD\s+Ryzen\s+([3579])\s+/i, 'R$1 ')
+       .replace(/^Intel\s+Core\s+/i, '')
+       .replace(/^Intel\s+/i, '');
+  return s.trim();
+}
+
+function _shortRamGen(gen){
+  const g = String(gen || '').toUpperCase().trim();
+  if(!g || g === '—') return '';
+  if(g.includes('LPDDR5X')) return 'LP5X';
+  if(g.includes('LPDDR5')) return 'LP5';
+  if(g.includes('LPDDR4X')) return 'LP4X';
+  if(g.includes('LPDDR4')) return 'LP4';
+  if(g.includes('DDR5')) return 'D5';
+  if(g.includes('DDR4')) return 'D4';
+  if(g.includes('DDR3')) return 'D3';
+  return g;
+}
+
+function formatResShort(w, h){
+  if(w >= 3840 && h >= 2400) return '4K+';
+  if(w >= 3840 && h >= 2160) return '4K';
+  if(w >= 3072 && h >= 1920) return '3K';
+  if(w >= 2880 && h >= 1800) return '2.8K';
+  if(w >= 2560 && h >= 1600) return '2.5K';
+  if(w >= 2560 && h >= 1440) return '2K';
+  if(w >= 1920 && h >= 1200) return 'FHD+';
+  if(w >= 1920 && h >= 1080) return 'FHD';
+  if(w >= 1600 && h >= 900)  return 'HD+';
+  if(w >= 1366 && h >= 768)  return 'HD';
+  return (w > 0 && h > 0) ? `${w}×${h}` : '—';
+}
+
 function buildQuickReportData(wifis){
   const s = S || {};
   const b = s.board || {};
 
-  // 1. Model
+  // 1. Tên máy
   const skuOk = b.sku && b.sku !== '—' && !/default|to be filled|sku/i.test(b.sku) && !(s.machine || '').includes(b.sku);
-  const modelTxt = (s.machine || '—') + (skuOk ? ` (${b.sku})` : '');
+  const modelTxt = (s.machine || '—') + (skuOk ? ` ${b.sku}` : '');
 
-  // 2. CPU (ngắn gọn)
-  const cpuRaw = (s.cpu && s.cpu.name) ? s.cpu.name : 'Đang đọc…';
-  const cpuTxt = cpuRaw.replace(/\(R\)|\(TM\)|CPU\s+|Processor/gi, '').replace(/\s+@.*$/,'').replace(/\s+/g,' ').trim();
+  // 2. CPU (gọn theo chuẩn thợ: R7 5800H / i7-12700H)
+  const cpuTxt = _shortCpuName(s.cpu && s.cpu.name);
 
-  // 3. RAM (ngắn gọn)
+  // 3. RAM (vd: 16Gb D4 2666 (2/2 · Samsung + Kingston))
   const r = s.ram || {};
   const popSlots = (r.slots || []).filter(sl => sl.populated);
   const cleanMaker = sl => {
     const mk = (sl.maker || '').trim();
-    return (mk && mk !== '—' && !/^unknown$/i.test(mk)) ? mk : '';
+    return (mk && mk !== '—' && !/^unknown|not specified|undefined$/i.test(mk)) ? mk : '';
   };
   const onbSlots = popSlots.filter(sl => sl.isOnboard);
   const remSlots = popSlots.filter(sl => !sl.isOnboard);
   const onboardGb = Number(r.onboardGb || 0) || onbSlots.reduce((a, sl) => a + Number(sl.sizeGb || 0), 0);
   const removableGb = Number(r.removableGb || 0) || remSlots.reduce((a, sl) => a + Number(sl.sizeGb || 0), 0);
-  const onbMakers = onbSlots.map(cleanMaker).filter(Boolean);
-  const remMakers = remSlots.map(cleanMaker).filter(Boolean);
+  const allMakers = popSlots.map(cleanMaker).filter(Boolean);
+  const uniqMakers = [...new Set(allMakers)];
 
-  const ramHead = [];
-  if(r.totalGb > 0) ramHead.push(`${r.totalGb}GB`);
-  if(r.gen && r.gen !== '—') ramHead.push(r.gen);
-  if(r.speed > 0) ramHead.push(`${r.speed}`);
-  if(r.totalSlots > 0) ramHead.push(`${r.usedSlots}/${r.totalSlots} khe`);
-
-  let ramTxt = 'Đang đọc…';
-  if(ramHead.length){
-    const parts = [ramHead.join(' ')];
+  const ramParts = [];
+  if(r.totalGb > 0) ramParts.push(`${r.totalGb}Gb`);
+  const gShort = _shortRamGen(r.gen);
+  if(gShort) ramParts.push(gShort);
+  if(r.speed > 0) ramParts.push(`${r.speed}`);
+  let ramTxt = ramParts.length ? ramParts.join(' ') : 'Đang đọc…';
+  if(ramParts.length){
+    const meta = [];
+    if(r.totalSlots > 0) meta.push(`${r.usedSlots}/${r.totalSlots}`);
     if(onboardGb > 0 && removableGb > 0){
-      parts.push(`Onboard ${onboardGb}GB + Rời ${removableGb}GB`);
+      meta.push(`OB ${onboardGb}Gb + Rời ${removableGb}Gb`);
     } else if(onboardGb > 0){
-      parts.push(`Onboard${onbMakers.length ? ' (' + onbMakers[0] + ')' : ''}`);
-    } else if(remMakers.length){
-      parts.push(remMakers.join('+'));
+      meta.push('Onboard');
     }
-    ramTxt = parts.join(' · ');
+    if(uniqMakers.length) meta.push(uniqMakers.length === 1 ? uniqMakers[0] : allMakers.join('+'));
+    if(meta.length) ramTxt += ` (${meta.join(' · ')})`;
   }
 
-  // 4. Ổ cứng (ngắn gọn + tốc độ nếu đã đo)
+  // 4. Ổ cứng (gọn, không lặp chữ NVMe/SSD/dung lượng, tách số thứ tự nếu >= 2 ổ)
   const disks = s.disks || [];
   const ssdLines = disks.length ? disks.map(d => {
     const k = (d.kind || '').toUpperCase().includes('NVME') ? 'NVMe'
             : ((d.kind || '').toUpperCase().includes('SSD') ? 'SSD' : 'HDD');
-    const cap = (d.capShort || d.cap || '').replace(/\s+/g, '');
-    const nm = (d.name || '').trim();
-    const useTxt = d.days > 0 ? `${d.days} ngày` : (d.hours > 0 ? `${d.hours}h` : '');
-    const hTxt = d.hasSmart === false ? 'N/A' : `SK ${d.health}%`;
-    const bRes = d.benchLetter ? DISK_BENCH[d.benchLetter] : null;
-    const spTxt = (bRes && bRes.readMBs > 0) ? ` · R ${Math.round(bRes.readMBs)} / W ${Math.round(bRes.writeMBs || 0)} MB/s` : '';
-    return `${k} ${cap}${nm ? ' ' + nm : ''} · ${hTxt}${useTxt ? ' · ' + useTxt : ''}${spTxt}`;
+    const nm = (d.name || '')
+      .replace(/\b(NVMe|PCIe|M\.2|SATA|SSD|HDD|Solid State Drive|Disk Drive)\b/gi, '')
+      .replace(/\s+/g, ' ').trim();
+    const capRaw = (d.capShort || d.cap || '').replace(/\s+/g, '').replace(/GB/i, 'Gb').replace(/TB/i, 'Tb');
+    const capNum = capRaw.replace(/[A-Za-z]+/g, '');
+    const needCap = capRaw && (!capNum || !nm.toLowerCase().includes(capNum.toLowerCase()));
+    const head = [k, nm, needCap ? capRaw : ''].filter(Boolean).join(' ');
+    const stats = [];
+    stats.push(d.hasSmart === false ? 'N/A' : `${d.health}%`);
+    if(d.days > 0) stats.push(`${d.days}n`);
+    else if(d.hours > 0) stats.push(`${d.hours}h`);
+    return `${head} · ${stats.join(' · ')}`;
   }) : ['Đang đọc…'];
 
-  // 5. VGA
-  const gpus = s.gpus || [];
-  const discrete = gpus.filter(g => g.isDiscrete);
-  const showGpus = discrete.length ? discrete : gpus.slice(0, 1);
-  const vgaLines = showGpus.length ? showGpus.map(g => {
-    const nm = (g.name || 'GPU').replace(/^NVIDIA GeForce\s+/i, '').replace(/^AMD\s+/i, '').replace(/\(R\)|\(TM\)/gi, '').trim();
-    const vram = g.vramGb > 0 && g.isDiscrete ? ` ${g.vramGb}GB` : '';
-    const tgp = g.tgpW > 0 ? ` ${g.tgpW}W` : '';
-    return `${nm}${vram}${tgp}`;
-  }) : ['Đang đọc…'];
-
-  // 6. Màn hình
+  // 5. Màn hình (gọn, tách số thứ tự nếu >= 2 màn hình)
   const disps = s.displays || [];
   const dispLines = disps.length ? disps.map(d => {
     const p = [];
     if(d.inches > 0) p.push(`${d.inches}"`);
-    p.push(formatResName(d.maxW || d.curW, d.maxH || d.curH));
+    p.push(formatResShort(d.maxW || d.curW, d.maxH || d.curH));
     p.push(`${d.maxHz || d.curHz}Hz`);
+    let line = p.join(' ');
     if(d.hasGamut){
-      p.push(`${Number(d.srgbCov || 0).toFixed(0)}% sRGB`);
-      if(Number(d.p3Cov || 0) >= 85) p.push(`${Number(d.p3Cov).toFixed(0)}% P3`);
+      const gam = [`${Number(d.srgbCov || 0).toFixed(0)}% sRGB`];
+      if(Number(d.p3Cov || 0) >= 85) gam.push(`${Number(d.p3Cov).toFixed(0)}% P3`);
+      line += ' · ' + gam.join(' ');
     }
-    return p.join(' ');
+    return line;
   }) : ['Đang đọc…'];
 
-  // 7. Pin
+  // 6. VGA (vd: RTX 3050 4Gb 95W)
+  const gpus = s.gpus || [];
+  const discrete = gpus.filter(g => g.isDiscrete);
+  const showGpus = discrete.length ? discrete : gpus.slice(0, 1);
+  const vgaLines = showGpus.length ? showGpus.map(g => {
+    const nm = (g.name || 'GPU')
+      .replace(/^NVIDIA GeForce\s+/i, '')
+      .replace(/^AMD\s+/i, '')
+      .replace(/\s+Laptop GPU$/i, '')
+      .replace(/\(R\)|\(TM\)/gi, '')
+      .trim();
+    const vram = g.vramGb > 0 && g.isDiscrete ? ` ${g.vramGb}Gb` : '';
+    const tgp = g.tgpW > 0 ? ` ${g.tgpW}W` : '';
+    return `${nm}${vram}${tgp}`;
+  }) : ['Đang đọc…'];
+
+  // 7. Pin (vd: 46/60)
   const bat = s.battery || {};
   let pinTxt = 'PC (Không pin)';
   if(bat.hasBattery){
-    const fullWh = (Number(bat.full || 0) / 1000).toFixed(1);
-    const desWh = (Number(bat.design || 0) / 1000).toFixed(1);
-    const pct = Number(bat.healthPct || 0).toFixed(0);
-    if(Array.isArray(bat.units) && bat.units.length > 1){
-      const detail = bat.units.map((u, idx) => `P${u.index||idx+1} ${Number(u.healthPct||0).toFixed(0)}%`).join(' · ');
-      pinTxt = `${fullWh}/${desWh}Wh (${pct}% · ${detail})`;
-    } else {
-      pinTxt = `${fullWh}/${desWh}Wh (${pct}%)`;
-    }
+    const fullWh = Math.round(Number(bat.full || 0) / 1000);
+    const desWh = Math.round(Number(bat.design || 0) / 1000);
+    pinTxt = (desWh > 0) ? `${fullWh}/${desWh}` : `${Number(bat.healthPct || 0).toFixed(0)}%`;
   }
 
-  // 8. Serial máy
-  const badSer = v => !v || v === '—' || /default|to be filled|none|000000|not specified/i.test(v);
-  const serialTxt = !badSer(b.biosSerial) ? b.biosSerial : (!badSer(b.serial) ? b.serial : '—');
+  // 8. Chức năng phần cứng theo đúng "Mẫu Thu laptop"
+  const valOrOk = (id) => {
+    if(R[id] === 'skip') return '';
+    const f = (FAULTS[id] || '').trim();
+    if(f) return f;
+    return R[id] === 'pass' ? 'OK' : '';
+  };
+  const loaVal = valOrOk('spk');
+  const kbVal  = valOrOk('kb');
+  const camVal = valOrOk('cam');
+  const micVal = valOrOk('mic');
+  let camMicVal = '';
+  if(camVal === 'OK' && micVal === 'OK') camMicVal = 'OK';
+  else if(camVal && micVal) camMicVal = `Cam: ${camVal} · Mic: ${micVal}`;
+  else if(camVal) camMicVal = camVal === 'OK' ? 'Cam OK' : `Cam: ${camVal}`;
+  else if(micVal) camMicVal = micVal === 'OK' ? 'Mic OK' : `Mic: ${micVal}`;
+
+  const portsVal = (FAULTS.ports || '').trim();
+  const wifiVal  = (FAULTS.wifi || '').trim();
+  const bodyVal  = (FAULTS.body || '').trim();
+  const custVal  = (FAULTS._note || '').trim();
+
+  // Các mục phụ (Vân tay/Face ID, Sạc/Nguồn, Touchpad, Cảm ứng, LCD, Main/BIOS, Quạt...): CHỈ thêm khi có LỖI
+  const extraFaultLines = [];
+  const EXTRA_TESTS = [
+    ['lcd',   'Lỗi màn hình'],
+    ['touch', 'Cảm ứng'],
+    ['tp',    'Touchpad'],
+    ['fp',    'Vân tay / Face ID'],
+    ['chg',   'Sạc / Nguồn']
+  ];
+  for(const [id, lbl] of EXTRA_TESTS){
+    if(R[id] === 'skip') continue;
+    const f = (FAULTS[id] || '').trim();
+    if(f) extraFaultLines.push(`${lbl} : ${f}`);
+    else if(R[id] === 'fail') extraFaultLines.push(`${lbl} : Có lỗi`);
+  }
+  for(const h of HW_FAULT_ITEMS){
+    if(h.key === 'body' || h.key === 'ports') continue;
+    const f = (FAULTS[h.key] || '').trim();
+    if(f) extraFaultLines.push(`${h.label} : ${f}`);
+  }
 
   // 9. Bảo mật BIOS
   const biosPassState = b.biosPassState || 'unknown';
   const biosPassTxt = b.biosPassDetail || 'Chưa rõ (kiểm tra trong BIOS)';
+  if(biosPassState === 'locked' && !extraFaultLines.some(x => /BIOS/i.test(x))){
+    extraFaultLines.push('Mật khẩu BIOS : Có mật khẩu');
+  }
 
-  // 10. Lỗi phần cứng ghi nhận
-  const faultItems = getFaultList();
-  const genNote = (FAULTS._note || '').trim();
-
-  // 11. Wi-Fi đã lưu
-  const wifiList = Array.isArray(wifis) ? wifis : null;
-  const wifiTextPlain = wifiList === null
-    ? 'Đang tải…'
-    : (wifiList.length ? wifiList.map(w => w.ssid).join(', ') : 'Không có');
+  const diskOut = ssdLines.length > 1
+    ? ssdLines.map((x, i) => `Ổ cứng ${i + 1} : ${x}`)
+    : [`Ổ cứng : ${ssdLines[0]}`];
+  const dispOut = dispLines.length > 1
+    ? dispLines.map((x, i) => `Màn hình ${i + 1} : ${x}`)
+    : [`Màn hình : ${dispLines[0]}`];
+  const vgaOut = vgaLines.length > 1
+    ? vgaLines.map((x, i) => `Vga ${i + 1} : ${x}`)
+    : [`Vga : ${vgaLines[0]}`];
 
   const plainLines = [
-    `Model: ${modelTxt}`,
-    `CPU: ${cpuTxt}`,
-    `RAM: ${ramTxt}`,
-    `Ổ cứng: ${ssdLines.join(' | ')}`,
-    `VGA: ${vgaLines.join(' | ')}`,
-    `Màn hình: ${dispLines.join(' | ')}`,
-    `Pin: ${pinTxt}`,
-    `Serial: ${serialTxt}`,
-    `BIOS: ${biosPassState==='locked' ? 'KHÓA - ' + biosPassTxt : biosPassTxt}`
+    'Mẫu Thu laptop',
+    `Mã máy : ${modelTxt}`,
+    `Cpu : ${cpuTxt}`,
+    `Ram : ${ramTxt}`,
+    ...diskOut,
+    ...dispOut,
+    ...vgaOut,
+    `Pin : ${pinTxt}`,
+    `Loa : ${loaVal}`,
+    `Camera + Mic : ${camMicVal}`,
+    `Bàn Phím : ${kbVal}`,
+    `Các cổng kết nối : ${portsVal}`,
+    `Wifi : ${wifiVal}`,
+    ...extraFaultLines,
+    `Mô tả ngoại hình máy : ${bodyVal}`,
+    `Mô tả khách : ${custVal}`
   ];
-  if(faultItems.length){
-    plainLines.push(`LỖI GHI NHẬN (${faultItems.length}): ` + faultItems.map(f => `${f.label}: ${f.text}`).join(' | '));
-  } else {
-    plainLines.push(`Tình trạng: Không ghi nhận lỗi phần cứng`);
-  }
-  if(genNote) plainLines.push(`Ghi chú: ${genNote}`);
-  if(wifiList && wifiList.length) plainLines.push(`Wi-Fi (${wifiList.length}): ${wifiTextPlain}`);
 
-  return { cpuTxt, ramTxt, ssdLines, vgaLines, dispLines, pinTxt, serialTxt, modelTxt, wifiList, biosPassState, biosPassTxt, faultItems, genNote, plainText: plainLines.join('\n') };
+  // Danh sách hiển thị gọn trên modal
+  const fnLines = [];
+  if(loaVal) fnLines.push(`Loa : ${loaVal}`);
+  if(camMicVal) fnLines.push(`Camera + Mic : ${camMicVal}`);
+  if(kbVal) fnLines.push(`Bàn Phím : ${kbVal}`);
+  for(const x of extraFaultLines) fnLines.push(x);
+
+  const wifiList = Array.isArray(wifis) ? wifis : null;
+  return {
+    modelTxt, cpuTxt, ramTxt, ssdLines, vgaLines, dispLines, pinTxt, fnLines,
+    biosPassState, biosPassTxt, wifiList, plainText: plainLines.join('\n')
+  };
 }
 
 function openQuickReportModal(){
   let cachedWifis = API.isReal ? null : [
     { ssid: 'Laptop88_Tech', date: '10/12/2026 14:20' },
-    { ssid: 'PhongVu_Test5G', date: '08/12/2026 09:15' },
     { ssid: 'Home_WiFi', date: '01/12/2026 20:05' }
   ];
+  const curData = buildQuickReportData(cachedWifis);
 
-  const renderBody = (d) => {
-    const row = (num, label, valHtml) => `
-      <div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);align-items:baseline">
-        <span class="mono" style="color:var(--accent);font-weight:700;min-width:20px">${num}.</span>
-        <span style="color:var(--muted);min-width:105px;flex:none;font-size:12.5px">${label}</span>
-        <div style="flex:1;font-size:13px;line-height:1.42;word-break:break-word">${valHtml}</div>
-      </div>`;
+  const row = (num, label, valHtml, last=false) => `
+    <div style="display:flex;gap:10px;padding:7px 0;${last?'':'border-bottom:1px solid var(--line);'}align-items:baseline">
+      <span class="mono" style="color:var(--accent);font-weight:700;min-width:20px">${num}.</span>
+      <span style="color:var(--muted);min-width:105px;flex:none;font-size:12.5px">${label}</span>
+      <div style="flex:1;font-size:13px;line-height:1.42;word-break:break-word">${valHtml}</div>
+    </div>`;
 
-    const faultHtml = d.faultItems.length
-      ? d.faultItems.map(f => `<div style="color:var(--status-err)"><b>${esc(f.label)}:</b> ${esc(f.text)}</div>`).join('')
-        + (d.genNote ? `<div class="hint" style="margin-top:4px">Ghi chú: ${esc(d.genNote)}</div>` : '')
-      : `<span class="chip good">Không ghi nhận lỗi</span>${d.genNote ? `<div class="hint" style="margin-top:4px">Ghi chú: ${esc(d.genNote)}</div>` : ''}`;
-
-    const wifiHtml = d.wifiList === null
-      ? `<span class="skel skel-line" style="width:70%;margin:2px 0"></span>`
-      : (d.wifiList.length
-          ? `<div class="row" style="gap:5px;flex-wrap:wrap;max-height:110px;overflow-y:auto;padding-right:2px">
-               ${d.wifiList.map(w => `<span class="chip" title="${w.date ? 'Lưu gần nhất: ' + esc(w.date) : ''}"><b>${esc(w.ssid)}</b>${w.date ? ` <span style="opacity:.7;font-size:11px">· ${esc(w.date.split(' ')[0])}</span>` : ''}</span>`).join('')}
-             </div>`
-          : `<span class="hint">Không có Wi-Fi lưu sẵn.</span>`);
-
-    return `
-      <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 14px">
-        ${row(1, 'Model', `<b>${esc(d.modelTxt)}</b>`)}
-        ${row(2, 'CPU', `<b>${esc(d.cpuTxt)}</b>`)}
-        ${row(3, 'RAM', `<b>${esc(d.ramTxt)}</b>`)}
-        ${row(4, 'Ổ cứng', d.ssdLines.map(x => `<div><b>${esc(x)}</b></div>`).join(''))}
-        ${row(5, 'VGA', d.vgaLines.map(x => `<div><b>${esc(x)}</b></div>`).join(''))}
-        ${row(6, 'Màn hình', d.dispLines.map(x => `<div><b>${esc(x)}</b></div>`).join(''))}
-        ${row(7, 'Pin', `<b>${esc(d.pinTxt)}</b>`)}
-        ${row(8, 'Serial', `<span class="mono" style="font-weight:700">${esc(d.serialTxt)}</span>`)}
-        ${row(9, 'BIOS', d.biosPassState==='locked'
-          ? `<span class="chip bad">${esc(d.biosPassTxt)}</span>`
-          : (d.biosPassState==='unlocked'
-              ? `<span class="chip good">${esc(d.biosPassTxt)}</span>`
-              : `<span class="hint">${esc(d.biosPassTxt)}</span>`))}
-        ${row(10, 'Lỗi phần cứng', faultHtml)}
-        <div style="display:flex;gap:10px;padding:7px 0;align-items:flex-start">
-          <span class="mono" style="color:var(--accent);font-weight:700;min-width:20px">11.</span>
-          <span style="color:var(--muted);min-width:105px;flex:none;font-size:12.5px">Wi-Fi (${d.wifiList ? d.wifiList.length : '…'})</span>
-          <div style="flex:1;font-size:13px" id="qrWifiBox">${wifiHtml}</div>
-        </div>
-      </div>`;
+  const wifiChipsHtml = (list) => {
+    if(list === null) return `<span class="skel skel-line" style="width:70%;margin:2px 0"></span>`;
+    if(!list.length) return `<span class="hint">Không có Wi-Fi lưu sẵn.</span>`;
+    return `<div class="row" style="gap:5px;flex-wrap:wrap;max-height:96px;overflow-y:auto">
+      ${list.map(w => `<span class="chip" title="${w.date ? 'Lưu gần nhất: ' + esc(w.date) : ''}"><b>${esc(w.ssid)}</b>${w.date ? ` <span style="opacity:.7;font-size:11px">· ${esc(w.date.split(' ')[0])}</span>` : ''}</span>`).join('')}
+    </div>`;
   };
 
-  let curData = buildQuickReportData(cachedWifis);
+  const fnHtml = curData.fnLines.length
+    ? curData.fnLines.map(ln => {
+        const isOk = /:\s*(OK|Cam OK|Mic OK)$/i.test(ln);
+        return `<span class="chip ${isOk?'good':'bad'}" style="margin:0 4px 4px 0">${esc(ln)}</span>`;
+      }).join('')
+    : `<span class="hint">Chưa có mục nào test OK</span>`;
+
+  const bodyHtml = `
+    <div class="qrp-layout">
+      <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 14px">
+        ${row(1, 'Model', `<b>${esc(curData.modelTxt)}</b>`)}
+        ${row(2, 'CPU', `<b>${esc(curData.cpuTxt)}</b>`)}
+        ${row(3, 'RAM', `<b>${esc(curData.ramTxt)}</b>`)}
+        ${row(4, 'Ổ cứng', curData.ssdLines.map((x, i) => `<div>${curData.ssdLines.length > 1 ? `<span class="mono" style="color:var(--muted);margin-right:4px">${i+1}.</span>` : ''}<b>${esc(x)}</b></div>`).join(''))}
+        ${row(5, 'Màn hình', curData.dispLines.map((x, i) => `<div>${curData.dispLines.length > 1 ? `<span class="mono" style="color:var(--muted);margin-right:4px">${i+1}.</span>` : ''}<b>${esc(x)}</b></div>`).join(''))}
+        ${row(6, 'VGA', curData.vgaLines.map((x, i) => `<div>${curData.vgaLines.length > 1 ? `<span class="mono" style="color:var(--muted);margin-right:4px">${i+1}.</span>` : ''}<b>${esc(x)}</b></div>`).join(''))}
+        ${row(7, 'Pin', `<b>${esc(curData.pinTxt)}</b>`)}
+        ${row(8, 'Chức năng', `<div style="display:flex;flex-wrap:wrap">${fnHtml}</div>`)}
+        ${row(9, 'BIOS', curData.biosPassState==='locked'
+          ? `<span class="chip bad">${esc(curData.biosPassTxt)}</span>`
+          : (curData.biosPassState==='unlocked'
+              ? `<span class="chip good">${esc(curData.biosPassTxt)}</span>`
+              : `<span class="hint">${esc(curData.biosPassTxt)}</span>`))}
+        ${row(10, `Wi-Fi (<span id="qrWifiCnt">${cachedWifis ? cachedWifis.length : '…'}</span>)`, `<div id="qrWifiBox">${wifiChipsHtml(cachedWifis)}</div>`, true)}
+      </div>
+      <div class="qrp-side">
+        <div class="ovx-lbl">Mã QR Báo cáo nhanh</div>
+        <div class="qrp-box"><canvas id="qrCanvas" width="240" height="240"></canvas></div>
+        <div class="qrp-meta" id="qrMetaTxt">Quét bằng Camera điện thoại / Google Lens / Zalo để copy dán</div>
+      </div>
+    </div>`;
+
   modal({
     title: 'Báo cáo cấu hình nhanh',
     small: false,
     ok: 'Copy báo cáo',
     cancel: 'Đóng',
-    body: `<div id="qrWrap">${renderBody(curData)}</div>`,
+    body: bodyHtml,
     onOk: async () => {
       try{
         await navigator.clipboard.writeText(curData.plainText);
-        toast('Đã copy toàn bộ báo cáo vào Clipboard (dán ngay vào Zalo / Note)!');
+        toast('Đã copy toàn bộ báo cáo vào Clipboard!');
       }catch(e){
         const ta = document.createElement('textarea');
         ta.value = curData.plainText;
@@ -1346,19 +1676,34 @@ function openQuickReportModal(){
         ta.remove();
         toast('Đã copy toàn bộ báo cáo vào Clipboard!');
       }
-      return false; // Giữ modal mở sau khi copy
+      return false;
     },
     mount: async (dlg) => {
-      if(!API.isReal) return;
-      try{
-        const r = await API.get('/api/wifi-profiles');
-        cachedWifis = (r && Array.isArray(r.profiles)) ? r.profiles : [];
-      }catch(e){
-        cachedWifis = [];
+      const cv = $('#qrCanvas', dlg);
+      const meta = $('#qrMetaTxt', dlg);
+      if(cv){
+        const qr = renderQrToCanvas(cv, curData.plainText);
+        if(meta){
+          if(!qr){
+            meta.innerHTML = `<span style="color:var(--status-err)">Nội dung quá dài cho mã QR.</span>`;
+          } else {
+            meta.textContent = `Quét bằng Camera / Zalo / Lens để copy text · V${qr.version} (${qr.bytes}B)`;
+          }
+        }
       }
-      curData = buildQuickReportData(cachedWifis);
-      const wrap = $('#qrWrap', dlg);
-      if(wrap) wrap.innerHTML = renderBody(curData);
+
+      if(API.isReal){
+        try{
+          const r = await API.get('/api/wifi-profiles');
+          cachedWifis = (r && Array.isArray(r.profiles)) ? r.profiles : [];
+        }catch(e){
+          cachedWifis = [];
+        }
+        const wBox = $('#qrWifiBox', dlg);
+        const wCnt = $('#qrWifiCnt', dlg);
+        if(wBox) wBox.innerHTML = wifiChipsHtml(cachedWifis);
+        if(wCnt) wCnt.textContent = String(cachedWifis.length);
+      }
     }
   });
 }

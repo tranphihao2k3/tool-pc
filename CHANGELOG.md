@@ -1,6 +1,6 @@
 # Nhật Ký Phiên Bản (Changelog) — LapTool (`LapLapCanTho.store`)
 
-Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và sửa lỗi phần cứng từ phiên bản đầu tiên **`v1.0.0`** đến **`v1.2.28`**.
+Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và sửa lỗi phần cứng từ phiên bản đầu tiên **`v1.0.0`** đến **`v1.2.29`**.
 
 ---
 
@@ -8,6 +8,7 @@ Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và s�
 
 | Phiên bản | Ngày | Nhóm thay đổi chính | Tóm tắt nổi bật |
 | :--- | :---: | :--- | :--- |
+| **[v1.2.29](#v1229--2026-12-26)** | 2026-12-26 | QR Báo cáo · Cảm biến nhiệt | Thêm **Mã QR Báo cáo nhanh** offline 100% theo **Mẫu Thu laptop** & nhúng sẵn driver **PawnIO (Microsoft WHQL)** tự nạp offline + 5 tầng đọc nhiệt độ mọi Laptop/PC |
 | **[v1.2.28](#v1228--2026-12-23)** | 2026-12-23 | Burn-In 24H | Thêm tùy chọn tick **Test VGA (3D)** (tắt để chạy 0% GPU), siết chặt tự ngắt quá nhiệt GPU cho cả iGPU/dGPU & tối ưu nền 3D mượt 30–60 FPS |
 | **[v1.2.27](#v1227--2026-12-23)** | 2026-12-23 | UI · Tổng quan · Test | Chỉ số sức khỏe hiện `??` khi đang tải & hiệu ứng đếm tăng dần khi tải xong; làm gọn danh sách Test chức năng (bỏ dòng mô tả dài) |
 | **[v1.2.26](#v1226--2026-12-23)** | 2026-12-23 | UI · Tiện ích PC · Test | 5 Preset tối ưu (5 màu + chạy từng bước + Khôi phục mặc định), nút Làm mới theo từng tab, 13 tag lỗi màn hình, Bỏ qua mục test không lưu phiếu, làm gọn UI Stress Test & làm nổi nút Bắt đầu/Tải về |
@@ -44,6 +45,15 @@ Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và s�
 ---
 
 ## Chi tiết cập nhật theo từng phiên bản
+
+### `v1.2.29` — 2026-12-26
+- **Mã QR Báo cáo nhanh & Chuẩn hoá "Mẫu Thu laptop":**
+  - Tích hợp bộ tạo mã QR chuẩn ISO 18004 chạy **offline 100%** ngay trong hộp thoại **Báo cáo cấu hình nhanh** (quét bằng Camera điện thoại / Google Lens / Zalo lấy thẳng văn bản để copy dán tin nhắn).
+  - Chuẩn hoá định dạng xuất theo đúng **Mẫu Thu laptop** (*Mã máy, Cpu, Ram kèm hãng, Ổ cứng, Màn hình, Vga, Pin, Loa, Camera + Mic, Bàn Phím, Các cổng kết nối, Wifi, Mô tả ngoại hình máy, Mô tả khách*); tự đánh số thứ tự khi máy có từ 2 ổ cứng / 2 màn hình / 2 VGA trở lên và chỉ tự chèn các mục phụ (*Vân tay/Face ID, Touchpad, Cảm ứng, Sạc/Nguồn…*) khi phát hiện lỗi.
+- **Đọc nhiệt độ toàn diện cho mọi Laptop & PC (tương đương HWiNFO / OCCT):**
+  - Nhúng trực tiếp driver kernel **`PawnIO` chữ ký số Microsoft WHQL** (`149 KB`) vào trong `LapTool.exe` và tự động nạp offline khi khởi động (không cần Internet / `winget`, tương thích hoàn toàn Windows 10/11 & Core Isolation HVCI).
+  - Tách khởi tạo cảm biến 2 tầng không nghẽn (`< 0.4s` cho CPU/GPU/SuperIO/EC; Storage chạy ngầm riêng để ổ HDD ngủ đông/bad sector không làm kẹt nhiệt độ CPU/GPU).
+  - Loại bỏ cảm biến `"Distance to TjMax"` gây sai lệch, mở rộng đọc nhiệt độ `SuperIO` (`CPUTIN`, `PECI`, `TSI`, `T_Sensor`), `EmbeddedController` Laptop, iGPU dùng chung đế với CPU và bổ sung 5 tầng fallback (`ASUS ATK WMI`, `HP InstrumentedBIOS`, `MSAcpi_ThermalZoneTemperature`, `ThermalZoneInformation`, `Win32_TemperatureProbe` & `MSFT_StorageReliabilityCounter` cho SSD Intel VMD/RST).
 
 ### `v1.2.28` — 2026-12-23
 - **Treo Test Máy Dài Hạn (Burn-In 24H):**

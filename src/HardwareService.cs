@@ -6,8 +6,10 @@ using System.IO;
 using System.Linq;
 using System.Management;
 using System.Numerics;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
+using System.ServiceProcess;
 using System.Text;
 using System.Threading;
 using LibreHardwareMonitor.Hardware;
@@ -20,6 +22,8 @@ namespace LapDoctor
     {
         private readonly object _lock = new object();
         private Computer _computer;
+        private Computer _storageComputer;
+        private readonly object _storageLhmLock = new object();
         private Timer _pollTimer;
         private bool _disposed;
 
@@ -373,21 +377,253 @@ namespace LapDoctor
         private DateTime _lastOemFanPoll = DateTime.MinValue;
         private List<Dictionary<string, object>> _cachedOemFans = new List<Dictionary<string, object>>();
 
+        private string _thermalFallbackProvider = null; // null = not probed, "asus", "hp", "acpi_wmi", "perf_fmt", "perf_raw", "probe", "none"
+        private DateTime _lastThermalFallbackPoll = DateTime.MinValue;
+        private double _cachedFallbackCpuTemp = 0;
+        private double _cachedFallbackGpuTemp = 0;
+        private DateTime _lastStorageTempPoll = DateTime.MinValue;
+        private double _cachedWmiStorageTemp = 0;
+        private List<double> _cachedWmiStorageTemps = new List<double>();
+        private int _storageTempPolling = 0;
+
+        // ===================== EMBEDDED WHQL PAWNIO KERNEL DRIVER AUTO-BOOTSTRAP =====================
+        [StructLayout(LayoutKind.Sequential)]
+        private struct SP_DEVINFO_DATA_PAWN
+        {
+            public uint cbSize;
+            public Guid ClassGuid;
+            public uint DevInst;
+            public IntPtr Reserved;
+        }
+
+        [DllImport("kernel32.dll", EntryPoint = "CreateFileW", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern SafeFileHandle CreateFilePawnIo(
+            string lpFileName, uint dwDesiredAccess, uint dwShareMode,
+            IntPtr lpSecurityAttributes, uint dwCreationDisposition,
+            uint dwFlagsAndAttributes, IntPtr hTemplateFile);
+
+        [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr SetupDiGetClassDevsW(IntPtr ClassGuid, string Enumerator, IntPtr hwndParent, uint Flags);
+
+        [DllImport("setupapi.dll", SetLastError = true)]
+        private static extern bool SetupDiEnumDeviceInfo(IntPtr DeviceInfoSet, uint MemberIndex, ref SP_DEVINFO_DATA_PAWN DeviceInfoData);
+
+        [DllImport("setupapi.dll", SetLastError = true)]
+        private static extern bool SetupDiGetDeviceRegistryPropertyW(
+            IntPtr DeviceInfoSet, ref SP_DEVINFO_DATA_PAWN DeviceInfoData, uint Property,
+            out uint PropertyRegDataType, byte[] PropertyBuffer, uint PropertyBufferSize, out uint RequiredSize);
+
+        [DllImport("setupapi.dll", SetLastError = true)]
+        private static extern IntPtr SetupDiCreateDeviceInfoList(ref Guid ClassGuid, IntPtr hwndParent);
+
+        [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool SetupDiCreateDeviceInfoW(
+            IntPtr DeviceInfoSet, string DeviceName, ref Guid ClassGuid,
+            string DeviceDescription, IntPtr hwndParent, uint CreationFlags,
+            ref SP_DEVINFO_DATA_PAWN DeviceInfoData);
+
+        [DllImport("setupapi.dll", SetLastError = true)]
+        private static extern bool SetupDiSetDeviceRegistryPropertyW(
+            IntPtr DeviceInfoSet, ref SP_DEVINFO_DATA_PAWN DeviceInfoData, uint Property,
+            byte[] PropertyBuffer, uint PropertyBufferSize);
+
+        [DllImport("setupapi.dll", SetLastError = true)]
+        private static extern bool SetupDiCallClassInstaller(
+            uint InstallFunction, IntPtr DeviceInfoSet, ref SP_DEVINFO_DATA_PAWN DeviceInfoData);
+
+        [DllImport("setupapi.dll", SetLastError = true)]
+        private static extern bool SetupDiDestroyDeviceInfoList(IntPtr DeviceInfoSet);
+
+        [DllImport("newdev.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool UpdateDriverForPlugAndPlayDevicesW(
+            IntPtr hwndParent, string HardwareId, string FullInfPath,
+            uint InstallFlags, out bool bRebootRequired);
+
+        public static bool IsPawnIoDeviceReady()
+        {
+            try
+            {
+                using (var h = CreateFilePawnIo(@"\\?\GLOBALROOT\Device\PawnIO", 0xC0000000u, 3u, IntPtr.Zero, 3u, 0u, IntPtr.Zero))
+                {
+                    return h != null && !h.IsInvalid;
+                }
+            }
+            catch { return false; }
+        }
+
+        private static bool HasPresentRootPawnIoDevice()
+        {
+            IntPtr set = SetupDiGetClassDevsW(IntPtr.Zero, "ROOT", IntPtr.Zero, 2u | 4u); // DIGCF_PRESENT | DIGCF_ALLCLASSES
+            if (set == IntPtr.Zero || set == new IntPtr(-1)) return false;
+            try
+            {
+                var d = new SP_DEVINFO_DATA_PAWN { cbSize = (uint)Marshal.SizeOf(typeof(SP_DEVINFO_DATA_PAWN)) };
+                byte[] buf = new byte[512];
+                for (uint i = 0; SetupDiEnumDeviceInfo(set, i, ref d); i++)
+                {
+                    uint rt, req;
+                    if (SetupDiGetDeviceRegistryPropertyW(set, ref d, 1u /* SPDRP_HARDWAREID */, out rt, buf, (uint)buf.Length, out req) && req >= 2)
+                    {
+                        string s = Encoding.Unicode.GetString(buf, 0, (int)Math.Min(req, (uint)buf.Length));
+                        if (s.IndexOf("Root\\PawnIO", StringComparison.OrdinalIgnoreCase) >= 0)
+                            return true;
+                    }
+                }
+                return false;
+            }
+            catch { return false; }
+            finally { SetupDiDestroyDeviceInfoList(set); }
+        }
+
+        private static void TryStartExistingPawnIoService()
+        {
+            try
+            {
+                using (var sc = new ServiceController("PawnIO"))
+                {
+                    if (sc.Status == ServiceControllerStatus.Stopped)
+                    {
+                        sc.Start();
+                        sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromMilliseconds(1500));
+                    }
+                }
+            }
+            catch { }
+        }
+
+        public bool EnsurePawnIoDriverLoaded()
+        {
+            if (IsPawnIoDeviceReady()) return true;
+            if (!IsAdmin || !Environment.Is64BitOperatingSystem) return false;
+
+            // 1. If service already exists in SCM, try starting it directly first
+            TryStartExistingPawnIoService();
+            if (IsPawnIoDeviceReady()) return true;
+
+            // 2. Extract embedded Microsoft WHQL-signed PawnIO driver (pawnio.inf + PawnIO.cat + PawnIO.sys) & bind to Root\PawnIO
+            string tmpDir = Path.Combine(Path.GetTempPath(), "LapTool_PawnIO_" + Process.GetCurrentProcess().Id);
+            try
+            {
+                Directory.CreateDirectory(tmpDir);
+                var asm = Assembly.GetExecutingAssembly();
+                string[] files = new[] { "pawnio.inf", "PawnIO.cat", "PawnIO.sys" };
+                foreach (string fn in files)
+                {
+                    using (var rs = asm.GetManifestResourceStream(fn))
+                    {
+                        if (rs == null) return false;
+                        using (var fs = new FileStream(Path.Combine(tmpDir, fn), FileMode.Create, FileAccess.Write, FileShare.Read))
+                        {
+                            rs.CopyTo(fs);
+                        }
+                    }
+                }
+
+                string infPath = Path.Combine(tmpDir, "pawnio.inf");
+
+                // Register Root\PawnIO software device node if not already present
+                if (!HasPresentRootPawnIoDevice())
+                {
+                    Guid swCls = new Guid("62f9c741-b25a-46ce-b54c-9bccce08b6f2"); // SoftwareDevice
+                    IntPtr devSet = SetupDiCreateDeviceInfoList(ref swCls, IntPtr.Zero);
+                    if (devSet != IntPtr.Zero && devSet != new IntPtr(-1))
+                    {
+                        try
+                        {
+                            var devData = new SP_DEVINFO_DATA_PAWN { cbSize = (uint)Marshal.SizeOf(typeof(SP_DEVINFO_DATA_PAWN)) };
+                            if (SetupDiCreateDeviceInfoW(devSet, "PawnIO", ref swCls, "PawnIO", IntPtr.Zero, 1u /* DICD_GENERATE_ID */, ref devData))
+                            {
+                                byte[] hwIdBytes = Encoding.Unicode.GetBytes("Root\\PawnIO\0\0");
+                                if (SetupDiSetDeviceRegistryPropertyW(devSet, ref devData, 1u /* SPDRP_HARDWAREID */, hwIdBytes, (uint)hwIdBytes.Length))
+                                {
+                                    SetupDiCallClassInstaller(0x19u /* DIF_REGISTERDEVICE */, devSet, ref devData);
+                                }
+                            }
+                        }
+                        finally { SetupDiDestroyDeviceInfoList(devSet); }
+                    }
+                }
+
+                bool rebootReq;
+                UpdateDriverForPlugAndPlayDevicesW(IntPtr.Zero, "Root\\PawnIO", infPath, 1u | 4u /* INSTALLFLAG_FORCE | INSTALLFLAG_NONINTERACTIVE */, out rebootReq);
+
+                if (!IsPawnIoDeviceReady())
+                {
+                    // Fallback via pnputil for stripped/custom Windows builds
+                    try
+                    {
+                        var psi = new ProcessStartInfo("pnputil.exe", "/add-driver \"" + infPath + "\" /install")
+                        {
+                            CreateNoWindow = true,
+                            UseShellExecute = false,
+                            WindowStyle = ProcessWindowStyle.Hidden
+                        };
+                        using (var p = Process.Start(psi))
+                        {
+                            if (p != null) p.WaitForExit(8000);
+                        }
+                    }
+                    catch { }
+                    TryStartExistingPawnIoService();
+                }
+            }
+            catch { }
+            finally
+            {
+                try { if (Directory.Exists(tmpDir)) Directory.Delete(tmpDir, true); } catch { }
+            }
+
+            return IsPawnIoDeviceReady();
+        }
+
+        public bool EnsurePawnIoAndReinit()
+        {
+            bool ok = EnsurePawnIoDriverLoaded();
+            ReinitSensors();
+            return ok;
+        }
+
         private void InitLibreHardwareMonitor()
         {
             try
             {
-                _computer = new Computer
+                // Auto-load WHQL-signed PawnIO kernel driver offline so Intel MSR, AMD Ryzen SMU, Desktop SuperIO & Laptop EC sensors work immediately on all machines
+                EnsurePawnIoDriverLoaded();
+
+                // Stage 1 (Fast <0.4s): Open CPU, GPU, Motherboard (SuperIO/EC) & Controllers FIRST without touching sleeping HDDs or slow SMBus SPD
+                var comp = new Computer
                 {
                     IsCpuEnabled = true,
                     IsGpuEnabled = true,
-                    IsMemoryEnabled = true,
                     IsMotherboardEnabled = true,
                     IsControllerEnabled = true,
-                    IsStorageEnabled = true,
-                    IsBatteryEnabled = true
+                    IsMemoryEnabled = false,
+                    IsStorageEnabled = false,
+                    IsBatteryEnabled = false
                 };
-                _computer.Open();
+                comp.Open();
+                lock (_lhmLock)
+                {
+                    _computer = comp;
+                }
+
+                // Stage 2 (Non-blocking background): Open Storage temperature sensors separately so sleeping/bad-sector HDDs never block CPU/GPU temps!
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    try
+                    {
+                        var stComp = new Computer { IsStorageEnabled = true };
+                        stComp.Open();
+                        lock (_storageLhmLock)
+                        {
+                            if (_disposed) { try { stComp.Close(); } catch { } return; }
+                            var old = _storageComputer;
+                            _storageComputer = stComp;
+                            if (old != null) { try { old.Close(); } catch { } }
+                        }
+                    }
+                    catch { }
+                });
             }
             catch { }
         }
@@ -534,12 +770,17 @@ namespace LapDoctor
 
         public void ReinitSensors()
         {
-            lock (_lock)
+            lock (_lhmLock)
             {
                 try { if (_computer != null) _computer.Close(); } catch { }
                 _computer = null;
-                InitLibreHardwareMonitor();
             }
+            lock (_storageLhmLock)
+            {
+                try { if (_storageComputer != null) _storageComputer.Close(); } catch { }
+                _storageComputer = null;
+            }
+            InitLibreHardwareMonitor();
             PollRealtime(null);
         }
 
@@ -2392,134 +2633,272 @@ namespace LapDoctor
                 double ramUsedGb = Math.Round((totalPhys - availPhys) / 1073741824.0, 2);
                 if (TotalRamGb <= 0) TotalRamGb = Math.Round(totalPhys / 1073741824.0, 1);
 
-                // 3. LibreHardwareMonitor Sensors (CPU Temp/Power, GPU Temp/Clock/Load/Power/VRAM/Fan, Storage Temps, Motherboard Fans)
-                double cpuTemp = 0, cpuPower = 0;
+                // 3. LibreHardwareMonitor Sensors (CPU Temp/Power, GPU Temp/Clock/Load/Power/VRAM/Fan, Storage Temps, Motherboard/SuperIO/EC Temps & Fans)
+                double cpuTemp = 0, cpuPower = 0, cpuGraphicsTemp = 0;
+                int bestCpuTempTier = 0;
                 bool hasRealCpuTemp = false;
-                double gpuLoad = 0, gpuTemp = 0, gpuHotSpot = 0, gpuClock = 0, gpuMemClock = 0, gpuPower = 0, vramUsedGb = 0;
+                double boardCpuTemp = 0, boardSysTemp = 0, ecGpuTemp = 0;
+
+                bool foundDiscreteGpu = false;
+                double dGpuLoad = 0, dGpuTemp = 0, dGpuHotSpot = 0, dGpuClock = 0, dGpuMemClock = 0, dGpuPower = 0, dVramUsedGb = 0, dGpuVolt = 0;
+                double iGpuLoad = 0, iGpuTemp = 0, iGpuHotSpot = 0, iGpuClock = 0, iGpuMemClock = 0, iGpuPower = 0, iVramUsedGb = 0, iGpuVolt = 0;
+
                 double fan1 = 0, fan2 = 0;
                 var fansList = new List<Dictionary<string, object>>();
                 string fanSource = "";
-                double v12 = 0, v5 = 0, v33 = 0, vcore = 0, gpuVolt = 0;
+                double v12 = 0, v5 = 0, v33 = 0, vcore = 0;
                 var diskTempList = new List<double>();
                 double maxDiskTemp = 0;
 
-                if (_computer != null)
+                Action<IHardware> updateTree = null;
+                updateTree = (node) =>
                 {
-                    foreach (var hw in _computer.Hardware)
+                    if (node == null) return;
+                    try { node.Update(); } catch { }
+                    var subs = node.SubHardware;
+                    if (subs != null)
                     {
-                        try { hw.Update(); } catch { continue; }
-                        if (hw.HardwareType == HardwareType.Cpu)
+                        for (int si = 0; si < subs.Length; si++) updateTree(subs[si]);
+                    }
+                };
+
+                Action<IHardware, List<ISensor>> collectSensors = null;
+                collectSensors = (node, acc) =>
+                {
+                    if (node == null) return;
+                    var sens = node.Sensors;
+                    if (sens != null)
+                    {
+                        for (int si = 0; si < sens.Length; si++) acc.Add(sens[si]);
+                    }
+                    var subs = node.SubHardware;
+                    if (subs != null)
+                    {
+                        for (int si = 0; si < subs.Length; si++) collectSensors(subs[si], acc);
+                    }
+                };
+
+                lock (_lhmLock)
+                {
+                    if (_computer != null)
+                    {
+                        var allSensors = new List<ISensor>(64);
+                        foreach (var hw in _computer.Hardware)
                         {
-                            double lhmCpuLoad = 0;
-                            foreach (var s in hw.Sensors)
+                            updateTree(hw);
+                            allSensors.Clear();
+                            collectSensors(hw, allSensors);
+
+                            if (hw.HardwareType == HardwareType.Cpu)
                             {
-                                if (!s.Value.HasValue) continue;
-                                float v = s.Value.Value;
-                                if (s.SensorType == SensorType.Temperature && v > 1 && v < 130)
+                                double lhmCpuLoad = 0;
+                                foreach (var s in allSensors)
                                 {
-                                    if (s.Name.Contains("Package") || s.Name.Contains("Core Max") || s.Name.Contains("Tctl") || v > cpuTemp)
+                                    if (!s.Value.HasValue) continue;
+                                    float v = s.Value.Value;
+                                    string sn = s.Name ?? "";
+                                    if (s.SensorType == SensorType.Temperature && v > 1f && v < 130f)
                                     {
-                                        cpuTemp = v;
-                                        hasRealCpuTemp = true;
+                                        // CRITICAL: Exclude "Distance to TjMax" sensors (which report 100 - temp and invert readings!)
+                                        if (sn.IndexOf("Distance", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+
+                                        if (sn.IndexOf("Graphics", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            if (v > cpuGraphicsTemp) cpuGraphicsTemp = v;
+                                            continue;
+                                        }
+
+                                        int tier = 1;
+                                        if (sn.IndexOf("Package", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                            sn.IndexOf("Tctl", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                            sn.IndexOf("Tdie", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                            sn.IndexOf("Core Max", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            tier = 3;
+                                        }
+                                        else if (sn.IndexOf("CCDs", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 sn.IndexOf("Average", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 sn.IndexOf("CCD1", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 sn.IndexOf("CCD2", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            tier = 2;
+                                        }
+
+                                        if (tier > bestCpuTempTier || (tier == bestCpuTempTier && v > cpuTemp))
+                                        {
+                                            bestCpuTempTier = tier;
+                                            cpuTemp = v;
+                                            hasRealCpuTemp = true;
+                                        }
+                                    }
+                                    else if (s.SensorType == SensorType.Power && v > 0f && v < 500f)
+                                    {
+                                        if (sn.IndexOf("Package", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                            sn.IndexOf("Total", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                            sn.IndexOf("Cores", StringComparison.OrdinalIgnoreCase) >= 0 && cpuPower == 0 ||
+                                            cpuPower == 0)
+                                        {
+                                            if (sn.IndexOf("Package", StringComparison.OrdinalIgnoreCase) >= 0 || sn.IndexOf("Total", StringComparison.OrdinalIgnoreCase) >= 0 || v > cpuPower)
+                                                cpuPower = v;
+                                        }
+                                    }
+                                    else if (s.SensorType == SensorType.Load && sn.IndexOf("Total", StringComparison.OrdinalIgnoreCase) >= 0)
+                                    {
+                                        lhmCpuLoad = v;
                                     }
                                 }
-                                else if (s.SensorType == SensorType.Power && (s.Name.Contains("Package") || s.Name.Contains("Total") || cpuPower == 0))
+                                if (!hasRealCpuTemp && cpuGraphicsTemp > 1f)
                                 {
-                                    if (v > 0 && v < 500) cpuPower = v;
+                                    cpuTemp = cpuGraphicsTemp;
+                                    hasRealCpuTemp = true;
                                 }
-                                else if (s.SensorType == SensorType.Load && s.Name.Contains("Total"))
-                                {
-                                    lhmCpuLoad = v;
-                                }
+                                if (totalCpuLoad <= 0.1 && lhmCpuLoad > 0) totalCpuLoad = lhmCpuLoad;
                             }
-                            if (totalCpuLoad <= 0.1 && lhmCpuLoad > 0) totalCpuLoad = lhmCpuLoad;
-                        }
-                        else if (hw.HardwareType == HardwareType.GpuNvidia || hw.HardwareType == HardwareType.GpuAmd || hw.HardwareType == HardwareType.GpuIntel)
-                        {
-                            bool isDiscrete = hw.HardwareType == HardwareType.GpuNvidia ||
-                                              (hw.HardwareType == HardwareType.GpuAmd && (hw.Name.IndexOf("RX ", StringComparison.OrdinalIgnoreCase) >= 0 || hw.Name.IndexOf("Radeon Pro", StringComparison.OrdinalIgnoreCase) >= 0)) ||
-                                              (hw.HardwareType == HardwareType.GpuIntel && (hw.Name.IndexOf("Arc A", StringComparison.OrdinalIgnoreCase) >= 0 || hw.Name.IndexOf("Arc B", StringComparison.OrdinalIgnoreCase) >= 0));
-                            // Prefer discrete GPU for primary GPU telemetry, or take first if only iGPU exists
-                            bool useThis = isDiscrete || (gpuClock == 0 && gpuTemp == 0);
-                            foreach (var s in hw.Sensors)
+                            else if (hw.HardwareType == HardwareType.GpuNvidia || hw.HardwareType == HardwareType.GpuAmd || hw.HardwareType == HardwareType.GpuIntel)
                             {
-                                if (!s.Value.HasValue) continue;
-                                float v = s.Value.Value;
-                                if (!useThis) continue;
+                                string hn = hw.Name ?? "";
+                                bool isDiscrete = hw.HardwareType == HardwareType.GpuNvidia ||
+                                                  (hw.HardwareType == HardwareType.GpuAmd && (
+                                                      hn.IndexOf("RX ", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                      hn.IndexOf("Radeon Pro", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                      hn.IndexOf("Radeon R9", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                      hn.IndexOf("Radeon R7", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                      hn.IndexOf("Radeon HD", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                      hn.IndexOf("Radeon VII", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                      hn.IndexOf("Vega 56", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                      hn.IndexOf("Vega 64", StringComparison.OrdinalIgnoreCase) >= 0)) ||
+                                                  (hw.HardwareType == HardwareType.GpuIntel && (
+                                                      hn.IndexOf("Arc A", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                      hn.IndexOf("Arc B", StringComparison.OrdinalIgnoreCase) >= 0));
+                                if (isDiscrete) foundDiscreteGpu = true;
 
-                                if (s.SensorType == SensorType.Temperature)
+                                foreach (var s in allSensors)
                                 {
-                                    if (s.Name.Contains("Hot Spot")) gpuHotSpot = v;
-                                    else if (s.Name.Contains("Core") || gpuTemp == 0) gpuTemp = v;
-                                }
-                                else if (s.SensorType == SensorType.Clock)
-                                {
-                                    if (s.Name.Contains("Core")) gpuClock = v;
-                                    else if (s.Name.Contains("Memory")) gpuMemClock = v;
-                                }
-                                else if (s.SensorType == SensorType.Load)
-                                {
-                                    if (s.Name == "GPU Core" || (s.Name.Contains("D3D 3D") && gpuLoad == 0)) gpuLoad = v;
-                                }
-                                else if (s.SensorType == SensorType.Power)
-                                {
-                                    if (v > gpuPower) gpuPower = v;
-                                }
-                                else if (s.SensorType == SensorType.SmallData)
-                                {
-                                    if ((s.Name.Contains("GPU Memory Used") || s.Name.Contains("D3D Dedicated Memory Used") || (s.Name.Contains("D3D Shared Memory Used") && vramUsedGb == 0)) && v > 0)
-                                        vramUsedGb = Math.Round(v / 1024.0, 2);
-                                }
-                                else if (s.SensorType == SensorType.Fan)
-                                {
-                                    if (v > 0 && v < 20000)
+                                    if (!s.Value.HasValue) continue;
+                                    float v = s.Value.Value;
+                                    string sn = s.Name ?? "";
+
+                                    if (s.SensorType == SensorType.Temperature && v > 1f && v < 130f)
                                     {
-                                        fansList.Add(new Dictionary<string, object> { { "name", "Quạt GPU" + (string.IsNullOrWhiteSpace(s.Name) ? "" : " (" + s.Name + ")") }, { "rpm", Math.Round(v, 0) } });
+                                        if (sn.IndexOf("Hot Spot", StringComparison.OrdinalIgnoreCase) >= 0 || sn.IndexOf("HotSpot", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            if (isDiscrete) { if (v > dGpuHotSpot) dGpuHotSpot = v; }
+                                            else { if (v > iGpuHotSpot) iGpuHotSpot = v; }
+                                        }
+                                        else if (sn.IndexOf("Core", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 sn.IndexOf("Edge", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 sn.IndexOf("GPU", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 sn.IndexOf("SoC", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 sn.IndexOf("VR", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            if (isDiscrete)
+                                            {
+                                                if (sn.IndexOf("Core", StringComparison.OrdinalIgnoreCase) >= 0 || sn.IndexOf("Edge", StringComparison.OrdinalIgnoreCase) >= 0 || dGpuTemp == 0)
+                                                    dGpuTemp = v;
+                                            }
+                                            else
+                                            {
+                                                if (sn.IndexOf("Core", StringComparison.OrdinalIgnoreCase) >= 0 || sn.IndexOf("Edge", StringComparison.OrdinalIgnoreCase) >= 0 || iGpuTemp == 0)
+                                                    iGpuTemp = v;
+                                            }
+                                        }
+                                        else
+                                        {
+                                            if (isDiscrete && dGpuTemp == 0) dGpuTemp = v;
+                                            else if (!isDiscrete && iGpuTemp == 0) iGpuTemp = v;
+                                        }
+                                    }
+                                    else if (s.SensorType == SensorType.Clock && v > 0f)
+                                    {
+                                        if (sn.IndexOf("Core", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            if (isDiscrete) dGpuClock = v; else if (iGpuClock == 0) iGpuClock = v;
+                                        }
+                                        else if (sn.IndexOf("Memory", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            if (isDiscrete) dGpuMemClock = v; else if (iGpuMemClock == 0) iGpuMemClock = v;
+                                        }
+                                    }
+                                    else if (s.SensorType == SensorType.Load && v >= 0f)
+                                    {
+                                        if (sn == "GPU Core" || sn.IndexOf("D3D 3D", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            if (isDiscrete) { if (sn == "GPU Core" || dGpuLoad == 0) dGpuLoad = v; }
+                                            else { if (sn == "GPU Core" || iGpuLoad == 0) iGpuLoad = v; }
+                                        }
+                                    }
+                                    else if (s.SensorType == SensorType.Power && v > 0f && v < 1000f)
+                                    {
+                                        if (isDiscrete) { if (v > dGpuPower) dGpuPower = v; }
+                                        else { if (v > iGpuPower) iGpuPower = v; }
+                                    }
+                                    else if (s.SensorType == SensorType.SmallData && v > 0f)
+                                    {
+                                        if (sn.IndexOf("GPU Memory Used", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                            sn.IndexOf("D3D Dedicated Memory Used", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                            sn.IndexOf("D3D Shared Memory Used", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            double gb = Math.Round(v / 1024.0, 2);
+                                            if (isDiscrete) { if (sn.IndexOf("Shared", StringComparison.OrdinalIgnoreCase) < 0 || dVramUsedGb == 0) dVramUsedGb = gb; }
+                                            else { if (iVramUsedGb == 0) iVramUsedGb = gb; }
+                                        }
+                                    }
+                                    else if (s.SensorType == SensorType.Fan && v > 0f && v < 20000f)
+                                    {
+                                        fansList.Add(new Dictionary<string, object> { { "name", "Quạt GPU" + (string.IsNullOrWhiteSpace(sn) ? "" : " (" + sn + ")") }, { "rpm", Math.Round(v, 0) } });
                                         if (string.IsNullOrEmpty(fanSource)) fanSource = "GPU Sensor";
                                         if (fan2 == 0) fan2 = v;
                                         else if (fan1 == 0) fan1 = v;
                                     }
-                                }
-                                else if (s.SensorType == SensorType.Voltage && v > 0.1f && v < 3.0f && gpuVolt == 0)
-                                {
-                                    gpuVolt = Math.Round(v, 3);
-                                }
-                            }
-                        }
-                        else if (hw.HardwareType == HardwareType.Motherboard)
-                        {
-                            foreach (var s in hw.Sensors)
-                            {
-                                if (s.SensorType == SensorType.Fan && s.Value.HasValue && s.Value.Value > 0 && s.Value.Value < 20000)
-                                {
-                                    fansList.Add(new Dictionary<string, object> { { "name", s.Name ?? "Quạt hệ thống" }, { "rpm", Math.Round(s.Value.Value, 0) } });
-                                    if (string.IsNullOrEmpty(fanSource)) fanSource = "EC / Mainboard";
-                                    if (fan1 == 0) fan1 = s.Value.Value;
-                                    else if (fan2 == 0) fan2 = s.Value.Value;
+                                    else if (s.SensorType == SensorType.Voltage && v > 0.1f && v < 3.0f)
+                                    {
+                                        if (isDiscrete && dGpuVolt == 0) dGpuVolt = Math.Round(v, 3);
+                                        else if (!isDiscrete && iGpuVolt == 0) iGpuVolt = Math.Round(v, 3);
+                                    }
                                 }
                             }
-                            foreach (var sub in hw.SubHardware)
+                            else if (hw.HardwareType == HardwareType.Motherboard || hw.HardwareType == HardwareType.EmbeddedController || hw.HardwareType == HardwareType.Cooler)
                             {
-                                try { sub.Update(); } catch { continue; }
-                                foreach (var s in sub.Sensors)
+                                string srcLbl = hw.HardwareType == HardwareType.EmbeddedController ? "Embedded Controller" : "EC / SuperIO";
+                                foreach (var s in allSensors)
                                 {
                                     if (!s.Value.HasValue) continue;
-                                    if (s.SensorType == SensorType.Fan && s.Value.Value > 0 && s.Value.Value < 20000)
+                                    float vv = s.Value.Value;
+                                    string sn = s.Name ?? "";
+
+                                    if (s.SensorType == SensorType.Fan && vv > 0f && vv < 20000f)
                                     {
-                                        fansList.Add(new Dictionary<string, object> { { "name", s.Name ?? "Quạt hệ thống" }, { "rpm", Math.Round(s.Value.Value, 0) } });
-                                        if (string.IsNullOrEmpty(fanSource)) fanSource = "EC / SuperIO";
-                                        if (fan1 == 0) fan1 = s.Value.Value;
-                                        else if (fan2 == 0) fan2 = s.Value.Value;
+                                        fansList.Add(new Dictionary<string, object> { { "name", string.IsNullOrWhiteSpace(sn) ? "Quạt hệ thống" : sn }, { "rpm", Math.Round(vv, 0) } });
+                                        if (string.IsNullOrEmpty(fanSource)) fanSource = srcLbl;
+                                        if (fan1 == 0) fan1 = vv;
+                                        else if (fan2 == 0) fan2 = vv;
                                     }
-                                    else if (!hasRealCpuTemp && s.SensorType == SensorType.Temperature && s.Name.Contains("CPU") && s.Value.Value > 15 && s.Value.Value < 115)
+                                    else if (s.SensorType == SensorType.Temperature && vv > 10f && vv < 118f && Math.Abs(vv - 127f) > 1f)
                                     {
-                                        cpuTemp = s.Value.Value;
-                                        hasRealCpuTemp = true;
+                                        if (sn.IndexOf("GPU", StringComparison.OrdinalIgnoreCase) >= 0 || sn.IndexOf("VGA", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            if (vv > ecGpuTemp) ecGpuTemp = vv;
+                                        }
+                                        else if (sn.IndexOf("CPU", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 sn.IndexOf("CPUTIN", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 sn.IndexOf("PECI", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 sn.IndexOf("TSI", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 sn.IndexOf("Socket", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 sn.IndexOf("Processor", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 sn.IndexOf("T_Sensor", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            if (vv > boardCpuTemp) boardCpuTemp = vv;
+                                        }
+                                        else if (sn.IndexOf("Temperature #1", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 sn.IndexOf("SYSTIN", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 sn.IndexOf("System", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 sn.IndexOf("Mainboard", StringComparison.OrdinalIgnoreCase) >= 0)
+                                        {
+                                            if (vv > 15f && vv < 105f && boardSysTemp == 0) boardSysTemp = vv;
+                                        }
                                     }
-                                    else if (s.SensorType == SensorType.Voltage && s.Value.Value > 0.2f && s.Value.Value < 16f)
+                                    else if (s.SensorType == SensorType.Voltage && vv > 0.2f && vv < 16f)
                                     {
-                                        float vv = s.Value.Value;
-                                        string sn = s.Name ?? "";
                                         if ((sn.Contains("+12V") || sn.Contains("12V") || (vv >= 10.5f && vv <= 13.5f)) && v12 == 0)
                                             v12 = Math.Round(vv, 2);
                                         else if ((sn.Contains("+5V") || sn.Contains("5V") || (vv >= 4.4f && vv <= 5.6f)) && v5 == 0)
@@ -2531,34 +2910,56 @@ namespace LapDoctor
                                     }
                                 }
                             }
-                        }
-                        else if (hw.HardwareType == HardwareType.EmbeddedController || hw.HardwareType == HardwareType.Cooler)
-                        {
-                            foreach (var s in hw.Sensors)
+                            else if (hw.HardwareType == HardwareType.Storage)
                             {
-                                if (s.SensorType == SensorType.Fan && s.Value.HasValue && s.Value.Value > 0 && s.Value.Value < 20000)
+                                foreach (var s in allSensors)
                                 {
-                                    fansList.Add(new Dictionary<string, object> { { "name", s.Name ?? "Quạt EC" }, { "rpm", Math.Round(s.Value.Value, 0) } });
-                                    if (string.IsNullOrEmpty(fanSource)) fanSource = "Embedded Controller";
-                                    if (fan1 == 0) fan1 = s.Value.Value;
-                                    else if (fan2 == 0) fan2 = s.Value.Value;
-                                }
-                            }
-                        }
-                        else if (hw.HardwareType == HardwareType.Storage)
-                        {
-                            foreach (var s in hw.Sensors)
-                            {
-                                if (s.SensorType == SensorType.Temperature && s.Value.HasValue && s.Value.Value > 0 && s.Value.Value < 120)
-                                {
-                                    double dt = Math.Round(s.Value.Value, 0);
-                                    diskTempList.Add(dt);
-                                    if (dt > maxDiskTemp) maxDiskTemp = dt;
-                                    break;
+                                    if (s.SensorType == SensorType.Temperature && s.Value.HasValue && s.Value.Value > 0 && s.Value.Value < 120)
+                                    {
+                                        string sn = s.Name ?? "";
+                                        if (sn.IndexOf("Warning", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                            sn.IndexOf("Critical", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                            sn.IndexOf("Limit", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                                        double dt = Math.Round(s.Value.Value, 0);
+                                        diskTempList.Add(dt);
+                                        if (dt > maxDiskTemp) maxDiskTemp = dt;
+                                        break;
+                                    }
                                 }
                             }
                         }
                     }
+                }
+
+                // Read non-blocking background Storage temperature sensors if ready
+                if (Monitor.TryEnter(_storageLhmLock))
+                {
+                    try
+                    {
+                        if (_storageComputer != null)
+                        {
+                            foreach (var shw in _storageComputer.Hardware)
+                            {
+                                if (shw.HardwareType != HardwareType.Storage) continue;
+                                try { shw.Update(); } catch { continue; }
+                                foreach (var s in shw.Sensors)
+                                {
+                                    if (s.SensorType == SensorType.Temperature && s.Value.HasValue && s.Value.Value > 0 && s.Value.Value < 120)
+                                    {
+                                        string sn = s.Name ?? "";
+                                        if (sn.IndexOf("Warning", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                            sn.IndexOf("Critical", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                            sn.IndexOf("Limit", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                                        double dt = Math.Round(s.Value.Value, 0);
+                                        diskTempList.Add(dt);
+                                        if (dt > maxDiskTemp) maxDiskTemp = dt;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    finally { Monitor.Exit(_storageLhmLock); }
                 }
 
                 // Laptop OEM WMI Fan fallback (ASUS ATK WMI, HP InstrumentedBIOS, Win32_Fan) when LHM finds no fan sensors
@@ -2575,16 +2976,64 @@ namespace LapDoctor
                     }
                 }
 
-                // Fallback ACPI thermal zone for laptops if LHM MSR wasn't loaded
-                if (!hasRealCpuTemp)
+                // Multi-layer CPU temperature fallback chain:
+                // 1) CPU MSR / Ryzen SMU -> 2) SuperIO / EC CPU sensor -> 3) OEM BIOS WMI / Direct ACPI / ThermalZone -> 4) SuperIO primary board channel
+                if (!hasRealCpuTemp && boardCpuTemp > 10)
                 {
-                    double acpiTemp = ReadAcpiThermalCelsius();
-                    // Ignore dummy constant 27.8°C (301.0K) reported by some desktop BIOSes
-                    if (acpiTemp > 15 && acpiTemp < 115 && Math.Abs(acpiTemp - 27.85) > 0.3)
+                    cpuTemp = boardCpuTemp;
+                    hasRealCpuTemp = true;
+                }
+
+                double fbGpuTemp = 0;
+                if (!hasRealCpuTemp || (foundDiscreteGpu ? dGpuTemp <= 0 : iGpuTemp <= 0))
+                {
+                    double fbCpuTemp = ReadFallbackThermalCelsius(out fbGpuTemp);
+                    if (!hasRealCpuTemp && fbCpuTemp > 10 && fbCpuTemp < 120)
                     {
-                        cpuTemp = acpiTemp;
+                        cpuTemp = fbCpuTemp;
                         hasRealCpuTemp = true;
                     }
+                }
+
+                if (!hasRealCpuTemp && boardSysTemp > 15 && boardSysTemp < 105)
+                {
+                    cpuTemp = boardSysTemp;
+                    hasRealCpuTemp = true;
+                }
+
+                // Resolve GPU telemetry (Discrete GPU preferred; clean fallback for Optimus D3cold sleep & Intel/AMD shared-die iGPUs)
+                double gpuLoad, gpuTemp, gpuHotSpot, gpuClock, gpuMemClock, gpuPower, vramUsedGb, gpuVolt;
+                if (foundDiscreteGpu)
+                {
+                    bool dAwake = dGpuTemp > 0 || dGpuHotSpot > 0 || dGpuClock > 0 || dGpuLoad > 0.5 || dGpuPower > 0.5;
+                    gpuLoad = dAwake ? dGpuLoad : Math.Max(dGpuLoad, iGpuLoad);
+                    gpuClock = dAwake ? dGpuClock : (dGpuClock > 0 ? dGpuClock : iGpuClock);
+                    gpuMemClock = dGpuMemClock > 0 ? dGpuMemClock : iGpuMemClock;
+                    gpuPower = dGpuPower > 0 ? dGpuPower : iGpuPower;
+                    vramUsedGb = dVramUsedGb > 0 ? dVramUsedGb : iVramUsedGb;
+                    gpuVolt = dGpuVolt > 0 ? dGpuVolt : iGpuVolt;
+                    gpuHotSpot = dGpuHotSpot > 0 ? dGpuHotSpot : iGpuHotSpot;
+                    gpuTemp = dGpuTemp > 0 ? dGpuTemp
+                            : (dGpuHotSpot > 0 ? dGpuHotSpot
+                            : (ecGpuTemp > 0 ? ecGpuTemp
+                            : (fbGpuTemp > 0 ? fbGpuTemp
+                            : (iGpuTemp > 0 ? iGpuTemp : (cpuGraphicsTemp > 0 ? cpuGraphicsTemp : 0)))));
+                }
+                else
+                {
+                    gpuLoad = iGpuLoad;
+                    gpuClock = iGpuClock;
+                    gpuMemClock = iGpuMemClock;
+                    gpuPower = iGpuPower;
+                    vramUsedGb = iVramUsedGb;
+                    gpuVolt = iGpuVolt;
+                    gpuHotSpot = iGpuHotSpot;
+                    // On Intel UHD/Iris Xe & AMD Radeon APUs, iGPU shares the CPU package die when no separate GPU diode is exposed
+                    gpuTemp = iGpuTemp > 0 ? iGpuTemp
+                            : (cpuGraphicsTemp > 0 ? cpuGraphicsTemp
+                            : (ecGpuTemp > 0 ? ecGpuTemp
+                            : (fbGpuTemp > 0 ? fbGpuTemp
+                            : (hasRealCpuTemp ? cpuTemp : 0))));
                 }
 
                 // Estimate TDP package power dynamically only if hardware MSR power counter unavailable, flagged transparently
@@ -2693,15 +3142,70 @@ namespace LapDoctor
 
         private double GetFallbackMaxDiskTemp(List<double> diskTempList)
         {
+            double best = 0;
             lock (_lock)
             {
-                if (_diskTemps.Count == 0) return 0;
-                if (diskTempList != null && diskTempList.Count == 0)
+                if (_diskTemps.Count > 0)
                 {
-                    foreach (int t in _diskTemps) diskTempList.Add(t);
+                    if (diskTempList != null && diskTempList.Count == 0)
+                    {
+                        foreach (int t in _diskTemps) diskTempList.Add(t);
+                    }
+                    best = _diskTemps.Max();
                 }
-                return _diskTemps.Max();
+                else if (_cachedWmiStorageTemps.Count > 0 && diskTempList != null && diskTempList.Count == 0)
+                {
+                    diskTempList.AddRange(_cachedWmiStorageTemps);
+                }
+                if (_cachedWmiStorageTemp > best) best = _cachedWmiStorageTemp;
             }
+
+            // Async refresh via MSFT_PhysicalDisk -> MSFT_StorageReliabilityCounter every 10s (works on Intel VMD / RST laptops & never blocks PollRealtime)
+            if ((DateTime.UtcNow - _lastStorageTempPoll).TotalSeconds >= 10 && Interlocked.CompareExchange(ref _storageTempPolling, 1, 0) == 0)
+            {
+                _lastStorageTempPoll = DateTime.UtcNow;
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    try
+                    {
+                        double wmiMax = 0;
+                        var wmiList = new List<double>();
+                        using (var s = new ManagementObjectSearcher(@"root\Microsoft\Windows\Storage", "SELECT * FROM MSFT_PhysicalDisk"))
+                        {
+                            foreach (ManagementObject pd in s.Get())
+                            {
+                                using (pd)
+                                {
+                                    foreach (ManagementObject rc in pd.GetRelated("MSFT_StorageReliabilityCounter"))
+                                    {
+                                        using (rc)
+                                        {
+                                            double t = LowLevelHardware.ToULong(rc["Temperature"]);
+                                            if (t > 0 && t < 115)
+                                            {
+                                                wmiList.Add(t);
+                                                if (t > wmiMax) wmiMax = t;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (wmiMax > 0)
+                        {
+                            lock (_lock)
+                            {
+                                _cachedWmiStorageTemp = wmiMax;
+                                _cachedWmiStorageTemps = wmiList;
+                            }
+                        }
+                    }
+                    catch { }
+                    finally { Interlocked.Exchange(ref _storageTempPolling, 0); }
+                });
+            }
+
+            return best;
         }
 
         private int EstimateSystemFullLoadWatts()
@@ -2756,23 +3260,196 @@ namespace LapDoctor
             return 1200;
         }
 
-        private static double ReadAcpiThermalCelsius()
+        private double ReadFallbackThermalCelsius(out double gpuTempOut)
         {
-            try
+            gpuTempOut = _cachedFallbackGpuTemp;
+            if (_thermalFallbackProvider == "none" && (DateTime.UtcNow - _lastThermalFallbackPoll).TotalSeconds < 15)
+                return 0;
+            if (_thermalFallbackProvider != null && (DateTime.UtcNow - _lastThermalFallbackPoll).TotalMilliseconds < 1500)
+                return _cachedFallbackCpuTemp;
+
+            _lastThermalFallbackPoll = DateTime.UtcNow;
+            double cpuBest = 0;
+            double gpuBest = 0;
+
+            // 1. ASUS Laptop ATK WMI (ROG / TUF / Zephyrus / ZenBook / VivoBook: 0x00120094 = CPU °C, 0x00120097 = GPU °C)
+            if (_thermalFallbackProvider == null || _thermalFallbackProvider == "asus")
             {
-                using (var s = new ManagementObjectSearcher("SELECT HighPrecisionTemperature, Temperature FROM Win32_PerfFormattedData_Counters_ThermalZoneInformation"))
+                try
                 {
-                    double best = 0;
-                    foreach (ManagementObject mo in s.Get())
+                    using (var s = new ManagementObjectSearcher(@"root\wmi", "SELECT * FROM AsusAtkWmi_WMNB"))
                     {
-                        double hp = LowLevelHardware.ToULong(mo["HighPrecisionTemperature"]);
-                        double c = hp > 2000 ? (hp / 10.0 - 273.15) : (LowLevelHardware.ToULong(mo["Temperature"]) - 273.15);
-                        if (c > best && c < 120) best = c;
+                        foreach (ManagementObject obj in s.Get())
+                        {
+                            using (obj)
+                            {
+                                uint[] ids = new uint[] { 0x00120094u, 0x00120097u };
+                                for (int i = 0; i < ids.Length; i++)
+                                {
+                                    try
+                                    {
+                                        var inP = obj.GetMethodParameters("DSTS");
+                                        inP["Device_ID"] = ids[i];
+                                        var outP = obj.InvokeMethod("DSTS", inP, null);
+                                        if (outP != null && outP["device_status"] != null)
+                                        {
+                                            uint raw = Convert.ToUInt32(outP["device_status"]) & 0xFFFFu;
+                                            if (raw > 12 && raw < 120)
+                                            {
+                                                if (i == 0) cpuBest = raw;
+                                                else gpuBest = raw;
+                                            }
+                                        }
+                                    }
+                                    catch { }
+                                }
+                                break;
+                            }
+                        }
                     }
-                    return Math.Round(best, 1);
+                    if (cpuBest > 0 || gpuBest > 0)
+                    {
+                        _thermalFallbackProvider = "asus";
+                        _cachedFallbackCpuTemp = cpuBest;
+                        _cachedFallbackGpuTemp = gpuBest;
+                        gpuTempOut = gpuBest;
+                        return cpuBest;
+                    }
+                }
+                catch { }
+            }
+
+            // 2. HP InstrumentedBIOS Numeric Sensor (Omen / Victus / EliteBook / ProBook / ZBook)
+            if (_thermalFallbackProvider == null || _thermalFallbackProvider == "hp")
+            {
+                try
+                {
+                    using (var s = new ManagementObjectSearcher(@"root\HP\InstrumentedBIOS", "SELECT Name, CurrentReading FROM HP_BIOSNumericSensor"))
+                    {
+                        foreach (ManagementObject obj in s.Get())
+                        {
+                            using (obj)
+                            {
+                                string n = (obj["Name"] ?? "").ToString();
+                                double val = 0;
+                                if (obj["CurrentReading"] != null) double.TryParse(obj["CurrentReading"].ToString(), out val);
+                                if (val <= 10 || val >= 120) continue;
+                                if ((n.IndexOf("CPU", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("Processor", StringComparison.OrdinalIgnoreCase) >= 0) && val > cpuBest)
+                                    cpuBest = val;
+                                else if ((n.IndexOf("GPU", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("Graphics", StringComparison.OrdinalIgnoreCase) >= 0) && val > gpuBest)
+                                    gpuBest = val;
+                            }
+                        }
+                    }
+                    if (cpuBest > 0 || gpuBest > 0)
+                    {
+                        _thermalFallbackProvider = "hp";
+                        _cachedFallbackCpuTemp = Math.Round(cpuBest, 1);
+                        _cachedFallbackGpuTemp = Math.Round(gpuBest, 1);
+                        gpuTempOut = _cachedFallbackGpuTemp;
+                        return _cachedFallbackCpuTemp;
+                    }
+                }
+                catch { }
+            }
+
+            // 3. Direct Kernel ACPI Thermal Zone (root\wmi MSAcpi_ThermalZoneTemperature — works even when PerfCounters are broken!)
+            if (_thermalFallbackProvider == null || _thermalFallbackProvider == "acpi_wmi")
+            {
+                try
+                {
+                    using (var s = new ManagementObjectSearcher(@"root\wmi", "SELECT CurrentTemperature FROM MSAcpi_ThermalZoneTemperature"))
+                    {
+                        foreach (ManagementObject mo in s.Get())
+                        {
+                            using (mo)
+                            {
+                                double raw = LowLevelHardware.ToULong(mo["CurrentTemperature"]);
+                                // Skip hardcoded dummy 3010 (27.85°C = 301.0K) & 2732 (0.0°C)
+                                if (raw <= 2750 || Math.Abs(raw - 3010) <= 1) continue;
+                                double c = raw / 10.0 - 273.15;
+                                if (c > 12 && c < 120 && c > cpuBest) cpuBest = c;
+                            }
+                        }
+                    }
+                    if (cpuBest > 0)
+                    {
+                        _thermalFallbackProvider = "acpi_wmi";
+                        _cachedFallbackCpuTemp = Math.Round(cpuBest, 1);
+                        return _cachedFallbackCpuTemp;
+                    }
+                }
+                catch { }
+            }
+
+            // 4. Windows ThermalZone PerfCounters (Formatted & Raw)
+            if (_thermalFallbackProvider == null || _thermalFallbackProvider == "perf_fmt" || _thermalFallbackProvider == "perf_raw")
+            {
+                string[] classes = _thermalFallbackProvider == "perf_raw"
+                    ? new[] { "Win32_PerfRawData_Counters_ThermalZoneInformation" }
+                    : (_thermalFallbackProvider == "perf_fmt"
+                        ? new[] { "Win32_PerfFormattedData_Counters_ThermalZoneInformation" }
+                        : new[] { "Win32_PerfFormattedData_Counters_ThermalZoneInformation", "Win32_PerfRawData_Counters_ThermalZoneInformation" });
+                for (int ci = 0; ci < classes.Length; ci++)
+                {
+                    try
+                    {
+                        using (var s = new ManagementObjectSearcher(@"root\cimv2", "SELECT HighPrecisionTemperature, Temperature FROM " + classes[ci]))
+                        {
+                            foreach (ManagementObject mo in s.Get())
+                            {
+                                using (mo)
+                                {
+                                    double hp = LowLevelHardware.ToULong(mo["HighPrecisionTemperature"]);
+                                    double t = LowLevelHardware.ToULong(mo["Temperature"]);
+                                    if (Math.Abs(hp - 3010) <= 1 || Math.Abs(t - 301) <= 0.1) continue;
+                                    double c = hp > 2000 ? (hp / 10.0 - 273.15) : (t > 200 ? (t - 273.15) : t);
+                                    if (c > 12 && c < 120 && c > cpuBest) cpuBest = c;
+                                }
+                            }
+                        }
+                        if (cpuBest > 0)
+                        {
+                            _thermalFallbackProvider = classes[ci].Contains("Raw") ? "perf_raw" : "perf_fmt";
+                            _cachedFallbackCpuTemp = Math.Round(cpuBest, 1);
+                            return _cachedFallbackCpuTemp;
+                        }
+                    }
+                    catch { }
                 }
             }
-            catch { return 0; }
+
+            // 5. SMBIOS / Dell / Lenovo CIM Temperature Probe
+            if (_thermalFallbackProvider == null || _thermalFallbackProvider == "probe")
+            {
+                try
+                {
+                    using (var s = new ManagementObjectSearcher(@"root\cimv2", "SELECT CurrentReading FROM Win32_TemperatureProbe"))
+                    {
+                        foreach (ManagementObject mo in s.Get())
+                        {
+                            using (mo)
+                            {
+                                if (mo["CurrentReading"] == null) continue;
+                                double raw = Convert.ToDouble(mo["CurrentReading"]);
+                                double c = raw > 200 ? (raw / 10.0) : raw;
+                                if (c > 12 && c < 120 && c > cpuBest) cpuBest = c;
+                            }
+                        }
+                    }
+                    if (cpuBest > 0)
+                    {
+                        _thermalFallbackProvider = "probe";
+                        _cachedFallbackCpuTemp = Math.Round(cpuBest, 1);
+                        return _cachedFallbackCpuTemp;
+                    }
+                }
+                catch { }
+            }
+
+            _thermalFallbackProvider = "none";
+            _cachedFallbackCpuTemp = 0;
+            return 0;
         }
 
         // ===================== SYSTEM HELPERS =====================
@@ -3664,6 +4341,7 @@ namespace LapDoctor
             try { if (_pollTimer != null) _pollTimer.Dispose(); } catch { }
             try { ResetAllFanControls(); } catch { }
             try { if (_computer != null) _computer.Close(); } catch { }
+            try { if (_storageComputer != null) _storageComputer.Close(); } catch { }
             foreach (var c in _threadPerfCounters) { try { c.Dispose(); } catch { } }
             foreach (var c in _threadLoadCounters) { try { c.Dispose(); } catch { } }
             try { if (_totalCpuUtility != null) _totalCpuUtility.Dispose(); } catch { }

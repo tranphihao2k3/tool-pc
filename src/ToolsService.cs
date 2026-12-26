@@ -4953,6 +4953,16 @@ Write-Output ('RESULT_CODE=' + $instRes.ResultCode + ' REBOOT=' + $instRes.Reboo
             if (!_hw.IsAdmin)
                 return Fail("Cài driver cảm biến PawnIO yêu cầu quyền Quản trị viên (Admin).");
 
+            // 0. Instant 100% offline install from embedded Microsoft WHQL-signed PawnIO driver inside LapTool.exe!
+            if (_hw.EnsurePawnIoAndReinit())
+            {
+                var liveFast = _hw.GetLiveSnapshot();
+                bool gotV = liveFast.ContainsKey("hasPsuVoltages") && Convert.ToBoolean(liveFast["hasPsuVoltages"]);
+                bool gotT = liveFast.ContainsKey("hasCpuTemp") && Convert.ToBoolean(liveFast["hasCpuTemp"]);
+                if (gotV || gotT || HardwareService.IsPawnIoDeviceReady())
+                    return Ok("Đã nạp trực tiếp Driver cảm biến PawnIO (chữ ký số Microsoft WHQL tích hợp sẵn, không cần mạng) và kích hoạt đọc nhiệt độ / điện áp thành công!");
+            }
+
             // 1. Try cached installer in apps\pawnio\ first (offline USB support)
             string subDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "apps", "pawnio");
             string cachedExe = null;
