@@ -1,6 +1,6 @@
 # Nhật Ký Phiên Bản (Changelog) — LapTool (`LapLapCanTho.store`)
 
-Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và sửa lỗi phần cứng từ phiên bản đầu tiên **`v1.0.0`** đến **`v1.2.29`**.
+Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và sửa lỗi phần cứng từ phiên bản đầu tiên **`v1.0.0`** đến **`v1.2.30`**.
 
 ---
 
@@ -8,6 +8,7 @@ Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và s�
 
 | Phiên bản | Ngày | Nhóm thay đổi chính | Tóm tắt nổi bật |
 | :--- | :---: | :--- | :--- |
+| **[v1.2.30](#v1230--2026-12-27)** | 2026-12-27 | Cài Driver · UI | Thêm tab **Cài Driver** tối giản: quét tức thì driver cơ bản từ Device Manager (`SetupAPI` ~0.12s), tự bắt driver thiếu/lỗi, tải & cài trực tiếp từ Microsoft Update/Catalog kèm tiến độ realtime & tự cập nhật trạng thái |
 | **[v1.2.29](#v1229--2026-12-26)** | 2026-12-26 | QR Báo cáo · Cảm biến nhiệt | Thêm **Mã QR Báo cáo nhanh** offline 100% theo **Mẫu Thu laptop** & nhúng sẵn driver **PawnIO (Microsoft WHQL)** tự nạp offline + 5 tầng đọc nhiệt độ mọi Laptop/PC |
 | **[v1.2.28](#v1228--2026-12-23)** | 2026-12-23 | Burn-In 24H | Thêm tùy chọn tick **Test VGA (3D)** (tắt để chạy 0% GPU), siết chặt tự ngắt quá nhiệt GPU cho cả iGPU/dGPU & tối ưu nền 3D mượt 30–60 FPS |
 | **[v1.2.27](#v1227--2026-12-23)** | 2026-12-23 | UI · Tổng quan · Test | Chỉ số sức khỏe hiện `??` khi đang tải & hiệu ứng đếm tăng dần khi tải xong; làm gọn danh sách Test chức năng (bỏ dòng mô tả dài) |
@@ -45,6 +46,12 @@ Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và s�
 ---
 
 ## Chi tiết cập nhật theo từng phiên bản
+
+### `v1.2.30` — 2026-12-27
+- **Tab Cài Driver toàn máy (Giao diện tối giản & Quét siêu tốc):**
+  - Đọc trực tiếp Device Manager qua Win32 `SetupAPI` (`setupapi.dll` + `cfgmgr32.dll`) và Registry trong `~0.12s`, lọc gọn nhóm **Driver cơ bản** (*Đồ họa GPU, Wi-Fi/LAN/Bluetooth, Âm thanh, Chipset & USB chính, Ổ cứng & Thẻ nhớ, Camera/Touchpad/Phím nóng hãng*) cùng toàn bộ thiết bị đang thiếu/lỗi chấm than vàng.
+  - Tự động dò gói `.cab` song song trên **Microsoft Update Catalog** theo `Hardware ID` khi phát hiện thiết bị thiếu driver, kết hợp tùy chọn **Tìm bản mới** qua **Windows Update Agent** (`Type='Driver'`).
+  - Tải & cài đặt trực tiếp kèm thanh tiến trình realtime trên từng dòng thiết bị, tự động quét lại và cập nhật trạng thái ngay sau khi cài xong; tích hợp **Cài từ USB** (`pnputil`) và **Sao lưu Driver** (`dism`).
 
 ### `v1.2.29` — 2026-12-26
 - **Mã QR Báo cáo nhanh & Chuẩn hoá "Mẫu Thu laptop":**

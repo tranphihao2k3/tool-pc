@@ -98,6 +98,7 @@ $cscArgs = @(
     "/win32icon:$src\app.ico",
     "/win32manifest:$src\app.manifest",
     "/out:$outExe",
+    "/r:Microsoft.CSharp.dll",
     "/r:System.dll",
     "/r:System.Core.dll",
     "/r:System.Drawing.dll",
@@ -147,6 +148,7 @@ $cscArgs = @(
     "$src\EventLogService.cs",
     "$src\ToolsService.cs",
     "$src\AppInstallerService.cs",
+    "$src\DriverService.cs",
     "$src\UpdateService.cs",
     "$src\LocalApiServer.cs",
     "$src\Program.cs"

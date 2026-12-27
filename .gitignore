@@ -2,6 +2,7 @@
 logs/
 reports/
 apps/
+/drivers/
 transfers/
 lunar_notes.txt
 tools/furmark/*

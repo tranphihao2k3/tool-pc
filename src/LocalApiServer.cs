@@ -17,6 +17,7 @@ namespace LapDoctor
         private readonly BurnInService _burnIn;
         private readonly ToolsService _tools;
         private readonly AppInstallerService _apps;
+        private readonly DriverService _drivers;
         private readonly MediaControlService _media;
         private readonly PhoneLinkService _phone = new PhoneLinkService();
         private readonly EventLogService _events = new EventLogService();
@@ -51,6 +52,7 @@ namespace LapDoctor
             _burnIn = new BurnInService(hw);
             _tools = tools;
             _apps = apps;
+            _drivers = new DriverService(hw);
             _media = new MediaControlService(hw != null && hw.IsAdmin);
             _uiHtml = uiHtml ?? "<h1>LapDoctor UI Missing</h1>";
 
@@ -362,6 +364,52 @@ namespace LapDoctor
                 if (path == "/api/apps/open-dir")
                 {
                     return _apps.OpenSaveDirectory();
+                }
+                if (path == "/api/drivers/state")
+                {
+                    return _drivers.GetStateSnapshot();
+                }
+                if (path == "/api/drivers/progress")
+                {
+                    return _drivers.GetProgressSnapshot();
+                }
+                if (path == "/api/drivers/scan")
+                {
+                    var args = JsonLite.ParseFlatObject(body);
+                    bool online = true;
+                    if (args.ContainsKey("online") && (args["online"] == "false" || args["online"] == "0"))
+                        online = false;
+                    return _drivers.StartScanAsync(online);
+                }
+                if (path == "/api/drivers/install")
+                {
+                    var args = JsonLite.ParseFlatObject(body);
+                    string ids = args.ContainsKey("ids") ? args["ids"] : "";
+                    return _drivers.StartInstallAsync(ids);
+                }
+                if (path == "/api/drivers/stop")
+                {
+                    return _drivers.StopCurrentWork();
+                }
+                if (path == "/api/drivers/backup")
+                {
+                    var args = JsonLite.ParseFlatObject(body);
+                    string folder = args.ContainsKey("folder") ? args["folder"] : "";
+                    return _drivers.StartBackupAsync(folder);
+                }
+                if (path == "/api/drivers/restore-pick")
+                {
+                    if (PickAppsFolderCallback != null)
+                    {
+                        string picked = PickAppsFolderCallback(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "drivers"));
+                        if (!string.IsNullOrEmpty(picked))
+                            return _drivers.StartRestoreFolderAsync(picked);
+                    }
+                    return new Dictionary<string, object> { { "ok", false }, { "message", "Đã hủy chọn thư mục driver." } };
+                }
+                if (path == "/api/drivers/open-dir")
+                {
+                    return _drivers.OpenDriversFolder();
                 }
                 if (path == "/api/open-url")
                 {
@@ -725,6 +773,7 @@ namespace LapDoctor
             _running = false;
             try { StorageDeepInspector.CleanupTempBenchmarkFiles(); } catch { }
             try { _updater.Dispose(); } catch { }
+            try { _drivers.Dispose(); } catch { }
             try { _burnIn.Dispose(); } catch { }
             try { _phone.Dispose(); } catch { }
             try { _listener.Stop(); } catch { }
