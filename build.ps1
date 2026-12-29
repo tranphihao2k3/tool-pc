@@ -149,7 +149,13 @@ $cscArgs = @(
     "$src\ToolsService.cs",
     "$src\AppInstallerService.cs",
     "$src\DriverService.cs",
+    "$src\DriverSources.cs",
     "$src\UpdateService.cs",
+    "/res:$src\Deployment.ps1,Deployment.ps1",
+    "/res:$src\Direct.ps1,Direct.ps1",
+    "/res:$src\SetupMedia.ps1,SetupMedia.ps1",
+    "$src\FreshSetup.cs",
+    "$src\Deployment.cs",
     "$src\LocalApiServer.cs",
     "$src\Program.cs"
 )

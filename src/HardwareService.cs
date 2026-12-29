@@ -55,6 +55,15 @@ namespace LapDoctor
 
         public bool IsAdmin { get; private set; }
         public bool IsReady { get { return _isReady; } }
+        // Burn-in must never substitute a board/system temperature for the CPU.
+        internal sealed class ThermalReading
+        {
+            internal readonly long Time = Stopwatch.GetTimestamp();
+            internal readonly double Cpu, Gpu, Disk;
+            internal ThermalReading(double cpu, double gpu, double disk)
+            { Cpu = cpu; Gpu = gpu; Disk = disk; }
+        }
+        internal volatile ThermalReading BurnInReading;
         public double CurrentCpuTemp { get; private set; }
         public double CurrentCpuLoad { get; private set; }
         public double CurrentCpuClockGhz { get; private set; }
@@ -2637,6 +2646,7 @@ namespace LapDoctor
                 double cpuTemp = 0, cpuPower = 0, cpuGraphicsTemp = 0;
                 int bestCpuTempTier = 0;
                 bool hasRealCpuTemp = false;
+                double directCpuTemp = 0;
                 double boardCpuTemp = 0, boardSysTemp = 0, ecGpuTemp = 0;
 
                 bool foundDiscreteGpu = false;
@@ -2728,6 +2738,7 @@ namespace LapDoctor
                                         {
                                             bestCpuTempTier = tier;
                                             cpuTemp = v;
+                                            directCpuTemp = v;
                                             hasRealCpuTemp = true;
                                         }
                                     }
@@ -3091,6 +3102,9 @@ namespace LapDoctor
                 string uptimeStr = (up.Days > 0 ? (up.Days + " ngày ") : "") + up.Hours.ToString("00") + " giờ " + up.Minutes.ToString("00") + " phút";
 
                 CurrentDiskTemp = maxDiskTemp > 0 ? maxDiskTemp : GetFallbackMaxDiskTemp(diskTempList);
+                BurnInReading = new ThermalReading(directCpuTemp > 0 ? directCpuTemp : boardCpuTemp,
+                    foundDiscreteGpu ? (dGpuTemp > 0 ? dGpuTemp : ecGpuTemp) : Math.Max(iGpuTemp, cpuGraphicsTemp),
+                    maxDiskTemp);
                 var snap = new Dictionary<string, object>
                 {
                     { "cpuLoad", CurrentCpuLoad },

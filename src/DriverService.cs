@@ -31,7 +31,10 @@ namespace LapDoctor
         public bool IsSigned;
         public int ErrorCode;
         public string ErrorText;
+        public string InstallError;
         public string HardwareId;
+        public List<string> HardwareIds = new List<string>();
+        public int MatchRank = int.MaxValue;
         public List<string> AllHardwareIds = new List<string>();
         public bool IsBasic;
 
@@ -40,7 +43,13 @@ namespace LapDoctor
 
         // Online update info (from Windows Update Agent or Microsoft Update Catalog)
         public bool HasOnlinePackage;
-        public string Source;        // "wua" | "catalog" | ""
+        public string Source;        // wua, catalog or offline
+        public string OfflinePath;
+        public bool MissingOffer
+        {
+            get { return ErrorCode == 28 && HasOnlinePackage && MatchRank < HardwareIds.Count
+                && (Source == "wua" || Source == "offline"); }
+        }
         public string UpdateTitle;
         public string UpdateVersion;
         public string UpdateDate;
@@ -76,7 +85,7 @@ namespace LapDoctor
         public List<string> Logs = new List<string>();
     }
 
-    public class DriverService : IDisposable
+    public partial class DriverService : IDisposable
     {
         private readonly object _lock = new object();
         private readonly HardwareService _hw;
@@ -198,9 +207,13 @@ namespace LapDoctor
                         { "isSigned", it.IsSigned },
                         { "errorCode", it.ErrorCode },
                         { "errorText", it.ErrorText ?? "" },
+                        { "installError", it.InstallError ?? "" },
                         { "hwid", it.HardwareId ?? "" },
+                        { "matchId", it.MatchRank < it.AllHardwareIds.Count ? it.AllHardwareIds[it.MatchRank] : "" },
+                        { "compatibleMatch", it.MatchRank != int.MaxValue && it.MatchRank >= it.HardwareIds.Count },
                         { "status", it.Status ?? "ok" },
                         { "hasOnline", it.HasOnlinePackage },
+                        { "missingOffer", it.MissingOffer },
                         { "source", it.Source ?? "" },
                         { "updateTitle", it.UpdateTitle ?? "" },
                         { "updateVer", it.UpdateVersion ?? "" },
@@ -267,7 +280,7 @@ namespace LapDoctor
             };
         }
 
-        public Dictionary<string, object> StartScanAsync(bool checkWindowsUpdate)
+        public Dictionary<string, object> StartScanAsync(bool checkWindowsUpdate, string offlineFolder = null)
         {
             lock (_lock)
             {
@@ -276,6 +289,10 @@ namespace LapDoctor
                 if (_prog.Running)
                     return new Dictionary<string, object> { { "ok", false }, { "message", "Đang cài đặt / sao lưu driver, vui lòng đợi xong hoặc bấm Dừng." } };
 
+                _prog.ItemStates.Clear();
+                _prog.ItemPcts.Clear();
+                _prog.Mode = offlineFolder == null ? "scan" : "folder";
+                _prog.Phase = "";
                 _prog.Scanning = true;
                 _prog.ScanPct = 15;
                 _prog.ScanPhase = checkWindowsUpdate
@@ -285,7 +302,7 @@ namespace LapDoctor
                 _prog.OnlineNote = "";
             }
 
-            _scanThread = new Thread(delegate() { RunScanWorker(checkWindowsUpdate); });
+            _scanThread = new Thread(delegate() { RunScanWorker(checkWindowsUpdate, offlineFolder); });
             _scanThread.IsBackground = true;
             _scanThread.SetApartmentState(ApartmentState.MTA);
             _scanThread.Name = "LapDoctor_DriverScan";
@@ -298,7 +315,7 @@ namespace LapDoctor
             };
         }
 
-        private void RunScanWorker(bool checkWindowsUpdate)
+        private void RunScanWorker(bool checkWindowsUpdate, string offlineFolder)
         {
             try
             {
@@ -327,6 +344,11 @@ namespace LapDoctor
                             : "Hoàn tất quét nhanh Device Manager (" + basicCnt + " driver cơ bản).");
                 }
 
+                if (offlineFolder != null)
+                {
+                    ScanDriverFolder(scanned, offlineFolder);
+                    return;
+                }
                 if (checkWindowsUpdate)
                 {
                     int wuaFound = 0;
@@ -339,11 +361,12 @@ namespace LapDoctor
                         _prog.ScanPhase = "Đang kiểm tra Microsoft Update Catalog cho các thiết bị còn thiếu driver…";
                     }
 
+                    if (missingCnt > 0) ScanDriverFolder(scanned, Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tools", "drivers"));
                     int catFound = 0;
                     if (missingCnt > 0)
                         QueryCatalogForMissingDevices(scanned, out catFound);
 
-                    scanned.Sort(CompareDriverItems);
+                    lock (_lock) scanned.Sort(CompareDriverItems);
 
                     string note;
                     if (!string.IsNullOrEmpty(wuaErr) && wuaFound == 0 && catFound == 0)
@@ -365,11 +388,12 @@ namespace LapDoctor
                 else
                 {
                     // Chế độ Quét Nhanh Device Manager: chỉ tìm Catalog song song (~1-2s) nếu có thiết bị thiếu/lỗi driver
+                    if (missingCnt > 0) ScanDriverFolder(scanned, Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tools", "drivers"));
                     int catFound = 0;
                     if (missingCnt > 0)
                     {
                         QueryCatalogForMissingDevices(scanned, out catFound);
-                        scanned.Sort(CompareDriverItems);
+                        lock (_lock) scanned.Sort(CompareDriverItems);
                     }
 
                     sw.Stop();
@@ -706,7 +730,8 @@ namespace LapDoctor
                 Status = isMissing ? "missing" : "ok"
             };
 
-            foreach (var h in hwIds) item.AllHardwareIds.Add(h);
+            item.HardwareIds.AddRange(hwIds);
+            item.AllHardwareIds.AddRange(hwIds);
             foreach (var c in compatIds)
             {
                 if (!item.AllHardwareIds.Contains(c)) item.AllHardwareIds.Add(c);
@@ -901,9 +926,6 @@ namespace LapDoctor
                 {
                     dynamic u = updates.Item(i);
                     string title = "";
-                    string drvModel = "";
-                    string drvMfg = "";
-                    string drvClass = "";
                     string drvHwId = "";
                     string drvDate = "";
                     double sizeMb = 0;
@@ -911,9 +933,6 @@ namespace LapDoctor
                     bool rebootReq = false;
 
                     try { title = Convert.ToString(u.Title ?? ""); } catch { }
-                    try { drvModel = Convert.ToString(u.DriverModel ?? ""); } catch { }
-                    try { drvMfg = Convert.ToString(u.DriverManufacturer ?? ""); } catch { }
-                    try { drvClass = Convert.ToString(u.DriverClass ?? ""); } catch { }
                     try { drvHwId = Convert.ToString(u.DriverHardwareID ?? ""); } catch { }
                     try
                     {
@@ -926,10 +945,15 @@ namespace LapDoctor
                     try { rebootReq = Convert.ToBoolean(u.RebootRequired); } catch { }
 
                     // Try matching against scanned local devices
-                    DriverDeviceItem matched = FindMatchingDevice(devices, drvHwId, drvModel, title);
-
-                    if (matched != null)
+                    int rank;
+                    DriverDeviceItem matched = FindMatchingDevice(devices, drvHwId, out rank);
+                    if (matched == null) continue;
+                    lock (_lock)
                     {
+                        if (matched.HasOnlinePackage && (rank > matched.MatchRank ||
+                            (rank == matched.MatchRank && string.CompareOrdinal(drvDate, matched.UpdateDate) <= 0))) continue;
+                        if (!matched.HasOnlinePackage) matchedCount++;
+                        matched.MatchRank = rank;
                         matched.HasOnlinePackage = true;
                         matched.Source = "wua";
                         matched.UpdateTitle = title;
@@ -939,36 +963,6 @@ namespace LapDoctor
                         matched.RebootRequired = rebootReq;
                         if (matched.Status != "missing") matched.Status = "update";
                         newWuaMap[matched.Id] = (object)u;
-                        matchedCount++;
-                    }
-                    else
-                    {
-                        string cat, catLabel;
-                        ClassifyDevice(drvClass, string.IsNullOrEmpty(drvModel) ? title : drvModel, drvHwId, out cat, out catLabel);
-                        string id = "wua_extra_" + (i + 1);
-                        var extra = new DriverDeviceItem
-                        {
-                            Id = id,
-                            DeviceId = drvHwId,
-                            Name = string.IsNullOrEmpty(drvModel) ? title : drvModel,
-                            Manufacturer = string.IsNullOrEmpty(drvMfg) ? "Microsoft Update" : drvMfg,
-                            Category = cat,
-                            CategoryLabel = catLabel,
-                            PnpClass = drvClass,
-                            IsBasic = true,
-                            HardwareId = drvHwId,
-                            Status = "update",
-                            HasOnlinePackage = true,
-                            Source = "wua",
-                            UpdateTitle = title,
-                            UpdateDate = drvDate,
-                            UpdateSizeMb = sizeMb,
-                            WuaUpdateId = updateId,
-                            RebootRequired = rebootReq
-                        };
-                        devices.Add(extra);
-                        newWuaMap[id] = (object)u;
-                        matchedCount++;
                     }
                 }
             }
@@ -983,47 +977,23 @@ namespace LapDoctor
             }
         }
 
-        private static DriverDeviceItem FindMatchingDevice(List<DriverDeviceItem> devices, string drvHwId, string drvModel, string title)
+        // Windows lists hardware IDs before compatible IDs, most specific first.
+        // A shared ID cannot establish which physical device the offer belongs to.
+        private static DriverDeviceItem FindMatchingDevice(List<DriverDeviceItem> devices, string id, out int rank)
         {
-            if (!string.IsNullOrEmpty(drvHwId))
+            rank = int.MaxValue;
+            if (string.IsNullOrWhiteSpace(id)) return null;
+            string target = id.Trim();
+            DriverDeviceItem best = null;
+            foreach (var d in devices)
             {
-                string target = drvHwId.Trim();
-                // 1. Exact HWID match
-                foreach (var d in devices)
-                {
-                    if (string.Equals(d.HardwareId, target, StringComparison.OrdinalIgnoreCase))
-                        return d;
-                    foreach (var h in d.AllHardwareIds)
-                    {
-                        if (string.Equals(h, target, StringComparison.OrdinalIgnoreCase))
-                            return d;
-                    }
-                }
-                // 2. Prefix HWID match (e.g. PCI\VEN_XXXX&DEV_YYYY)
-                string shortTarget = ShortHwId(target);
-                if (shortTarget.Length >= 15)
-                {
-                    foreach (var d in devices)
-                    {
-                        foreach (var h in d.AllHardwareIds)
-                        {
-                            if (h.StartsWith(shortTarget, StringComparison.OrdinalIgnoreCase))
-                                return d;
-                        }
-                    }
-                }
+                int index = d.AllHardwareIds.FindIndex(h => string.Equals(h, target, StringComparison.OrdinalIgnoreCase));
+                if (index < 0 || d.ErrorCode == 22 || d.ErrorCode == 14) continue;
+                if (best != null) return null;
+                best = d;
+                rank = index;
             }
-
-            if (!string.IsNullOrEmpty(drvModel))
-            {
-                foreach (var d in devices)
-                {
-                    if (string.Equals(d.Name, drvModel, StringComparison.OrdinalIgnoreCase))
-                        return d;
-                }
-            }
-
-            return null;
+            return best;
         }
 
         private void QueryCatalogForMissingDevices(List<DriverDeviceItem> devices, out int foundCount)
@@ -1032,7 +1002,7 @@ namespace LapDoctor
             foreach (var d in devices)
             {
                 if (d.Status != "missing" || d.HasOnlinePackage) continue;
-                if (string.IsNullOrEmpty(d.HardwareId)) continue;
+                if (d.HardwareIds.Count == 0 || string.IsNullOrEmpty(d.HardwareId)) continue;
                 string qId = ShortHwId(d.HardwareId);
                 if (string.IsNullOrEmpty(qId) || qId.Length < 8) continue;
                 targets.Add(d);
@@ -1056,15 +1026,16 @@ namespace LapDoctor
                     {
                         try
                         {
-                            string queryId = ShortHwId(d.HardwareId);
+                            string queryId = d.HardwareId;
                             string url = "https://www.catalog.update.microsoft.com/Search.aspx?q=" + Uri.EscapeDataString(queryId);
                             string html = HttpGetString(url, 5500);
                             if (!string.IsNullOrEmpty(html))
                             {
-                                var mGuid = Regex.Match(html, @"goToDetails\s*\(\s*""([0-9a-fA-F\-]{36})""\s*\)", RegexOptions.IgnoreCase);
-                                if (mGuid.Success)
+                                var results = Regex.Matches(html, @"goToDetails\s*\(\s*""([0-9a-fA-F\-]{36})""\s*\)", RegexOptions.IgnoreCase);
+                                var ids = results.Cast<Match>().Select(m => m.Groups[1].Value).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                                if (ids.Count == 1)
                                 {
-                                    string guid = mGuid.Groups[1].Value;
+                                    string guid = ids[0];
                                     string title = d.Name + " (Microsoft Update Catalog)";
                                     var mTitle = Regex.Match(html, @"id=""" + Regex.Escape(guid) + @"_link""[^>]*>\s*([^<]+?)\s*</a>", RegexOptions.IgnoreCase | RegexOptions.Singleline);
                                     if (mTitle.Success)
@@ -1102,7 +1073,7 @@ namespace LapDoctor
             foundCount = found;
         }
 
-        public Dictionary<string, object> StartInstallAsync(string idsCsv)
+        public Dictionary<string, object> StartInstallAsync(string idsCsv, bool missingOnly = false, int expectedVersion = 0)
         {
             var idSet = new HashSet<string>(
                 (idsCsv ?? "").Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries),
@@ -1116,11 +1087,15 @@ namespace LapDoctor
                 if (_prog.Scanning)
                     return new Dictionary<string, object> { { "ok", false }, { "message", "Đang quét driver, vui lòng đợi hoàn tất!" } };
 
+                if ((expectedVersion != 0 && expectedVersion != _stateVersion) || (missingOnly && (expectedVersion == 0 || idSet.Count == 0)))
+                    return new Dictionary<string, object> { { "ok", false }, { "message", "Danh sách đã thay đổi. Hãy quét lại trước khi cài." } };
+
                 foreach (var it in _items)
                 {
+                    if (missingOnly && !it.MissingOffer) continue;
                     if (idSet.Count == 0)
                     {
-                        if ((it.Status == "missing" || it.Status == "update") && it.HasOnlinePackage)
+                        if ((it.Status == "missing" || it.Status == "update") && it.HasOnlinePackage && it.Source == "wua")
                             queue.Add(it);
                     }
                     else if (idSet.Contains(it.Id) && it.HasOnlinePackage)
@@ -1129,6 +1104,8 @@ namespace LapDoctor
                     }
                 }
 
+                if (missingOnly && queue.Count != idSet.Count)
+                    return new Dictionary<string, object> { { "ok", false }, { "message", "Một số gói không còn khớp. Hãy quét lại." } };
                 if (queue.Count == 0)
                     return new Dictionary<string, object> { { "ok", false }, { "message", "Không có gói driver trực tuyến nào được chọn để cài đặt." } };
 
@@ -1152,12 +1129,13 @@ namespace LapDoctor
 
                 foreach (var q in queue)
                 {
+                    q.InstallError = "";
                     _prog.ItemStates[q.Id] = "queued";
                     _prog.ItemPcts[q.Id] = 0;
                 }
             }
 
-            _workThread = new Thread(delegate() { RunInstallWorker(queue); });
+            _workThread = new Thread(delegate() { RunInstallWorker(queue, missingOnly); });
             _workThread.IsBackground = true;
             _workThread.SetApartmentState(ApartmentState.MTA);
             _workThread.Name = "LapDoctor_DriverInstall";
@@ -1170,7 +1148,7 @@ namespace LapDoctor
             };
         }
 
-        private void RunInstallWorker(List<DriverDeviceItem> queue)
+        private void RunInstallWorker(List<DriverDeviceItem> queue, bool missingOnly)
         {
             int okCount = 0;
             int failCount = 0;
@@ -1190,6 +1168,20 @@ namespace LapDoctor
                 }
 
                 var item = queue[i];
+                if (missingOnly)
+                {
+                    var current = FindFreshWmiMatch(ScanLocalDevices(), item);
+                    if (current == null || current.ErrorCode != 28 ||
+                        !current.HardwareIds.Contains(item.HardwareIds[item.MatchRank], StringComparer.OrdinalIgnoreCase))
+                    {
+                        lock (_lock)
+                        {
+                            _prog.ItemStates[item.Id] = "verify";
+                            _prog.CompletedCount = i + 1;
+                        }
+                        continue;
+                    }
+                }
                 lock (_lock)
                 {
                     _prog.CurrentId = item.Id;
@@ -1207,7 +1199,11 @@ namespace LapDoctor
                 bool reboot = false;
                 string err = null;
 
-                if (item.Source == "wua")
+                if (item.Source == "offline")
+                {
+                    success = InstallOfflineInf(item, out reboot, out err);
+                }
+                else if (item.Source == "wua")
                 {
                     success = InstallViaWindowsUpdate(item, out reboot, out err);
                 }
@@ -1228,7 +1224,7 @@ namespace LapDoctor
                         lock (_lock) { _prog.RebootNeeded = true; }
                     }
                     AddLog("✓ Cài thành công: " + item.Name + " — đang cập nhật trạng thái thiết bị…" + (reboot ? " (cần khởi động lại máy)" : ""));
-                    RefreshDevicesAfterInstall(item, item.Source == "catalog", reboot);
+                    RefreshDevicesAfterInstall(item, item.Source != "wua", reboot);
                 }
                 else
                 {
@@ -1236,6 +1232,7 @@ namespace LapDoctor
                     AddLog("✗ Lỗi cài " + item.Name + ": " + (err ?? "Không rõ nguyên nhân"));
                     lock (_lock)
                     {
+                        item.InstallError = err;
                         _prog.ItemStates[item.Id] = _cancelFlag ? "stopped" : "error";
                     }
                 }
@@ -1247,9 +1244,9 @@ namespace LapDoctor
                 }
             }
 
-            if (okCount > 0)
+            if (okCount > 0 || missingOnly)
             {
-                RefreshDevicesAfterInstall(null, false, false);
+                RefreshDevicesAfterInstall(null, okCount > 0, false);
             }
 
             lock (_lock)
@@ -1257,9 +1254,10 @@ namespace LapDoctor
                 _items.Sort(CompareDriverItems);
                 _stateVersion++;
                 _prog.Running = false;
+                int verify = _prog.ItemStates.Values.Count(x => x == "verify");
                 _prog.Phase = _cancelFlag
                     ? "Đã dừng hàng đợi cài đặt."
-                    : ("Hoàn tất & đã cập nhật trạng thái! Thành công: " + okCount + " · Lỗi: " + failCount + (_prog.RebootNeeded ? " · Nên khởi động lại máy." : ""));
+                    : ("Gói đã xử lý " + okCount + " · Lỗi cài đặt " + failCount + " · Cần kiểm lại " + verify + " · Còn thiếu " + _items.Count(x => x.ErrorCode == 28) + (_prog.RebootNeeded ? " · Nên khởi động lại máy." : ""));
             }
             AddLog("Kết thúc hàng đợi: " + okCount + " thành công, " + failCount + " lỗi.");
         }
@@ -1280,12 +1278,11 @@ namespace LapDoctor
                 {
                     if (justInstalled != null)
                     {
-                        justInstalled.Status = "ok";
-                        justInstalled.ErrorCode = 0;
-                        justInstalled.ErrorText = "";
+                        justInstalled.RebootRequired = rebootFlag || justInstalled.RebootRequired;
                         justInstalled.HasOnlinePackage = false;
+                        if (justInstalled.Status == "update") justInstalled.Status = "ok";
                         _wuaUpdateObjects.Remove(justInstalled.Id);
-                        _prog.ItemStates[justInstalled.Id] = "done";
+                        _prog.ItemStates[justInstalled.Id] = "verify";
                         _prog.ItemPcts[justInstalled.Id] = 100;
                     }
 
@@ -1307,39 +1304,30 @@ namespace LapDoctor
                                 if (!string.IsNullOrEmpty(f.Category)) it.Category = f.Category;
                                 if (!string.IsNullOrEmpty(f.CategoryLabel)) it.CategoryLabel = f.CategoryLabel;
                                 if (!string.IsNullOrEmpty(f.PnpClass)) it.PnpClass = f.PnpClass;
-                                if (!string.IsNullOrEmpty(f.InstalledVersion)) it.InstalledVersion = f.InstalledVersion;
-                                if (!string.IsNullOrEmpty(f.InstalledDate)) it.InstalledDate = f.InstalledDate;
-                                if (!string.IsNullOrEmpty(f.InstalledProvider)) it.InstalledProvider = f.InstalledProvider;
-                                if (!string.IsNullOrEmpty(f.InfName)) it.InfName = f.InfName;
+                                it.InstalledVersion = f.InstalledVersion;
+                                it.InstalledDate = f.InstalledDate;
+                                it.InstalledProvider = f.InstalledProvider;
+                                it.InfName = f.InfName;
                                 it.IsSigned = f.IsSigned;
 
-                                if (!isJustInstalled && it.Status == "missing" && f.Status == "ok")
-                                {
-                                    it.Status = "ok";
-                                    it.ErrorCode = 0;
-                                    it.ErrorText = "";
-                                    it.HasOnlinePackage = false;
-                                    _wuaUpdateObjects.Remove(it.Id);
-                                    _prog.ItemStates[it.Id] = "done";
-                                    _prog.ItemPcts[it.Id] = 100;
-                                }
-                                else if (justInstalled == null)
-                                {
-                                    it.ErrorCode = f.ErrorCode;
-                                    it.ErrorText = f.ErrorText;
-                                }
-                            }
-
-                            if (isJustInstalled)
-                            {
-                                if (string.IsNullOrEmpty(it.InstalledDate) && !string.IsNullOrEmpty(it.UpdateDate))
-                                    it.InstalledDate = it.UpdateDate;
-                                if (string.IsNullOrEmpty(it.InstalledVersion))
-                                    it.InstalledVersion = (rebootFlag || it.RebootRequired) ? "Đã cài (chờ khởi động lại)" : "Đã cài đặt";
+                                it.ErrorCode = f.ErrorCode;
+                                it.ErrorText = f.ErrorText;
+                                it.Status = f.Status == "missing" ? "missing" : (it.HasOnlinePackage ? "update" : "ok");
+                                string state;
+                                if (isJustInstalled || (_prog.ItemStates.TryGetValue(it.Id, out state) && state == "verify"))
+                                    _prog.ItemStates[it.Id] = f.Status == "missing" ? "verify" : "done";
                             }
                         }
                     }
 
+                    // Keep the queue IDs stable when a bus driver exposes new devices.
+                    var seen = new HashSet<string>(_items.Select(x => x.DeviceId), StringComparer.OrdinalIgnoreCase);
+                    foreach (var added in freshList)
+                    {
+                        if (string.IsNullOrEmpty(added.DeviceId) || !seen.Add(added.DeviceId)) continue;
+                        added.Id = "drv_new_" + _items.Count;
+                        _items.Add(added);
+                    }
                     _lastScanUtc = DateTime.UtcNow;
                     _stateVersion++;
                 }
@@ -1356,23 +1344,6 @@ namespace LapDoctor
                 {
                     if (string.Equals(f.DeviceId, target.DeviceId, StringComparison.OrdinalIgnoreCase))
                         return f;
-                }
-            }
-            if (!string.IsNullOrEmpty(target.HardwareId))
-            {
-                foreach (var f in freshList)
-                {
-                    if (string.Equals(f.HardwareId, target.HardwareId, StringComparison.OrdinalIgnoreCase))
-                        return f;
-                }
-                string sh = ShortHwId(target.HardwareId);
-                if (sh.Length >= 15)
-                {
-                    foreach (var f in freshList)
-                    {
-                        if (!string.IsNullOrEmpty(f.HardwareId) && f.HardwareId.StartsWith(sh, StringComparison.OrdinalIgnoreCase))
-                            return f;
-                    }
                 }
             }
             return null;
@@ -1467,6 +1438,24 @@ namespace LapDoctor
             }
         }
 
+        private static string SelectCatalogInf(string folder, List<string> hardwareIds)
+        {
+            string best = null;
+            int rank = int.MaxValue;
+            foreach (string path in Directory.EnumerateFiles(folder, "*.inf", SearchOption.AllDirectories))
+            {
+                int fileRank = int.MaxValue;
+                foreach (string id in ReadModelIds(path))
+                {
+                    int index = hardwareIds.FindIndex(h => string.Equals(h, id, StringComparison.OrdinalIgnoreCase));
+                    if (index >= 0) fileRank = Math.Min(fileRank, index);
+                }
+                if (fileRank < rank) { rank = fileRank; best = path; }
+                else if (fileRank == rank) best = null;
+            }
+            return best;
+        }
+
         private bool InstallViaCatalogCab(DriverDeviceItem item, out bool rebootRequired, out string error)
         {
             rebootRequired = false;
@@ -1512,7 +1501,7 @@ namespace LapDoctor
                     _prog.CurrentPct = 75;
                 }
                 AddLog("Đang giải nén file .cab…");
-                try { if (Directory.Exists(extractDir)) Directory.Delete(extractDir, true); } catch { }
+                if (Directory.Exists(extractDir)) Directory.Delete(extractDir, true);
                 Directory.CreateDirectory(extractDir);
 
                 string expOut;
@@ -1520,6 +1509,14 @@ namespace LapDoctor
                 if (expCode != 0)
                 {
                     error = "Giải nén .cab thất bại (mã " + expCode + ").";
+                    return false;
+                }
+
+                // Restrict Catalog CAB installation to a single INF declaring a known hardware ID.
+                string selectedInf = SelectCatalogInf(extractDir, item.HardwareIds);
+                if (selectedInf == null)
+                {
+                    error = "Không xác định được một INF duy nhất khớp Hardware ID. Hãy kiểm tra gói OEM.";
                     return false;
                 }
 
@@ -1533,21 +1530,21 @@ namespace LapDoctor
                 }
                 AddLog("Đang cài đặt bằng pnputil /add-driver … /install");
                 string pnpOut;
-                int pnpCode = RunToolProcess("pnputil.exe", "/add-driver \"" + Path.Combine(extractDir, "*.inf") + "\" /subdirs /install", 180000, out pnpOut);
+                int pnpCode = RunToolProcess("pnputil.exe", "/add-driver \"" + selectedInf + "\" /install", 180000, out pnpOut);
                 if (!string.IsNullOrWhiteSpace(pnpOut))
                 {
                     foreach (var ln in pnpOut.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Take(6))
                         AddLog("  " + ln.Trim());
                 }
 
-                // 0 = success, 3010 = success + reboot required, 259 = already up-to-date
-                if (pnpCode == 0 || pnpCode == 3010 || pnpCode == 259)
+                // Only accept success or success with reboot required.
+                if (pnpCode == 0 || pnpCode == 3010)
                 {
                     if (pnpCode == 3010) rebootRequired = true;
                     return true;
                 }
 
-                error = "pnputil trả về mã lỗi " + pnpCode + ".";
+                error = pnpCode == 259 ? "Windows không áp dụng gói này." : "pnputil trả về mã lỗi " + pnpCode + ".";
                 return false;
             }
             catch (Exception ex)

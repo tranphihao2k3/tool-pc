@@ -18,8 +18,8 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyDescription("Cong cu kiem tra thong so, test phan cung, stress test & toi uu Laptop/PC Portable - Tran Phi Hao")]
 [assembly: AssemblyCompany("LapLapCanTho.store - Tran Phi Hao")]
 [assembly: AssemblyProduct("LapLapCanTho.store")]
-[assembly: AssemblyVersion("1.2.30.0")]
-[assembly: AssemblyFileVersion("1.2.30.0")]
+[assembly: AssemblyVersion("1.2.31.0")]
+[assembly: AssemblyFileVersion("1.2.31.0")]
 
 namespace LapDoctor
 {
@@ -47,6 +47,7 @@ namespace LapDoctor
         {
             // 1. Hook AssemblyResolve BEFORE touching any type from embedded DLLs!
             AppDomain.CurrentDomain.AssemblyResolve += OnResolveEmbeddedAssembly;
+            if(args!=null && args.Length==1 && args[0]=="--finish-windows")return FreshSetup.Finish();
             PrepareNativeWebView2Loader();
 
             // CLI modes from DiskHealth engine: --disk-health, --disk-compare, --disk-calibrate <dir> [--strict]

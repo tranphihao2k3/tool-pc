@@ -268,21 +268,21 @@ namespace LapDoctor
                     DetectKeywords = new[] { "Cốc Cốc", "CocCoc", "Coc Coc" }
                 },
                 new AppCatalogItem {
-                    Id = "evkey", Name = "EVKey (Gõ tiếng Việt)", Category = "office", DefaultOfficePack = true,
+                    Id = "evkey", Name = "EVKey (Gõ tiếng Việt)", Category = "office", DefaultOfficePack = false,
                     Description = "Bộ gõ tiếng Việt ổn định nhất trên Windows 10/11, sửa lỗi gõ trên Chrome/Excel.",
                     DirectUrl = "https://github.com/lamquangminh/EVKey/releases/download/Release/EVKey.zip",
                     FileName = "EVKey.zip", IsZipPortable = true, ZipExeName = "EVKey64.exe",
                     DetectKeywords = new[] { "EVKey" }
                 },
                 new AppCatalogItem {
-                    Id = "unikey", Name = "UniKey 4.6 RC2 (64-bit)", Category = "office", DefaultOfficePack = false,
+                    Id = "unikey", Name = "UniKey 4.6 RC2 (64-bit)", Category = "office", DefaultOfficePack = true,
                     Description = "Bộ gõ tiếng Việt truyền thống siêu nhẹ, chuẩn chính chủ unikey.org.",
                     DirectUrl = "https://www.unikey.org/assets/release/unikey46RC2-230919-win64.zip",
                     FileName = "UniKey46RC2-x64.zip", IsZipPortable = true, ZipExeName = "UniKeyNT.exe",
                     DetectKeywords = new[] { "UniKey" }
                 },
                 new AppCatalogItem {
-                    Id = "7zip", Name = "7-Zip (Giải nén miễn phí)", Category = "office", DefaultOfficePack = true,
+                    Id = "7zip", Name = "7-Zip (Giải nén miễn phí)", Category = "office", DefaultOfficePack = false,
                     Description = "Giải nén file .zip, .rar, .7z, .iso tốc độ cao, hoàn toàn miễn phí không quảng cáo.",
                     FileName = "7zip-x64.msi", SilentArgs = "/qn /norestart",
                     WingetId = "7zip.7zip", DetectKeywords = new[] { "7-Zip" }
@@ -314,7 +314,7 @@ namespace LapDoctor
                     DetectKeywords = new[] { "Foxit PDF", "Foxit Reader" }
                 },
                 new AppCatalogItem {
-                    Id = "vlc", Name = "VLC Media Player", Category = "office", DefaultOfficePack = false,
+                    Id = "vlc", Name = "VLC Media Player", Category = "office", DefaultOfficePack = true,
                     Description = "Trình phát video & âm thanh đọc được mọi định dạng (.mkv, .mp4, .flac...).",
                     FileName = "vlc-x64.msi", SilentArgs = "/qn /norestart", WingetId = "VideoLAN.VLC",
                     DetectKeywords = new[] { "VLC media player" }
@@ -798,6 +798,8 @@ namespace LapDoctor
             return false;
         }
 
+        internal void UseSetupCache(string path){_saveDir=path;}
+        internal string SetupInstaller(string id){return FindCachedInstaller(SaveDirectory,_catalog.First(x=>x.Id==id));}
         private static string FindCachedInstaller(string saveDir, AppCatalogItem app)
         {
             if (string.IsNullOrEmpty(saveDir) || !Directory.Exists(saveDir)) return "";

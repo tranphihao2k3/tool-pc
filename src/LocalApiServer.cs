@@ -385,7 +385,9 @@ namespace LapDoctor
                 {
                     var args = JsonLite.ParseFlatObject(body);
                     string ids = args.ContainsKey("ids") ? args["ids"] : "";
-                    return _drivers.StartInstallAsync(ids);
+                    int version = 0;
+                    if (args.ContainsKey("version")) int.TryParse(args["version"], out version);
+                    return _drivers.StartInstallAsync(ids, args.ContainsKey("missingOnly") && args["missingOnly"] == "true", version);
                 }
                 if (path == "/api/drivers/stop")
                 {
@@ -397,13 +399,14 @@ namespace LapDoctor
                     string folder = args.ContainsKey("folder") ? args["folder"] : "";
                     return _drivers.StartBackupAsync(folder);
                 }
-                if (path == "/api/drivers/restore-pick")
+                if (path == "/api/drivers/restore-pick" || path == "/api/drivers/scan-folder")
                 {
                     if (PickAppsFolderCallback != null)
                     {
                         string picked = PickAppsFolderCallback(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "drivers"));
                         if (!string.IsNullOrEmpty(picked))
-                            return _drivers.StartRestoreFolderAsync(picked);
+                            return path == "/api/drivers/scan-folder" ? _drivers.StartScanAsync(false, picked)
+                                : _drivers.StartRestoreFolderAsync(picked);
                     }
                     return new Dictionary<string, object> { { "ok", false }, { "message", "Đã hủy chọn thư mục driver." } };
                 }
@@ -420,6 +423,8 @@ namespace LapDoctor
                         return new Dictionary<string, object> { { "ok", false }, { "message", err ?? "Đường dẫn không hợp lệ." } };
                     return new Dictionary<string, object> { { "ok", true }, { "message", "Đã mở trình duyệt." } };
                 }
+                if (method == "POST" && path == "/api/deployment")
+                    return Deployment.Run(JsonLite.ParseFlatObject(body),_apps);
                 if (path == "/api/open-warranty")
                 {
                     var args = JsonLite.ParseFlatObject(body);
