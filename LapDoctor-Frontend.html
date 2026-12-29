@@ -199,24 +199,23 @@ nav.side{position:sticky;top:0;height:100vh;background:var(--surface);border-rig
 .nb[aria-current="page"]{background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--fg);border-color:color-mix(in srgb,var(--accent) 26%,var(--line));font-weight:600}
 .nb[aria-current="page"] svg{color:var(--accent)}
 .nb[aria-current="page"]::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:2.5px;border-radius:0 2px 2px 0;background:var(--accent)}
-.side .foot{margin-top:auto;padding:10px 4px 2px;color:var(--muted);font-size:11.5px;border-top:1px solid var(--line);line-height:1.45}
-.author-box{display:flex;flex-direction:column;gap:6px;padding:9px;border-radius:9px;background:var(--surface2);border:1px solid var(--line)}
-.author-web{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:7px;background:var(--surface);border:1px solid var(--line);color:var(--fg);font-weight:600;font-size:12px;cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.side .foot{margin-top:auto;padding:8px 2px 0;color:var(--muted);font-size:11px;border-top:1px solid var(--line);line-height:1.4}
+.nav-sep{height:1px;background:var(--border-subtle);margin:4px 8px;flex:none}
+.author-box{display:flex;flex-direction:column;gap:5px;padding:7px 8px;border-radius:var(--radius-lg);background:var(--surface2);border:1px solid var(--line)}
+.author-web{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 7px;border-radius:var(--radius-md);background:var(--surface);border:1px solid var(--line);color:var(--fg);font-weight:600;font-size:11.5px;cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
 .author-web:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
-.author-web small{display:block;font-weight:400;font-size:10.5px;color:var(--muted)}
-.author-name{font-size:11px;color:var(--muted);padding:0 2px}
-.author-name b{color:var(--fg);font-weight:600}
-.author-links{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-.author-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px;padding:4px 6px;font-size:11px;font-weight:500;cursor:pointer;text-align:center;transition:border-color .15s,background .15s}
+.author-web small{display:block;font-weight:400;font-size:10px;color:var(--muted)}
+.author-links{display:grid;grid-template-columns:auto auto 1fr;gap:4px}
+.author-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:var(--radius-sm);padding:3.5px 6px;font-size:10.5px;font-weight:500;cursor:pointer;text-align:center;white-space:nowrap;transition:border-color .15s,background .15s}
 .author-btn:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
-.author-phone{grid-column:1 / -1;font-family:var(--font-mono);color:var(--good);font-weight:600}
-.main{min-width:0;padding-block:20px 44px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+.author-phone{font-family:var(--font-mono);color:var(--fg);font-weight:600}
+.main{min-width:0;padding-block:16px 36px;padding-left:max(22px,env(safe-area-inset-left,0px));padding-right:max(22px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1280px;margin:0 auto}
-.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
-.top h1{font-size:21px;font-weight:700;letter-spacing:-.015em}
-.top .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:11px;border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;font-weight:700;letter-spacing:-.015em}
+.top .sub{color:var(--muted);font-size:12px;margin-top:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:11px;font-weight:500;background:var(--bg-elevated);color:var(--text-secondary);border:1px solid var(--border-subtle);font-variant-numeric:tabular-nums;transition:border-color .15s}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:10.5px;font-weight:500;background:var(--bg-elevated);color:var(--text-secondary);border:1px solid var(--border-subtle);font-variant-numeric:tabular-nums;transition:border-color .15s}
 .chip.good{color:var(--status-ok);background:var(--bg-surface);border-color:color-mix(in srgb,var(--status-ok) 35%,var(--border-subtle))}
 .chip.warn{color:var(--status-warn);background:var(--bg-surface);border-color:color-mix(in srgb,var(--status-warn) 35%,var(--border-subtle))}
 .chip.bad{color:var(--status-err);background:var(--bg-surface);border-color:color-mix(in srgb,var(--status-err) 35%,var(--border-subtle))}
@@ -235,18 +234,18 @@ nav.side{position:sticky;top:0;height:100vh;background:var(--surface);border-rig
 .btn.sm{padding:4px 10px;min-height:28px;font-size:12px;border-radius:7px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 14px;border-radius:9px;background:var(--surface);border:1px solid var(--line);margin-bottom:16px;color:var(--muted);font-size:13px}
+.banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:7px 12px;border-radius:var(--radius-md);background:var(--surface);border:1px solid var(--line);margin-bottom:12px;color:var(--muted);font-size:12px}
 .banner b{color:var(--warn)}
 .banner.good b{color:var(--good)}
-.grid{display:grid;gap:12px}
-.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr))}
-.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
-.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
-.card{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:16px;min-width:0;box-shadow:var(--surface-top-edge);transition:border-color .15s ease}
-.card>h2,.card>header h2{font-size:14px;font-weight:600;letter-spacing:0}
-.card header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
-.lbl{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);font-weight:500}
-.big{font-family:var(--font-mono);font-size:24px;font-weight:600;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--text-primary)}
+.grid{display:grid;gap:10px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.card{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:13px 15px;min-width:0;box-shadow:var(--surface-top-edge);transition:border-color .15s ease}
+.card>h2,.card>header h2{font-size:13.5px;font-weight:600;letter-spacing:0}
+.card header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.lbl{font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);font-weight:500}
+.big{font-family:var(--font-mono);font-size:21px;font-weight:600;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--text-primary)}
 .tile{display:flex;flex-direction:column;gap:7px;cursor:pointer;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;color:inherit;min-width:0;box-shadow:var(--shadow-sm);transition:border-color .15s ease,background .15s ease}
 .tile:hover{border-color:color-mix(in srgb,var(--accent) 60%,var(--line));background:color-mix(in srgb,var(--surface2) 45%,var(--surface))}
 .tile:active{transform:translateY(0)}
@@ -267,35 +266,113 @@ nav.side{position:sticky;top:0;height:100vh;background:var(--surface);border-rig
 .ovx-dot.acc{background:var(--accent);box-shadow:none}
 
 /* ===== TỔNG QUAN (OVERVIEW) ===== */
-.ovx-hero{display:grid;grid-template-columns:minmax(220px,280px) minmax(0,1fr);gap:28px;align-items:center;padding:20px 22px;margin-bottom:14px}
-.ovx-score{padding-right:28px;border-right:1px solid var(--border-subtle);min-width:0}
-@media (max-width:860px){.ovx-hero{grid-template-columns:1fr;gap:16px}.ovx-score{padding:0 0 16px;border-right:0;border-bottom:1px solid var(--border-subtle)}}
-.ovx-lbl{font-family:var(--font-mono);font-size:10.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}
-.ovx-score-row{display:flex;align-items:baseline;gap:6px;margin:10px 0 12px}
-.ovx-score-num{font-size:48px;font-weight:600;line-height:.9;letter-spacing:-.03em;color:var(--text-primary)}
+.ovx-hero{display:grid;grid-template-columns:minmax(205px,255px) minmax(0,1fr);gap:24px;align-items:center;padding:15px 20px;margin-bottom:12px}
+.ovx-score{padding-right:24px;border-right:1px solid var(--border-subtle);min-width:0}
+@media (max-width:860px){.ovx-hero{grid-template-columns:1fr;gap:14px}.ovx-score{padding:0 0 14px;border-right:0;border-bottom:1px solid var(--border-subtle)}}
+.ovx-lbl{font-family:var(--font-mono);font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}
+.ovx-score-row{display:flex;align-items:baseline;gap:6px;margin:8px 0 10px}
+.ovx-score-num{font-size:42px;font-weight:600;line-height:.9;letter-spacing:-.03em;color:var(--text-primary)}
 .ovx-score-num.warn{color:var(--status-warn)}.ovx-score-num.bad{color:var(--status-err)}.ovx-score-num.is-pending{color:var(--text-muted)}
-.ovx-score-max{font-size:13px;color:var(--text-muted)}
-.ov-seg16{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;margin:0 0 12px}
-.ov-seg16 i,.ov-seg10 i{display:block;height:6px;border-radius:1px;background:var(--bg-elevated);box-shadow:inset 0 0 0 1px var(--border-subtle)}
-.ov-seg10 i{height:8px}
+.ovx-score-max{font-size:12.5px;color:var(--text-muted)}
+.ov-seg16{display:grid;grid-template-columns:repeat(16,1fr);gap:2.5px;margin:0 0 10px}
+.ov-seg16 i,.ov-seg10 i{display:block;height:5px;border-radius:1px;background:var(--bg-elevated);box-shadow:inset 0 0 0 1px var(--border-subtle)}
+.ov-seg10 i{height:6px}
 .ov-seg16 i.on.good,.ov-seg10 i.on.good{background:var(--status-ok);box-shadow:none}
 .ov-seg16 i.on.warn,.ov-seg10 i.on.warn{background:var(--status-warn);box-shadow:none}
 .ov-seg16 i.on.bad,.ov-seg10 i.on.bad{background:var(--status-err);box-shadow:none}
-.ov-seg10{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
-.ovx-state{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);min-width:0}
+.ov-seg10{display:grid;grid-template-columns:repeat(10,1fr);gap:2.5px}
+.ovx-state{display:flex;align-items:center;gap:7px;font-size:11.8px;color:var(--text-secondary);min-width:0}
 .ovx-state b{color:var(--text-primary);font-weight:600}
 .ovx-state>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ov-meters{display:flex;flex-direction:column;min-width:0}
-.ov-mrow{display:grid;grid-template-columns:112px minmax(120px,1fr) minmax(170px,240px);gap:14px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--border-subtle)}
+.ov-mrow{display:grid;grid-template-columns:108px minmax(110px,1fr) minmax(165px,235px);gap:14px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border-subtle)}
 .ov-mrow:last-child{border-bottom:0}
-@media (max-width:640px){.ov-mrow{grid-template-columns:96px 1fr;gap:8px}.ov-mval{grid-column:2;text-align:left!important}}
-.ov-mlbl{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-secondary);font-weight:500;white-space:nowrap}
-.ov-mlbl svg,.ovx-sys-l svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--text-muted);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:640px){.ov-mrow{grid-template-columns:94px 1fr;gap:6px}.ov-mval{grid-column:2;text-align:left!important}}
+.ov-mlbl{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--text-secondary);font-weight:500;white-space:nowrap}
+.ov-mlbl svg,.ovx-sys-l svg{width:14px;height:14px;flex:none;fill:none;stroke:var(--text-muted);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .ov-mval{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:11.5px;font-weight:500;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-secondary)}
 .ov-mval.warn{color:var(--status-warn)}.ov-mval.bad{color:var(--status-err)}
 .ov-thinbar{display:block;height:4px;border-radius:2px;background:var(--bg-elevated);overflow:hidden;width:100%}
 .ov-thinbar>i{display:block;height:100%;border-radius:2px;background:var(--accent);transition:width .35s ease}
 .ov-thinbar.good>i{background:var(--status-ok)}.ov-thinbar.warn>i{background:var(--status-warn)}.ov-thinbar.bad>i{background:var(--status-err)}
+
+/* Khối 2 cột Tổng quan mới: Cấu hình linh kiện cốt lõi + Ổ cứng & Pin + Khuyến nghị */
+.ovx-grid2{display:grid;grid-template-columns:minmax(0,1.46fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:1040px){.ovx-grid2{grid-template-columns:1fr}}
+.ovx-side-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ovx-core-card,.ovx-sp-card{padding:15px 18px;overflow:hidden}
+.ovx-card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.ovx-card-h h3{font-size:14px;font-weight:600;color:var(--text-primary);letter-spacing:-.01em}
+.ovx-card-hint{font-size:11.5px;color:var(--text-muted)}
+.ovx-link-btn{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--text-secondary);font-size:12px;font-weight:500;padding:3px 7px;margin:-3px -7px;border-radius:var(--radius-sm);cursor:pointer;transition:background .12s,color .12s}
+.ovx-link-btn:hover{background:var(--bg-elevated);color:var(--text-primary)}
+.ovx-link-btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+.ovx-hw-list{display:flex;flex-direction:column}
+.ovx-hw-row{display:grid;grid-template-columns:34px minmax(0,1.28fr) minmax(0,1fr) 176px;align-items:center;gap:13px;padding:10px 8px;margin:0 -8px;width:calc(100% + 16px);border:0;border-bottom:1px solid var(--border-subtle);background:transparent;color:inherit;text-align:left;border-radius:var(--radius-md);cursor:pointer;transition:background .13s ease}
+.ovx-hw-row:last-child{border-bottom:0}
+.ovx-hw-row:hover{background:var(--bg-elevated)}
+.ovx-hw-ico{width:34px;height:34px;border-radius:7px;background:var(--bg-canvas);border:1px solid var(--border-subtle);display:grid;place-items:center;color:var(--text-secondary);flex:none;transition:border-color .13s,color .13s}
+.ovx-hw-row:hover .ovx-hw-ico{border-color:var(--border-strong);color:var(--accent)}
+.ovx-hw-ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.ovx-hw-main{min-width:0}
+.ovx-hw-lbl{display:block;font-size:11px;color:var(--text-muted);line-height:1.25}
+.ovx-hw-main b{display:block;font-size:13.5px;font-weight:600;color:var(--text-primary);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ovx-hw-title-line{display:flex;align-items:center;gap:7px;margin-top:1px;min-width:0}
+.ovx-hw-title-line b{margin-top:0;min-width:0}
+.ovx-hw-row.is-open{border-bottom-color:transparent}
+.ovx-hw-mid{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text-secondary);min-width:0}
+.ovx-mid-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ovx-more-pill{display:inline-flex;align-items:center;gap:4.5px;flex:none;height:20px;padding:0 7px;border-radius:5px;border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-secondary);font-family:var(--font-sans);font-size:11px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background .13s,border-color .13s,color .13s}
+.ovx-more-pill:hover,.ovx-more-pill.is-open{background:var(--bg-surface);border-color:var(--border-strong);color:var(--text-primary)}
+.ovx-more-pill .ovx-dot{width:5px;height:5px}
+.ovx-chev{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.75;transition:transform .16s ease}
+.ovx-more-pill.is-open .ovx-chev{transform:rotate(180deg)}
+.ovx-val-inline{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px}
+.ovx-val-inline .ovx-dot{width:5px;height:5px}
+.ovx-subdisks{position:relative;margin:0 -8px;padding:0 8px 8px 55px;border-bottom:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:1px}
+.ovx-subdisks::before{content:"";position:absolute;left:24.5px;top:0;bottom:12px;width:1px;background:var(--border-subtle)}
+.ovx-subdisk-row{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr) 176px;align-items:center;gap:13px;width:calc(100% + 12px);margin:0 -6px;padding:5.5px 6px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;border-radius:var(--radius-sm);transition:background .12s}
+.ovx-subdisk-row:hover{background:var(--bg-elevated)}
+.ovx-subdisk-name{font-size:12.3px;font-weight:500;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;transition:color .12s}
+.ovx-subdisk-row:hover .ovx-subdisk-name{color:var(--text-primary)}
+.ovx-subdisk-name em{font-style:normal;font-family:var(--font-mono);font-weight:600;color:var(--text-primary);margin-right:4px}
+.ovx-subdisk-mid{font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ovx-pwr-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;padding-top:10px;border-top:1px solid var(--border-subtle)}
+.ovx-pwr-cell{padding:7px 9px;border-radius:var(--radius-md);background:var(--bg-canvas);border:1px solid var(--border-subtle);min-width:0}
+.ovx-pwr-cell span{display:block;font-size:10.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ovx-pwr-cell b{display:block;margin-top:2px;font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ovx-hw-val{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:12px;font-weight:600;color:var(--text-primary);text-align:right;white-space:nowrap}
+.ovx-hw-val.warn{color:var(--status-warn)}.ovx-hw-val.bad{color:var(--status-err)}.ovx-hw-val.good{color:var(--status-ok)}
+@media (max-width:680px){
+  .ovx-hw-row{grid-template-columns:34px minmax(0,1fr) auto;row-gap:3px}
+  .ovx-hw-mid{grid-column:2/-1;font-size:11.5px}
+  .ovx-subdisks{padding-left:16px}
+  .ovx-subdisks::before{left:6px}
+  .ovx-subdisk-row{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}
+  .ovx-subdisk-mid{grid-column:1/-1}
+  .ovx-pwr-strip{grid-template-columns:1fr}
+}
+
+.ovx-sp-list{display:flex;flex-direction:column}
+.ovx-sp-item{width:calc(100% + 14px);margin:0 -7px;padding:9.5px 7px;border:0;border-bottom:1px solid var(--border-subtle);background:transparent;color:inherit;text-align:left;border-radius:var(--radius-md);cursor:pointer;display:flex;flex-direction:column;gap:5px;transition:background .13s ease}
+.ovx-sp-item:last-child{border-bottom:0;padding-bottom:4px}
+.ovx-sp-item:first-child{padding-top:4px}
+.ovx-sp-item:hover{background:var(--bg-elevated)}
+.ovx-sp-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%}
+.ovx-sp-top b{font-size:13px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ovx-sp-pct{font-size:12.5px;font-weight:600;color:var(--text-primary);flex:none}
+.ovx-sp-pct.good{color:var(--status-ok)}.ovx-sp-pct.warn{color:var(--status-warn)}.ovx-sp-pct.bad{color:var(--status-err)}
+.ovx-sp-sub{font-size:11.3px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.ovx-rec-card{padding:14px 18px;background:color-mix(in srgb,var(--bg-surface) 78%,var(--bg-canvas))}
+.ovx-rec-item{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border-subtle)}
+.ovx-rec-item:first-of-type{padding-top:4px}
+.ovx-rec-item:last-child{border-bottom:0;padding-bottom:0}
+.ovx-rec-body{min-width:0;flex:1}
+.ovx-rec-body b{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--text-primary);line-height:1.35}
+.ovx-rec-body p{margin:3px 0 0;font-size:12px;line-height:1.48;color:var(--text-secondary)}
+.ovx-rec-item.bad .ovx-rec-body b{color:var(--status-err)}
 
 .ovx-sec-h,.ovx-panel-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .ovx-sec-h{margin:4px 2px 10px}
@@ -350,44 +427,44 @@ nav.side{position:sticky;top:0;height:100vh;background:var(--surface);border-rig
   .ovx-sys-cell{border-right:0;border-bottom:1px solid var(--border-subtle)}
   .ovx-sys-cell:last-child{border-bottom:0}
 }
-svg.sp{width:100%;height:42px;display:block}
-svg.sp.tall{height:84px}
+svg.sp{width:100%;height:34px;display:block}
+svg.sp.tall{height:68px}
 .sp .sl{fill:none;stroke:var(--accent);stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
-.sp .sa{fill:var(--accent);opacity:.12}
+.sp .sa{fill:var(--accent);opacity:.10}
 .sp.hot .sl{stroke:var(--warn)}.sp.hot .sa{fill:var(--warn)}
-.bar{height:5px;border-radius:2px;background:var(--bg-elevated);overflow:hidden}
+.bar{height:4.5px;border-radius:2px;background:var(--bg-elevated);overflow:hidden}
 .bar>i{display:block;height:100%;background:var(--accent);border-radius:2px;transition:width .35s ease}
 .bar.good>i{background:var(--good)}
 .bar.warn>i{background:var(--warn)}
 .bar.bad>i{background:var(--bad)}
-.kv{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 28px}
-.kv>div{display:flex;justify-content:space-between;gap:14px;padding:8px 6px;border-bottom:1px solid var(--line);min-width:0;border-radius:5px;transition:background .12s}
+.kv{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:0 24px}
+.kv>div{display:flex;justify-content:space-between;gap:12px;padding:6.5px 5px;border-bottom:1px solid var(--line);min-width:0;border-radius:4px;font-size:12.8px;transition:background .12s}
 .kv>div:hover{background:color-mix(in srgb,var(--surface2) 45%,transparent)}
 .kv dt{color:var(--muted);flex:none}
 .kv dd{margin:0;text-align:right;font-weight:500;overflow-wrap:anywhere}
-.tabs{display:flex;flex-wrap:wrap;gap:2px;padding:3px;margin-bottom:14px;background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);box-shadow:var(--surface-top-edge)}
-.tab{border:0;background:none;padding:6px 12px;border-radius:var(--radius-md);color:var(--text-secondary);cursor:pointer;white-space:nowrap;font-size:12.5px;font-weight:500;transition:background .14s,color .14s}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;padding:2.5px;margin-bottom:12px;background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);box-shadow:var(--surface-top-edge)}
+.tab{border:0;background:none;padding:5px 11px;border-radius:var(--radius-md);color:var(--text-secondary);cursor:pointer;white-space:nowrap;font-size:12.3px;font-weight:500;transition:background .14s,color .14s}
 .tab:hover{color:var(--text-primary);background:var(--bg-elevated)}
 .tab[aria-selected="true"]{background:var(--bg-elevated);color:var(--text-primary);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
-.tbl{overflow-x:auto;max-height:420px;border:1px solid var(--border-subtle);border-radius:var(--radius-lg)}
+.tbl{overflow-x:auto;max-height:400px;border:1px solid var(--border-subtle);border-radius:var(--radius-lg)}
 table{border-collapse:separate;border-spacing:0;width:100%;min-width:540px}
-th{position:sticky;top:0;background:var(--bg-elevated);font-family:var(--font-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);text-align:left;font-weight:600;padding:9px 11px;border-bottom:1px solid var(--border-subtle);z-index:3}
-td{padding:8.5px 11px;border-bottom:1px solid var(--border-subtle);vertical-align:middle;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:var(--bg-elevated);font-family:var(--font-mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);text-align:left;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--border-subtle);z-index:3}
+td{padding:7.5px 10px;border-bottom:1px solid var(--border-subtle);vertical-align:middle;font-size:12.8px;font-variant-numeric:tabular-nums}
 tbody tr:hover td{background:var(--bg-elevated)}
 tr:last-child td{border-bottom:0}
-.ring{--p:80;--c:var(--good);width:96px;height:96px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--bg-elevated) 0);display:grid;place-items:center;flex:none}
-.ring>div{width:76px;height:76px;border-radius:50%;background:var(--bg-surface);display:grid;place-items:center;text-align:center}
-.ring b{font-family:var(--font-mono);font-size:21px;font-weight:600;line-height:1}
-.ring small{display:block;color:var(--text-muted);font-family:var(--font-mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
-.cores{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
-.spx-cpu-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 18px;margin-bottom:12px}
-.spx-cpu-title{font-size:20px;font-weight:600;letter-spacing:-.015em;line-height:1.25;color:var(--text-primary);margin:4px 0 3px}
-.spx-cpu-sub{font-family:var(--font-mono);font-size:11.5px;color:var(--text-secondary)}
+.ring{--p:80;--c:var(--good);width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--bg-elevated) 0);display:grid;place-items:center;flex:none}
+.ring>div{width:66px;height:66px;border-radius:50%;background:var(--bg-surface);display:grid;place-items:center;text-align:center}
+.ring b{font-family:var(--font-mono);font-size:18px;font-weight:600;line-height:1}
+.ring small{display:block;color:var(--text-muted);font-family:var(--font-mono);font-size:9px;letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+.cores{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:5px}
+.spx-cpu-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;margin-bottom:10px}
+.spx-cpu-title{font-size:18px;font-weight:600;letter-spacing:-.015em;line-height:1.25;color:var(--text-primary);margin:3px 0 2px}
+.spx-cpu-sub{font-family:var(--font-mono);font-size:11.3px;color:var(--text-secondary)}
 .spx-disk-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:var(--bg-canvas);overflow:hidden}
 .spx-disp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:var(--bg-canvas);overflow:hidden;margin-bottom:10px}
-.spx-disk-m{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px 12px;border-right:1px solid var(--border-subtle)}
+.spx-disk-m{display:flex;flex-direction:column;gap:3px;min-width:0;padding:9px 11px;border-right:1px solid var(--border-subtle)}
 .spx-disk-m:last-child{border-right:0}
-.spx-disk-v{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:18px;font-weight:600;line-height:1.15;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spx-disk-v{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:16.5px;font-weight:600;line-height:1.15;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .spx-disk-v.good{color:var(--status-ok)}.spx-disk-v.warn{color:var(--status-warn)}.spx-disk-v.bad{color:var(--status-err)}
 .spx-disk-s{font-size:11.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kdm-box{margin-top:11px;border:1px solid var(--border-subtle);border-radius:var(--radius-lg);background:var(--bg-canvas);overflow:hidden}
@@ -442,10 +519,10 @@ tr:last-child td{border-bottom:0}
   .fanx-row{grid-template-columns:1fr;gap:8px}
   .fanx-acts{justify-content:flex-end}
 }
-.core{border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:6px 8px;background:var(--bg-elevated);position:relative;overflow:hidden}
-.core span{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
-.core b{font-family:var(--font-mono);font-size:13px;font-weight:500}
-.core i{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);width:30%;transition:width .4s}
+.core{border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:5px 7px;background:var(--bg-elevated);position:relative;overflow:hidden}
+.core span{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted)}
+.core b{font-family:var(--font-mono);font-size:12px;font-weight:500}
+.core i{position:absolute;left:0;bottom:0;height:2.5px;background:var(--accent);width:30%;transition:width .4s}
 .core.e i{background:var(--good)}
 .slots td .chip{white-space:nowrap}
 .note{color:var(--muted);font-size:13px}
@@ -947,7 +1024,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
   .app{grid-template-columns:minmax(0,1fr)}
   nav.side{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));justify-content:flex-start;gap:4px;overflow-x:auto;scrollbar-width:none}
   nav.side::-webkit-scrollbar{display:none}
-  .brand,.side .foot{display:none}
+  .brand,.side .foot,.nav-sep{display:none}
   .nb{flex-direction:column;gap:2px;font-size:10.5px;padding:6px 8px;flex:1 0 auto;min-width:60px;white-space:nowrap;text-align:center;justify-content:center}
   .nb[aria-current="page"]::before{left:8px;right:8px;top:0;bottom:auto;width:auto;height:2.5px;border-radius:0 0 3px 3px}
   .main{padding-block:14px 96px;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
@@ -960,9 +1037,10 @@ body{background:var(--bg-canvas);font-family:var(--font-sans)}
 nav.side{background:var(--bg-sidebar);border-color:var(--border-subtle)}
 @media (min-width:921px){
   .app{grid-template-columns:var(--sidebar-w) minmax(0,1fr)}
-  nav.side{padding:14px 10px}
-  .nb{padding:8px 10px;font-size:13px}
-  .nb[aria-current="page"]::before{width:2px;top:9px;bottom:9px;border-radius:0 1px 1px 0}
+  nav.side{padding:12px 10px;gap:2px}
+  .brand{padding:2px 8px 12px}
+  .nb{padding:6.5px 10px;font-size:12.8px}
+  .nb[aria-current="page"]::before{width:2px;top:8px;bottom:8px;border-radius:0 1px 1px 0}
 }
 .brand i{background:transparent;border:1px solid var(--border-strong);color:var(--text-primary);border-radius:var(--radius-md)}
 .brand i svg{stroke-width:1.5}
@@ -1248,7 +1326,7 @@ nav.side{background:var(--bg-sidebar);border-color:var(--border-subtle)}
         <span class="chip" id="modeChip">● Đang kết nối…</span>
         <button class="btn sm" id="btnElevate" data-act="elevate" style="display:none">Chạy quyền Admin</button>
         <button class="btn sm" id="btnTopUpdate" data-act="gotoUpdate" style="display:none" title="Có phiên bản LapTool mới trên GitHub — bấm để cập nhật 1 chạm">Bản mới</button>
-        <button class="btn sm" data-act="trayMin" title="Ẩn xuống khay hệ thống &amp; hiện thanh thông số ngay trên Taskbar">Chạy ngầm Taskbar</button>
+        <button class="btn sm" data-act="trayMin" title="Ẩn xuống khay hệ thống &amp; hiện thanh thông số ngay trên Taskbar">Ẩn khay Taskbar</button>
         <button class="btn sm" data-act="refreshHw" title="Quét lại dữ liệu của tab hiện tại">Làm mới</button>
         <button class="btn sm pri" data-act="quickReport" title="Xem tóm tắt cấu hình nhanh &amp; danh sách Wi-Fi đã lưu">Báo cáo</button>
         <button class="btn sm" data-act="report" title="Xuất phiếu báo cáo chi tiết dạng HTML / In PDF">Xuất phiếu</button>
@@ -1398,19 +1476,18 @@ const VIEWS = [
 ICON.winsetup='<path d="M3 5l18-2v18L3 19zM3 12h18M11 4v16"/>';
 ICON.office='<path d="M5 3h10l4 4v14H5zM14 3v6h5M9 13h6M9 17h6"/>';
 $('#nav').innerHTML =
-  `<button class="brand" data-act="openExt" data-arg="https://laplapcantho.store" title="Mở trang web LapLapCanTho.store" style="border:0;background:none;cursor:pointer;text-align:left;font-size:15.5px;width:100%"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 19h20"/><path d="M6.5 10.5h2.5l1.8-3.5 2.4 6.5 1.8-3h2.5"/></svg></i><span>LapLapCanTho.store</span></button>` +
-  VIEWS.map(([id,n])=>`<button class="nb" data-act="go" data-arg="${id}" data-nav="${id}"><svg viewBox="0 0 24 24">${ICON[id]}</svg><span>${n}</span></button>`).join('') +
+  `<button class="brand" data-act="openExt" data-arg="https://laplapcantho.store" title="Mở trang web LapLapCanTho.store" style="border:0;background:none;cursor:pointer;text-align:left;font-size:15px;width:100%"><i><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 19h20"/><path d="M6.5 10.5h2.5l1.8-3.5 2.4 6.5 1.8-3h2.5"/></svg></i><span>LapLapCanTho.store</span></button>` +
+  VIEWS.map(([id,n]) => (id === 'tools' || id === 'warranty' ? '<div class="nav-sep" role="separator"></div>' : '') + `<button class="nb" data-act="go" data-arg="${id}" data-nav="${id}"><svg viewBox="0 0 24 24">${ICON[id]}</svg><span>${n}</span></button>`).join('') +
   `<div class="foot">
     <div class="author-box">
       <button class="author-web" data-act="openExt" data-arg="https://laplapcantho.store">
-        <span>LapLapCanTho.store<small>Mua bán Laptop uy tín Cần Thơ</small></span>
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+        <span>LapLapCanTho.store<small>Trần Phi Hào · Laptop Cần Thơ</small></span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
       </button>
-      <div class="author-name">Tác giả: <b>Trần Phi Hào</b></div>
       <div class="author-links">
-        <button class="author-btn" data-act="openExt" data-arg="https://www.facebook.com/tranphihao2k3">Facebook</button>
-        <button class="author-btn" data-act="openExt" data-arg="https://zalo.me/0978648720">Zalo</button>
-        <button class="author-btn author-phone" data-act="copyTxt" data-arg="0978648720" title="Bấm để Copy số điện thoại / Zalo"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>0978.648.720</button>
+        <button class="author-btn" data-act="openExt" data-arg="https://www.facebook.com/tranphihao2k3" title="Facebook Trần Phi Hào">FB</button>
+        <button class="author-btn" data-act="openExt" data-arg="https://zalo.me/0978648720" title="Nhắn Zalo">Zalo</button>
+        <button class="author-btn author-phone" data-act="copyTxt" data-arg="0978648720" title="Bấm để Copy số điện thoại / Zalo">0978.648.720</button>
       </div>
     </div>
   </div>`;
@@ -2168,6 +2245,7 @@ function ovSegs(count, filled, cls){
 }
 
 const _ovScoreAnim = { raf: 0, animated: false, current: 0, target: null };
+let ovMoreDisksOpen = false;
 
 function animateOverviewScore(target, scoreTone){
   if(_ovScoreAnim.raf){ cancelAnimationFrame(_ovScoreAnim.raf); _ovScoreAnim.raf = 0; }
@@ -2281,73 +2359,250 @@ function renderOverview(){
     clk:  '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
     ram:  '<rect x="2" y="7" width="20" height="9" rx="1.5"/><path d="M6 16v3M10 16v3M14 16v3M18 16v3M6 10h2M11 10h2M16 10h2"/>',
     gpu:  '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="8.5" cy="12" r="3"/><circle cx="15.5" cy="12" r="3"/>',
-    lcd:  '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>'
+    board:'<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="5" height="5"/><path d="M15 7h2M15 10h2M7 15h10M7 18h6"/>',
+    lcd:  '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    arr:  '<path d="M5 12h14M13 6l6 6-6 6"/>'
   };
   const svgIco = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${OV_ICO[k]||OV_ICO.cpu}</svg>`;
   const dot = t => `<i class="ovx-dot ${t||''}"></i>`;
 
-  // 2. Danh sách ổ cứng (dạng hàng đo, không card màu)
-  const diskRowsHtml = !secReady('disks')
-    ? `<div class="ovx-disk is-skel"><span class="skel skel-line"></span><span class="skel skel-line sm"></span></div>`.repeat(3)
-    : (disks.length ? disks.map((d, idx) => {
-        const hasSm = d.hasSmart !== false;
-        const dt = hasSm ? tone(d.health, 85, 65) : 'warn';
-        const tag = (d.kind || '').toUpperCase().includes('M.2 SATA') ? 'M.2 SATA' : ((d.kind || 'SSD').split(' ')[0].toUpperCase());
-        const letters = d.letters ? String(d.letters).trim() : '';
-        const isOs = letters.toUpperCase().includes('C:');
-        const title = letters
-          ? (isOs && (!hasSm || d.health >= 85) ? `${letters} Hệ điều hành` : `${letters} ${d.model || d.name || ''}`.trim())
-          : (d.model || d.name || 'Ổ cứng');
-        const sub = !hasSm
-          ? (!S.isAdmin ? 'Chạy quyền Admin để đọc SMART' : 'Không đọc được SMART ổ này')
-          : (d.health < 60
-            ? 'Cảnh báo hỏng ổ cứng, sao lưu ngay!'
-            : (d.health < 80 ? 'Nên sao lưu dữ liệu quan trọng' : (d.health >= 85 ? (d.healthSource ? `Tốt · ${d.healthSource}` : 'Tình trạng rất tốt') : 'Tình trạng tốt')));
-        const capTag = d.capShort || d.cap || '';
-        const spaceHint = d.totalGb > 0
-          ? `${d.capBadge || capTag} (${d.totalGb} GB thực${d.freeGb > 0 ? ' · Trống ' + d.freeGb + ' GB' : ''})`
-          : capTag;
-        const meta = [tag, spaceHint].filter(x => x && x !== '—').join(' · ');
-        return `<button class="ovx-disk" data-act="specgo" data-arg="storage">
-          <span class="ovx-disk-idx mono-num">${String(idx + 1).padStart(2,'0')}</span>
-          <span class="ovx-disk-main"><b>${esc(title)}</b><small>${esc(meta)}</small></span>
-          <span class="ovx-disk-meter">
-            <span class="ovx-disk-pct mono-num ${dt === 'good' ? '' : dt}">${hasSm ? d.health + '%' : 'N/A'}</span>
-            <span class="ov-thinbar ${dt}"><i style="width:${hasSm ? Math.max(4,Math.min(100,d.health)) : 100}%"></i></span>
-          </span>
-          <span class="ovx-state">${dot(dt)}<span>${esc(sub)}</span></span>
-        </button>`;
-      }).join('') : `<div class="ovx-empty">Không phát hiện ổ cứng hỗ trợ SMART.</div>`);
+  // 2. Cấu hình linh kiện cốt lõi (6 dòng phần cứng chính bên cột trái, đã gộp Ổ cứng)
+  const cpu = S.cpu || {};
+  const ram = S.ram || {};
+  const gpus = S.gpus || [];
+  const g1 = gpus[1] || null;
+  const brd = S.board || {};
+  const hzOk = dp0.curHz >= dp0.maxHzNative;
+  const cpuCleanName = String(cpu.name || 'CPU').replace(/\(R\)|\(TM\)/gi, '').replace(/\s+/g, ' ').trim();
+  const boardTitleFull = [brd.maker, brd.model].filter(x => x && x !== '—').join(' ')
+    .replace(/ASUSTeK COMPUTER INC\.?/i,'ASUS')
+    .replace(/Micro-Star International Co\., Ltd\.?/i,'MSI')
+    .replace(/GIGABYTE Technology Co\., Ltd\.?/i,'GIGABYTE') || 'Bo mạch chủ';
+  const boardTitle = boardTitleFull.length > 34 ? boardTitleFull.replace(/\s*\(MS-[A-Z0-9]+\)$/i, '') : boardTitleFull;
 
-  // 3. Cảnh báo & hành động nhanh (mọi nút đều Secondary — Primary duy nhất nằm ở thanh trên)
-  const alertRow = (t, title, desc, act, arg, btn, danger) => `<div class="ovx-alert ${t}">
-      ${dot(t)}
-      <div class="ovx-alert-t"><b>${esc(title)}</b><small>${esc(desc)}</small></div>
-      <button class="btn sm${danger ? ' danger-txt' : ''}" data-act="${esc(act)}" data-arg="${esc(arg)}">${esc(btn)}</button>
-    </div>`;
-  const alertRows = [];
-  if(biosLocked) alertRows.push(alertRow('bad', 'Máy đang bị khóa mật khẩu BIOS!', S.board.biosPassDetail, 'specgo', 'board', 'Kiểm tra', true));
-  alerts.slice(0, 2).forEach(a => {
-    const isWarn = /7\d%|sức khỏe|cảnh báo|nóng|pin|chai|lỗi|sao lưu/i.test((a.title||'') + ' ' + (a.desc||''));
-    alertRows.push(alertRow(isWarn ? 'warn' : '', a.title, a.desc, a.act, a.arg, a.btn || 'Xem'));
-  });
-  const issueCount = alertRows.length;
-  if(alertRows.length < 2){
-    alertRows.push(alertRow('', 'Kiểm tra tải nặng và nhiệt độ', 'Chạy Stress Test để kiểm tra tản nhiệt, độ ổn định RAM và xem máy có bị tụt xung không.', 'go', 'stress', 'Stress Test'));
-  }
-
-  // 4. Dải thông số phần cứng & trạng thái nhanh (4 cột)
-  const sysSkel = (tab, icoKey, title, tag) =>
-    `<button class="ovx-sys-cell" data-act="specgo" data-arg="${tab}">
-      <span class="ovx-ch-h"><span class="ovx-sys-l">${svgIco(icoKey)}<span>${title}</span></span><span class="ovx-tag">${tag}</span></span>
-      <span class="skel skel-line"></span>
-      <span class="skel skel-line sm"></span>
+  const hwSkelRow = (tab, icoKey, lbl) => `<button class="ovx-hw-row" data-act="specgo" data-arg="${tab}">
+      <span class="ovx-hw-ico">${svgIco(icoKey)}</span>
+      <span class="ovx-hw-main"><span class="ovx-hw-lbl">${lbl}</span><span class="skel skel-line" style="margin:4px 0 0;width:72%"></span></span>
+      <span class="skel skel-line sm" style="margin:0"></span>
+      <span class="skel skel-chip" style="width:64px;height:14px"></span>
     </button>`;
 
-  const diskSummary = disks.map(d=>`${d.letters?d.letters.split(',')[0].trim():d.kind.split(' ')[0]}${d.capShort?' '+d.capShort:''}: ${d.hasSmart===false?'N/A':d.health+'%'}`).slice(0,3).join(' · ') || 'Không rõ';
-  const hzOk = dp0.curHz >= dp0.maxHzNative;
-  const brd = S.board || {};
-  const boardTitle = [brd.maker, brd.model].filter(Boolean).join(' ').replace('ASUSTeK COMPUTER INC.','ASUS') || 'Bo mạch chủ';
+  const ramTitle = `${ram.totalGb || '—'} GB${ram.gen && ram.gen !== '—' ? ' ' + ram.gen : ''}${ram.speed > 0 ? '-' + ram.speed : ''}`;
+  const ramBreak = (ram.onboardGb > 0 && ram.removableGb > 0)
+    ? `${ram.onboardGb}GB Hàn + ${ram.removableGb}GB Rời${ram.emptySlots > 0 ? ` (+${ram.emptySlots} khe trống)` : ''}`
+    : (ram.onboardGb > 0
+      ? `${ram.onboardGb}GB Onboard hàn main${ram.emptySlots > 0 ? ` (+${ram.emptySlots} khe trống)` : ''}`
+      : `${ram.channel || 'RAM'}${ram.totalSlots > 0 ? ` · ${ram.usedSlots}/${ram.totalSlots} khe` : ''}${ram.emptySlots > 0 ? ` (+${ram.emptySlots} trống)` : ''}`);
+
+  const gpuClean = n => String(n || 'GPU').replace(/\(R\)|\(TM\)/gi, '').replace(/\s+Laptop GPU$/i, '').replace(/\s+/g, ' ').trim();
+  const gpuMid = gpus.length > 1
+    ? `${g0.vramGb > 0 ? g0.vramGb + ' GB' : (g0.vramText || 'VGA')} + ${gpuClean(g1.name).replace(/\s+Graphics/i,'')}`
+    : (g0.vramText || g0.processor || 'Đồ họa tích hợp');
+
+  // Chọn 1 ổ cứng chính (ưu tiên ổ C: cài Win) + gộp báo số lượng các ổ còn lại
+  const pDiskIdx = disks.length ? Math.max(0, disks.findIndex(d => /\bC:/i.test(d.letters || ''))) : -1;
+  const pDisk = pDiskIdx >= 0 ? disks[pDiskIdx] : null;
+  const otherDisks = disks.map((d, idx) => ({ d, idx })).filter(x => x.idx !== pDiskIdx);
+  let diskRowHtml = '';
+  if(!secReady('disks')){
+    diskRowHtml = hwSkelRow('storage', 'disk', 'Ổ cứng lưu trữ');
+  } else if(!pDisk){
+    diskRowHtml = `<button class="ovx-hw-row" data-act="specgo" data-arg="storage">
+      <span class="ovx-hw-ico">${svgIco('disk')}</span>
+      <span class="ovx-hw-main"><span class="ovx-hw-lbl">Ổ cứng lưu trữ</span><b>Không phát hiện ổ cứng</b></span>
+      <span class="ovx-hw-mid"><span class="ovx-mid-txt">Kiểm tra kết nối hoặc quyền Admin</span></span>
+      <span class="ovx-hw-val warn">N/A</span>
+    </button>`;
+  } else {
+    const pHasSm = pDisk.hasSmart !== false;
+    const pTone = pHasSm ? tone(pDisk.health, 85, 65) : 'warn';
+    const pLetters = pDisk.letters ? String(pDisk.letters).trim() : '';
+    const pModel = (pDisk.model || pDisk.name || 'Ổ cứng').trim();
+    const pTitle = pLetters ? `${pLetters} ${pModel}` : pModel;
+    const shortKind = k => {
+      const u = String(k || '').toUpperCase();
+      if(u.includes('NVME')) return 'NVMe';
+      if(u.includes('HDD')) return 'HDD';
+      if(u.includes('SSD')) return 'SSD';
+      return '';
+    };
+    const pCap = pDisk.capBadge || pDisk.capShort || (pDisk.totalGb > 0 ? pDisk.totalGb + ' GB' : '');
+    const pCapKind = [pCap, shortKind(pDisk.kind)].filter(Boolean).join(' ');
+    const pMidTxt = [pCapKind, pDisk.freeGb > 0 ? `Trống ${pDisk.freeGb} GB` : ''].filter(Boolean).join(' · ');
+
+    let worstOtherTone = 'good';
+    otherDisks.forEach(({ d }) => {
+      const t = d.hasSmart !== false ? tone(d.health, 85, 65) : 'warn';
+      if(t === 'bad') worstOtherTone = 'bad';
+      else if(t === 'warn' && worstOtherTone !== 'bad') worstOtherTone = 'warn';
+    });
+
+    const isSubOpen = ovMoreDisksOpen && otherDisks.length > 0;
+    const chevSvg = `<svg class="ovx-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+    const moreBtnHtml = otherDisks.length > 0
+      ? `<button type="button" class="ovx-more-pill${isSubOpen ? ' is-open' : ''}" data-act="toggleOvDisks" aria-expanded="${isSubOpen}" title="Máy có tổng cộng ${disks.length} ổ cứng — bấm để ${isSubOpen ? 'thu gọn' : 'xem nhanh ' + otherDisks.length + ' ổ còn lại'}">${worstOtherTone !== 'good' ? dot(worstOtherTone) : ''}<span>+${otherDisks.length} ổ</span>${chevSvg}</button>`
+      : '';
+
+    const subDrawerHtml = isSubOpen
+      ? `<div class="ovx-subdisks">${otherDisks.map(({ d, idx }) => {
+          const hs = d.hasSmart !== false;
+          const dt = hs ? tone(d.health, 85, 65) : 'warn';
+          const lt = d.letters ? String(d.letters).trim() : `#${idx + 1}`;
+          const nm = (d.model || d.name || 'Ổ cứng').trim();
+          const cp = [d.capBadge || d.capShort || '', shortKind(d.kind)].filter(Boolean).join(' ');
+          const midInfo = [cp, d.freeGb > 0 ? `Trống ${d.freeGb} GB` : ''].filter(Boolean).join(' · ');
+          return `<button type="button" class="ovx-subdisk-row" data-act="specgo" data-arg="storage">
+            <span class="ovx-subdisk-name"><em>${esc(lt)}</em>${esc(nm)}</span>
+            <span class="ovx-subdisk-mid">${esc(midInfo)}</span>
+            <span class="ovx-hw-val"><span class="ovx-val-inline">${dot(dt)}<span class="${dt !== 'good' ? 'ovx-sp-pct ' + dt : ''}">${hs ? d.health + '%' : 'N/A'}</span>${d.temp > 0 ? ` · <span data-disktemp="${idx}">${d.temp}°C</span>` : ''}</span></span>
+          </button>`;
+        }).join('')}</div>`
+      : '';
+
+    diskRowHtml = `<div role="button" tabindex="0" class="ovx-hw-row${isSubOpen ? ' is-open' : ''}" data-act="specgo" data-arg="storage" title="${esc(pTitle)}${disks.length > 1 ? ' (Tổng ' + disks.length + ' ổ cứng)' : ''}">
+      <span class="ovx-hw-ico">${svgIco('disk')}</span>
+      <span class="ovx-hw-main"><span class="ovx-hw-lbl">Ổ cứng lưu trữ</span><span class="ovx-hw-title-line"><b>${esc(pTitle)}</b>${moreBtnHtml}</span></span>
+      <span class="ovx-hw-mid"><span class="ovx-mid-txt">${esc(pMidTxt)}</span></span>
+      <span class="ovx-hw-val"><span class="ovx-val-inline">${dot(pTone)}<span class="${pTone !== 'good' ? 'ovx-sp-pct ' + pTone : ''}">${pHasSm ? pDisk.health + '%' : 'N/A'}</span>${pDisk.temp > 0 ? ` · <span data-disktemp="${pDiskIdx}">${pDisk.temp}°C</span>` : ''}</span></span>
+    </div>${subDrawerHtml}`;
+  }
+
+  const resAlias = (w, h) => {
+    if(w === 1920 && h === 1080) return 'FHD';
+    if(w === 1920 && h === 1200) return 'FHD+';
+    if(w === 2560 && h === 1440) return '2K QHD';
+    if(w === 2560 && h === 1600) return '2.5K WQXGA';
+    if(w === 2880 && h === 1800) return '2.8K';
+    if(w === 3840 && h === 2160) return '4K UHD';
+    if(w === 1366 && h === 768)  return 'HD';
+    return (w && h) ? `${w}×${h}` : 'Màn hình';
+  };
+  const dispTitle = `${dp0.inches > 0 ? dp0.inches + '" ' : ''}${resAlias(dp0.curW, dp0.curH)} ${dp0.curHz || 60}Hz`;
+  const dispRight = `${dp0.hasGamut && dp0.srgbCov > 0 ? Number(dp0.srgbCov).toFixed(1) + '% sRGB · ' : ''}${hzOk ? ('Đúng ' + dp0.curHz + 'Hz') : (dp0.curHz + '/' + dp0.maxHzNative + 'Hz')}`;
+
+  const osLine = String(brd.os || S.os || 'Windows').replace(/^Microsoft\s+/i, '').replace(/\s*\(Build\s+\d+\)/i, '').trim();
+  const isActivated = /kích hoạt|activated|bản quyền/i.test(brd.activation || '');
+  const boardRight = `${isActivated ? 'Bản quyền' : (brd.activation || 'Windows')} · ${brd.bootMode || 'UEFI'}`;
+  const initCpuTone = (L.hasCpuTemp && L.cpuTemp >= 90) ? 'bad' : ((L.hasCpuTemp && L.cpuTemp >= 80) ? 'warn' : '');
+  const initGpuTone = L.gpuTemp >= 88 ? 'bad' : (L.gpuTemp >= 78 ? 'warn' : '');
+
+  const coreHwHtml = [
+    secReady('cpu') ? `<button class="ovx-hw-row" data-act="specgo" data-arg="cpu" title="${esc(cpu.name)}">
+      <span class="ovx-hw-ico">${svgIco('cpu')}</span>
+      <span class="ovx-hw-main"><span class="ovx-hw-lbl">Bộ vi xử lý</span><b>${esc(cpuCleanName)}</b></span>
+      <span class="ovx-hw-mid"><span class="ovx-mid-txt">${cpu.cores ? `${cpu.cores} nhân / ${cpu.threads} luồng` : esc(cpu.coreDesc || '—')}</span></span>
+      <span class="ovx-hw-val ${initCpuTone}" data-ov-cpu-live>${live('cpuTemp','c')} · ${live('cpuClock','ghz')}</span>
+    </button>` : hwSkelRow('cpu','cpu','Bộ vi xử lý'),
+
+    secReady('ram') ? `<button class="ovx-hw-row" data-act="specgo" data-arg="ram" title="${esc(ramBreak)}">
+      <span class="ovx-hw-ico">${svgIco('ram')}</span>
+      <span class="ovx-hw-main"><span class="ovx-hw-lbl">Bộ nhớ RAM</span><b>${esc(ramTitle)}</b></span>
+      <span class="ovx-hw-mid"><span class="ovx-mid-txt">${esc(ramBreak)}</span></span>
+      <span class="ovx-hw-val">Đang dùng ${live('ramUsed','gb')}</span>
+    </button>` : hwSkelRow('ram','ram','Bộ nhớ RAM'),
+
+    secReady('gpu') ? `<button class="ovx-hw-row" data-act="specgo" data-arg="gpu" title="${esc(g0.name)}">
+      <span class="ovx-hw-ico">${svgIco('gpu')}</span>
+      <span class="ovx-hw-main"><span class="ovx-hw-lbl">Card đồ họa</span><b>${esc(gpuClean(g0.name))}</b></span>
+      <span class="ovx-hw-mid"><span class="ovx-mid-txt">${esc(gpuMid)}</span></span>
+      <span class="ovx-hw-val ${initGpuTone}" data-ov-gpu-live>${L.gpuTemp > 0 ? Math.round(L.gpuTemp) + '°C · ' + (L.gpuPower > 0 ? L.gpuPower.toFixed(1) + ' W' : Math.round(L.gpuLoad||0) + '%') : ('Tải ' + Math.round(L.gpuLoad||0) + '%')}</span>
+    </button>` : hwSkelRow('gpu','gpu','Card đồ họa'),
+
+    diskRowHtml,
+
+    secReady('displays') ? `<button class="ovx-hw-row" data-act="specgo" data-arg="display" title="${esc(dp0.name)}">
+      <span class="ovx-hw-ico">${svgIco('lcd')}</span>
+      <span class="ovx-hw-main"><span class="ovx-hw-lbl">Màn hình</span><b>${esc(dispTitle)}</b></span>
+      <span class="ovx-hw-mid"><span class="ovx-mid-txt">${esc(dp0.name || dp0.edid || 'Màn hình chính')}</span></span>
+      <span class="ovx-hw-val ${hzOk ? '' : 'warn'}">${esc(dispRight)}</span>
+    </button>` : hwSkelRow('display','lcd','Màn hình'),
+
+    secReady('board') ? `<button class="ovx-hw-row" data-act="specgo" data-arg="board" title="${esc(boardTitleFull)}">
+      <span class="ovx-hw-ico">${svgIco('board')}</span>
+      <span class="ovx-hw-main"><span class="ovx-hw-lbl">Mainboard &amp; OS</span><b>${esc(boardTitle)}</b></span>
+      <span class="ovx-hw-mid"><span class="ovx-mid-txt">${esc(osLine)} · <span id="upTxt" class="mono-num">${esc(L.uptime || brd.uptime || '—')}</span></span></span>
+      <span class="ovx-hw-val">${esc(boardRight)}</span>
+    </button>` : hwSkelRow('board','board','Mainboard & OS')
+  ].join('');
+
+  // 3. Khối Pin / Nguồn điện độc lập (Cột phải trên)
+  const batMakerShort = String(bat.maker || bat.name || '').replace(/ASUSTeK COMPUTER INC\.?/i,'ASUS').trim();
+  const batChemShort = /li-ion|lithium/i.test(bat.chem || '') ? 'Li-ion' : (bat.chem && bat.chem !== '—' ? bat.chem : '');
+  const batLabelBase = ['Pin', batMakerShort, batChemShort].filter(Boolean).join(' ').replace(/\s+/g,' ').trim() || 'Pin Laptop';
+  const batInitMode = bat.isCharging ? 'đang sạc' : (bat.isDischarging ? 'đang xả' : (bat.acOnline ? 'cắm sạc' : 'chờ'));
+  const batHealthNum = Number(bat.healthPct || 0);
+  const batHealthFmt = batHealthNum.toFixed(1);
+  const v12OkInit = !L.v12 || (L.v12 >= 11.4 && L.v12 <= 12.6);
+
+  const spPwrCardBody = !secReady('battery')
+    ? `<div class="ovx-sp-item" style="cursor:default"><span class="skel skel-line" style="margin:2px 0"></span><span class="skel skel-line sm" style="margin:0"></span></div>`
+    : (bat.hasBattery
+      ? `<button class="ovx-sp-item" data-act="specgo" data-arg="battery" style="border-bottom:0">
+          <span class="ovx-sp-top">
+            <b data-ov-bat-title data-bat-base="${esc(batLabelBase)}">${esc(batLabelBase)} (${(bat.chargePct||0).toFixed(0)}% ${batInitMode})</b>
+            <span class="ovx-sp-pct mono-num ${pwrTone}">${batHealthFmt}% Health</span>
+          </span>
+          <span class="ov-thinbar ${pwrTone}"><i style="width:${Math.max(4, Math.min(100, batHealthNum))}%"></i></span>
+          <span class="ovx-sp-sub mono-num">${Number(bat.full||0).toLocaleString('vi-VN')} / ${Number(bat.design||0).toLocaleString('vi-VN')} mWh${bat.cycles > 0 ? ' · ' + Number(bat.cycles).toLocaleString('vi-VN') + ' chu kỳ sạc' : ''}</span>
+        </button>
+        <div class="ovx-pwr-strip">
+          <div class="ovx-pwr-cell"><span>Dòng nạp / xả</span><b data-ov-bat-big>${live('batW','w')}</b></div>
+          <div class="ovx-pwr-cell"><span>Adapter cấp</span><b data-ov-chg-est>${bat.acOnline ? '~' + (L.chargerEstW||bat.watts||0).toFixed(0) + ' W' : 'Rút sạc'}</b></div>
+          <div class="ovx-pwr-cell"><span>Điện áp Pin</span><b>${(bat.volt||0) > 0 ? bat.volt.toFixed(2) + ' V' : '—'}</b></div>
+        </div>`
+      : `<button class="ovx-sp-item" data-act="specgo" data-arg="battery" style="border-bottom:0">
+          <span class="ovx-sp-top">
+            <b>Nguồn điện Máy bàn (AC)</b>
+            <span class="ovx-sp-pct mono-num ${v12OkInit ? 'good' : 'bad'}" data-ov-psu-st>${v12OkInit ? 'Ổn định' : 'Lệch áp +12V'}</span>
+          </span>
+          <span class="ov-thinbar ${v12OkInit ? 'good' : 'bad'}" data-ov-psu-bar><i style="width:100%"></i></span>
+          <span class="ovx-sp-sub mono-num">Nguồn cấp trực tiếp · Theo dõi công suất &amp; đường áp chính</span>
+        </button>
+        <div class="ovx-pwr-strip">
+          <div class="ovx-pwr-cell"><span>Tổng tiêu thụ</span><b>${live('batW','w')}</b></div>
+          <div class="ovx-pwr-cell"><span>CPU + GPU</span><b>${live('cpuPower','w')} · ${live('gpuPower','w')}</b></div>
+          <div class="ovx-pwr-cell"><span>Đường +12V</span><b>${live('v12','v')}</b></div>
+        </div>`);
+
+  // 4. Khối Khuyến nghị kỹ thuật & Lưu ý (Cột phải dưới)
+  const recRow = (t, title, desc, act, arg, btn, danger) => `<div class="ovx-rec-item ${t||''}">
+      <div class="ovx-rec-body">
+        <b>${t ? dot(t) : ''}${esc(title)}</b>
+        <p>${esc(desc)}</p>
+      </div>
+      ${act ? `<button class="btn sm${danger ? ' danger-txt' : ''}" data-act="${esc(act)}" data-arg="${esc(arg||'')}">${esc(btn||'Xem')}</button>` : ''}
+    </div>`;
+
+  const recRows = [];
+  if(biosLocked) recRows.push(recRow('bad', 'Máy đang bị khóa mật khẩu BIOS!', S.board.biosPassDetail, 'specgo', 'board', 'Kiểm tra', true));
+  const weakDisk = smartDisks.find(d => (typeof d.health === 'number' ? d.health : 100) < 80);
+  if(weakDisk && !alerts.some(a => /ổ cứng|ssd|hdd|smart/i.test((a.title||'') + ' ' + (a.desc||'')))){
+    const wl = weakDisk.letters ? String(weakDisk.letters).trim() + ' ' : '';
+    recRows.push(recRow(
+      weakDisk.health < 60 ? 'bad' : 'warn',
+      `Ổ cứng ${wl}${weakDisk.model || weakDisk.name} còn ${weakDisk.health}% sức khỏe`,
+      'Mức sức khỏe SMART đã giảm. Nên kiểm tra bảng SMART chi tiết và lưu ý sao lưu dữ liệu quan trọng trên ổ này.',
+      'specgo', 'storage', 'Xem ổ'
+    ));
+  }
+  if(secReady('battery') && bat.hasBattery && batHealthNum > 0 && batHealthNum < 90 && !alerts.some(a => /pin|chai/i.test(a.title||''))){
+    const wearPct = Math.max(0, 100 - batHealthNum).toFixed(1);
+    recRows.push(recRow(
+      batHealthNum < 65 ? 'bad' : 'warn',
+      `Pin ${batHealthNum < 65 ? 'chai nhiều' : 'chai nhẹ'} ${wearPct}% (Còn ${Number(bat.full||0).toLocaleString('vi-VN')} / ${Number(bat.design||0).toLocaleString('vi-VN')} mWh)`,
+      bat.cycles > 0
+        ? `Mức hao mòn sau ${Number(bat.cycles).toLocaleString('vi-VN')} chu kỳ sạc. Bấm sang mục Pin để xem công suất sạc thực tế và xuất Battery Report.`
+        : 'Dung lượng sạc đầy thấp hơn thiết kế ban đầu. Nên kiểm tra độ ổn định dòng xả thực tế.',
+      'specgo', 'battery', 'Xem Pin'
+    ));
+  }
+  alerts.slice(0, 2).forEach(a => {
+    const isWarn = /7\d%|sức khỏe|cảnh báo|nóng|pin|chai|lỗi|sao lưu/i.test((a.title||'') + ' ' + (a.desc||''));
+    recRows.push(recRow(isWarn ? 'warn' : '', a.title, a.desc, a.act, a.arg, a.btn || 'Xem'));
+  });
+  if(recRows.length < 2){
+    recRows.push(recRow('good', 'Kiểm tra chịu tải & tản nhiệt', 'Chạy Stress Test 5 phút để kiểm tra nhiệt độ tối đa của CPU/GPU, độ ổn định đường nguồn và xem máy có tụt xung không.', 'go', 'stress', 'Stress Test'));
+  }
 
   $('#view').innerHTML = `
   <section class="ovx-hero tech-card hud-frame">
@@ -2390,46 +2645,30 @@ function renderOverview(){
     </div>
   </section>
 
-  <div class="ovx-split">
-    <section class="tech-card ovx-panel">
-      <header class="ovx-panel-h"><h3>Sức khỏe ổ cứng</h3><span>SMART · ${disks.length} ổ</span></header>
-      <div class="ovx-disks">${diskRowsHtml}</div>
+  <div class="ovx-grid2">
+    <section class="tech-card ovx-core-card">
+      <header class="ovx-card-h">
+        <h3>Cấu hình linh kiện cốt lõi</h3>
+        <span class="ovx-card-hint">Bấm để kiểm tra chi tiết</span>
+      </header>
+      <div class="ovx-hw-list">${coreHwHtml}</div>
     </section>
-    <section class="tech-card ovx-panel">
-      <header class="ovx-panel-h"><h3>Cần chú ý</h3><span>${issueCount ? issueCount + ' mục' : 'Không có cảnh báo'}</span></header>
-      <div class="ovx-alerts">${alertRows.join('')}</div>
-    </section>
-  </div>
 
-  <section class="tech-card ovx-sys">
-    ${secReady('disks') ? `<button class="ovx-sys-cell" data-act="specgo" data-arg="storage">
-      <span class="ovx-ch-h"><span class="ovx-sys-l">${svgIco('disk')}<span>Nhiệt độ ổ cứng</span></span><span class="ovx-tag">SSD</span></span>
-      <span class="ovx-sys-v mono-num">${live('diskTemp','c')}</span>
-      <span class="ovx-meta">${esc(diskSummary)}</span>
-    </button>` : sysSkel('storage','disk','Nhiệt độ ổ cứng','SSD')}
-    ${secReady('battery') ? (bat.hasBattery
-      ? `<button class="ovx-sys-cell" data-act="specgo" data-arg="battery">
-          <span class="ovx-ch-h"><span class="ovx-sys-l">${svgIco('pwr')}<span>Pin &amp; Công suất</span></span><span class="ovx-tag">PWR</span></span>
-          <span class="ovx-sys-v mono-num" data-ov-bat-big>${live('batW','w')}</span>
-          <span class="ov-thinbar good" data-ov-bat-bar><i data-live="batW" data-bar="100" style="width:0"></i></span>
-          <span class="ovx-meta" data-ov-bat-sub>Pin ${(bat.chargePct||0).toFixed(0)}% · Sức khỏe ${(bat.healthPct||0).toFixed(0)}% · ${esc(bat.status)}</span>
-        </button>`
-      : `<button class="ovx-sys-cell" data-act="specgo" data-arg="battery">
-          <span class="ovx-ch-h"><span class="ovx-sys-l">${svgIco('pwr')}<span>Nguồn điện</span></span><span class="ovx-tag">PWR</span></span>
-          <span class="ovx-sys-v mono-num">${live('batW','w')}</span>
-          <span class="ovx-meta">Máy bàn AC · +12V: ${live('v12','v')}</span>
-        </button>`) : sysSkel('battery','pwr','Nguồn điện','PWR')}
-    ${secReady('displays') ? `<button class="ovx-sys-cell" data-act="specgo" data-arg="display">
-      <span class="ovx-ch-h"><span class="ovx-sys-l">${svgIco('lcd')}<span>Màn hình chính</span></span><span class="ovx-tag">LCD</span></span>
-      <span class="ovx-sys-v mono-num">${dp0.curHz} Hz</span>
-      <span class="ovx-meta">${dp0.curW}×${dp0.curH}${dp0.inches>0?' · '+dp0.inches+'"':''} · ${hzOk ? 'Đang chạy tối đa' : ('Có thể bật '+dp0.maxHzNative+' Hz')}</span>
-    </button>` : sysSkel('display','lcd','Màn hình chính','LCD')}
-    <button class="ovx-sys-cell" data-act="specgo" data-arg="board">
-      <span class="ovx-ch-h"><span class="ovx-sys-l">${svgIco('drv')}<span>Bo mạch &amp; Hệ thống</span></span><span class="ovx-tag">SYS</span></span>
-      <span class="ovx-sys-v">${esc(boardTitle)}</span>
-      <span class="ovx-meta">${esc(brd.bootMode||'UEFI')} · Uptime: <span id="upTxt" class="mono-num">${esc(L.uptime||brd.uptime||'—')}</span></span>
-    </button>
-  </section>`;
+    <div class="ovx-side-col">
+      <section class="tech-card ovx-sp-card">
+        <header class="ovx-card-h">
+          <h3>${bat.hasBattery || !secReady('battery') ? 'Pin &amp; Nguồn điện' : 'Nguồn điện &amp; Công suất'}</h3>
+          <button class="ovx-link-btn" data-act="specgo" data-arg="battery">Chi tiết ${svgIco('arr')}</button>
+        </header>
+        <div class="ovx-sp-list">${spPwrCardBody}</div>
+      </section>
+
+      <section class="tech-card ovx-rec-card">
+        <div class="ovx-lbl" style="margin-bottom:4px">Khuyến nghị kỹ thuật</div>
+        ${recRows.slice(0, 2).join('')}
+      </section>
+    </div>
+  </div>`;
 
   if(healthReady) animateOverviewScore(score, scoreTone);
 }
@@ -6505,7 +6744,7 @@ const TOOLTABS = [
   ['net',   'Mạng & máy in'],
   ['sec',   'Bảo mật & cứu hộ'],
   ['data',  'Dữ liệu & ổ đĩa'],
-  ['utils', 'Office & điện thoại']
+  ['utils', 'Điện thoại']
 ];
 
 const EV = {
@@ -6822,7 +7061,7 @@ function renderTools(){
   const pw = ts.power || {powerIdx:1};
 
   // Tương thích mã tab cũ nếu được gọi từ nơi khác
-  const tabAlias = { opt:'setup', quick:'net', office:'utils', backup:'data', disk:'data' };
+  const tabAlias = { opt:'setup', quick:'net', backup:'data', disk:'data' };
   if(tabAlias[toolTab]) toolTab = tabAlias[toolTab];
 
   let body = '';
@@ -6863,8 +7102,7 @@ function renderTools(){
       { tab:'Dữ liệu, Driver & Ổ đĩa', kw:'driver export sao luu phuc hoi driver offline usb', title:'Sao lưu & Khôi phục toàn bộ Driver gốc (Offline)', desc:'Trích xuất hoặc nạp lại toàn bộ bộ Driver gốc từ USB khi cài lại Windows.', act:'<button class="btn sm" data-act="clearToolSearchTo" data-arg="data">Mở Sao lưu Driver</button>' },
       { tab:'Dữ liệu, Driver & Ổ đĩa', kw:'chia o cung bitlocker ma hoa phan vung', title:'Chia tách Phân vùng Ổ đĩa & Quản lý BitLocker', desc:'Chia tách ổ đĩa mới trực tiếp không mất dữ liệu và bật/tắt mã hóa BitLocker.', act:'<button class="btn sm" data-act="clearToolSearchTo" data-arg="data">Mở Phân vùng & BitLocker</button>' },
 
-      { tab:'Office & Công cụ', kw:'office odt cai office 2016 2019 2021 2024 365 word excel powerpoint', title:'Cài đặt / Tải Offline Microsoft Office (2016–365)', desc:'Cài đặt hoặc tải bộ cài Office chính chủ (Word, Excel, PowerPoint 64-bit) qua Microsoft ODT.', act:'<button class="btn sm" data-act="clearToolSearchTo" data-arg="utils">Mở Cài đặt Office</button>' },
-      { tab:'Office & Công cụ', kw:'dien thoai iphone android qr file clipboard scrcpy airplay', title:'Liên kết Điện thoại (Truyền file QR & Chiếu màn hình Scrcpy / AirPlay)', desc:'Truyền file, đồng bộ Clipboard qua mã QR nội bộ và chiếu màn hình Android Scrcpy 60 FPS / iPhone.', act:'<button class="btn sm" data-act="phoneLink">Liên kết Điện thoại</button>' }
+      { tab:'Điện thoại', kw:'dien thoai iphone android qr file clipboard scrcpy airplay', title:'Liên kết Điện thoại (Truyền file QR & Chiếu màn hình Scrcpy / AirPlay)', desc:'Truyền file, đồng bộ Clipboard qua mã QR nội bộ và chiếu màn hình Android Scrcpy 60 FPS / iPhone.', act:'<button class="btn sm" data-act="phoneLink">Liên kết Điện thoại</button>' }
     ];
     const hits = ALL_SEARCH_ITEMS.filter(it => normVn(it.kw + ' ' + it.title + ' ' + it.desc + ' ' + it.tab).includes(qNorm));
     body = `
@@ -7111,22 +7349,6 @@ function renderTools(){
   } else if(toolTab === 'utils'){
     body = `
     <div class="tl-wrap">
-      <div class="tl-sec">
-        <div class="tl-sec-h"><span>Microsoft Office</span></div>
-        <div class="tl-list">
-          ${tlRow('Office 2016–365', 'Tự tạo cấu hình Word + Excel + PowerPoint 64-bit gọn nhẹ qua Microsoft Office Deployment Tool.', `
-            <select id="offVer" class="stx-sel">
-              <option value="2021" selected>Office 2021 LTSC</option>
-              <option value="2024">Office 2024 LTSC</option>
-              <option value="365">Microsoft 365 Apps</option>
-              <option value="2019">Office 2019 ProPlus</option>
-              <option value="2016">Office 2016 ProPlus</option>
-            </select>
-            <button class="btn sm cta" data-act="officeOdt" data-arg="download">Tải về USB</button>
-            <button class="btn sm pri" data-act="officeOdt" data-arg="install">Cài 1-Click</button>`, '<span class="chip acc">ODT</span>')}
-        </div>
-      </div>
-
       <div class="tl-sec">
         <div class="tl-sec-h"><span>Điện thoại</span></div>
         <div class="tl-list">
@@ -7953,13 +8175,56 @@ function renderFresh(){
  finally{d.busy=false;if($('.dep'))renderDeployment(!!$('#depClean'));toast(d.fresh,5000)}
  };
 }
+const officeCatalog={
+ O365ProPlusRetail:'Microsoft 365 · Enterprise',O365BusinessRetail:'Microsoft 365 · Business',O365HomePremRetail:'Microsoft 365 · Family / Personal',
+ ProPlus2024Volume:'2024 · LTSC Professional Plus',Standard2024Volume:'2024 · LTSC Standard',ProPlus2024Retail:'2024 · Professional Plus Retail',Professional2024Retail:'2024 · Professional Retail',HomeBusiness2024Retail:'2024 · Home & Business',Home2024Retail:'2024 · Home',
+ ProPlus2021Volume:'2021 · LTSC Professional Plus',Standard2021Volume:'2021 · LTSC Standard',ProPlus2021Retail:'2021 · Professional Plus Retail',Professional2021Retail:'2021 · Professional Retail',HomeBusiness2021Retail:'2021 · Home & Business',HomeStudent2021Retail:'2021 · Home & Student',
+ ProPlus2019Volume:'2019 · Professional Plus VL (cũ)',Standard2019Volume:'2019 · Standard VL (cũ)'
+};
+function supportsOfficeApp(product,app){
+ return !(app==='Access'&&/^(Home|Standard)/.test(product)||app==='Outlook'&&/^Home(Student|2024)/.test(product));
+}
+let officeState=null,officeScanning=false,officeClean=false;
+function showOfficeState(){
+ const box=$('#officeState');if(!box)return;
+ const s=officeState,apps=s?.apps||[],targets=[...(s?.remove||[]),...(s?.legacy||[])];
+ const names=[...(s?.products||[]),...(s?.legacy||[]),...(s?.protected||[])];
+ const canClean=targets.length&&!(s.legacy.length&&s.protected.length);
+ const caption=!s?'Đang quét…':s.error||names.join(' · ')||(apps.length?'Chưa xác định phiên bản':'Chưa phát hiện Office desktop');
+ box.innerHTML=`<div class="wr-top"><h3>Office trên máy · ${apps.length} ứng dụng</h3><button class="btn sm" id="officeRefresh" ${officeScanning||deploymentState.busy?'disabled':''}>Quét lại</button></div>
+ <div style="overflow-wrap:anywhere">${appAttr(caption)} <small>${appAttr(s?.version||'')}</small></div>
+ ${apps.length?'<div style="display:flex;flex-wrap:wrap;gap:6px">'+apps.map(x=>'<span style="border-radius:5px;padding:5px 9px;background:var(--accent-soft)">✓ '+appAttr(x)+'</span>').join('')+'</div>':''}
+ ${canClean?`<label><input type="checkbox" id="officeClean" ${officeClean?'checked':''} ${deploymentState.busy?'disabled':''}>Cài mới · Gỡ Office cũ trước khi cài trên máy này</label>
+ <small id="officeImpact"></small>`:targets.length?'<small>Phát hiện MSI kèm Project hoặc Visio. Đã khóa chế độ gỡ tự động.</small>':''}`;
+ $('#officeRefresh').onclick=scanOffice;
+ if($('#officeClean')){
+  $('#officeClean').onchange=e=>{officeClean=e.target.checked;officeImpact()};
+  officeImpact();
+ }
+}
+function officeImpact(){
+ const el=$('#officeImpact');if(!el)return;
+ const missing=officeState.apps.filter(x=>!deploymentState.apps.includes(x)&&!['Visio','Project'].includes(x));
+ el.textContent=officeClean?'Sẽ gỡ '+[...officeState.remove,...officeState.legacy].join(', ')+'. '+(missing.length?'Không chọn cài lại '+missing.join(', ')+'. ':'')+'Cần xác nhận trước khi gỡ.':'Giữ chế độ cài thông thường. Gỡ cũ chỉ áp dụng cho Cài offline và Tự tải và cài Office.';
+}
+async function scanOffice(){
+ if(officeScanning||deploymentState.busy)return;
+ officeScanning=true;officeState=null;officeClean=false;showOfficeState();
+ try{
+  if(!API.isReal)throw Error('Mở LapTool.exe để quét máy.');
+  const r=await API.post('/api/deployment',{action:'officeScan'});
+  if(!r.ok)throw Error(r.message);
+  officeState=JSON.parse(r.message);
+ }catch(e){officeState={error:e.message}}
+ finally{officeScanning=false;showOfficeState()}
+}
 function renderDeployment(win){
  if(win&&freshMode)return renderFresh();
  const d=deploymentState,key=win?'win':'office';
  const button=(action,label,primary=false)=>`<button class="btn ${primary?'pri':''}" data-deploy="${action}" ${d.busy?'disabled':''}>${label}</button>`;
  const select=(id,label,options)=>`<label>${label}<select id="dep${id}">${Object.entries(options).map(([v,n])=>`<option value="${v}" ${d[id]===v?'selected':''}>${n}</option>`).join('')}</select></label>`;
  const link=(url,label)=>`<button class="btn sm" data-act="openExt" data-arg="${url}">${label} ↗</button>`;
- $('#view').innerHTML=`<div class="wr-page dep">${win?setupModes():''}
+ $('#view').innerHTML=`<div class="wr-page dep">${win?setupModes():'<section class="tech-card wr-hero" id="officeState" aria-live="polite"></section>'}
  <section class="tech-card wr-hero"><div class="wr-top"><h2>${win?'Cài Windows tại chỗ':'Tạo bộ cài Office'}</h2>${win?link('https://www.microsoft.com/software-download/windows11','Tải ISO Windows 11'):link('https://www.microsoft.com/en-us/download/details.aspx?id=49117','Tải ODT thủ công')}</div>
  <small>${win?'Giữ ứng dụng và tệp trên phân vùng Windows hiện tại. Không định dạng ổ đĩa.':'Microsoft Office Deployment Tool · Cần giấy phép phù hợp để kích hoạt.'}</small></section>
  <div class="depgrid">
@@ -7972,20 +8237,27 @@ function renderDeployment(win){
  <label><input type="checkbox" id="depAgree"> Tôi đồng ý điều khoản Windows cho bước quét và cài đặt. Máy có thể tự khởi động lại khi cài.</label>
  ${link('https://www.microsoft.com/useterms','Điều khoản Microsoft')}</section>`:
  `<section class="tech-card wr-hero"><h3>01　Phiên bản</h3>
- ${select('product','Sản phẩm',{ProPlus2024Volume:'Office LTSC Professional Plus 2024',ProPlus2021Volume:'Office LTSC Professional Plus 2021',O365ProPlusRetail:'Microsoft 365 Apps for enterprise',O365BusinessRetail:'Microsoft 365 Apps for business'})}
+ ${select('product','Sản phẩm',officeCatalog)}
+ <small>${d.product.includes('2019')?'Office 2019 đã hết hỗ trợ. Chỉ dùng khi có giấy phép tương ứng.':'Chọn đúng phiên bản theo giấy phép Office của máy.'}</small>
  ${select('bits','Kiến trúc',{'64':'64-bit (x64)','32':'32-bit (x86)'})}
  ${select('lang','Ngôn ngữ',{'vi-vn':'Tiếng Việt','en-us':'English (US)'})}</section>
  <section class="tech-card wr-hero"><div class="wr-top"><h3>02　Ứng dụng</h3><button class="btn sm" id="depBasic">Gói cơ bản</button></div>
  <div class="depapps">${['Word','Excel','PowerPoint','Outlook','OneNote','Access'].map((a,i)=>`<label><input type="checkbox" value="${a}" ${d.apps.includes(a)?'checked':''}><b aria-hidden="true" style="--app-color:${['#215bb5','#13754d','#b64322','#0866bc','#823da5','#ac2948'][i]}">${'WXPONA'[i]}</b>${a}</label>`).join('')}</div>
  <small>Để cài offline, chọn lại cùng cấu hình và thư mục đã tải có setup.exe và Office/Data.</small></section>`}
  </div><section class="tech-card wr-hero">
- <div role="status" style="overflow-wrap:anywhere">${appAttr(d[key]||(win?'Cài tự động luôn quét lại trước khi yêu cầu xác nhận.':'Chọn thư mục lưu khi bắt đầu. LapTool sẽ tải ODT nếu thiếu.'))}</div>
- <div class="wr-bar">${win?button('scan','Chỉ quét ISO')+button('upgrade','Cài Windows tự động',true):button('xml','Xuất XML')+button('download','Tải bộ cài')+button('offline','Cài offline')+button('install','Cài trên máy này',true)}</div></section></div>`;
+ <div role="status" style="overflow-wrap:anywhere">${appAttr(d[key]||(win?'Cài tự động luôn quét lại trước khi yêu cầu xác nhận.':'Xác nhận một lần để tự tải và cài ngầm. Bộ cài được lưu tại %LOCALAPPDATA%/LapTool/Office.'))}</div>
+ <div class="wr-bar">${win?button('scan','Chỉ quét ISO')+button('upgrade','Cài Windows tự động',true):button('xml','Xuất XML')+button('download','Tải bộ cài')+button('offline','Cài offline')+button('install','Tự tải và cài Office',true)}</div></section></div>`;
  if(win)setupTabs();
  $$('.dep select').forEach(el=>el.onchange=()=>d[el.id.slice(3)]=el.value);
  if(!win){
+ $('#depproduct').onchange=e=>{
+  d.product=e.target.value;d.apps=d.apps.filter(app=>supportsOfficeApp(d.product,app));renderDeployment(false)
+ };
  const checks=$$('.depapps input');
- checks.forEach(el=>el.onchange=()=>d.apps=Array.from(checks).filter(x=>x.checked).map(x=>x.value));
+ checks.forEach(el=>{if(!supportsOfficeApp(d.product,el.value)){el.disabled=true;el.checked=false;el.parentElement.style.opacity='.48';el.parentElement.title='Không có trong phiên bản này'}});
+ if(d.busy)$$('.dep select,.dep input,#depBasic').forEach(el=>el.disabled=true);
+ if(!officeState&&!officeScanning&&!d.busy)scanOffice();else showOfficeState();
+ checks.forEach(el=>el.onchange=()=>{d.apps=Array.from(checks).filter(x=>x.checked).map(x=>x.value);officeImpact()});
  $('#depBasic').onclick=()=>{d.apps=['Word','Excel','PowerPoint'];renderDeployment(false)};
  }
  $$('[data-deploy]').forEach(el=>el.onclick=async()=>{
@@ -7993,12 +8265,23 @@ function renderDeployment(win){
  if(win&&!$('#depAgree').checked)return toast('Hãy xem và xác nhận điều khoản Windows.');
  if(!win&&!d.apps.length)return toast('Chọn ít nhất một ứng dụng.');
  const action=el.dataset.deploy;
- d.busy=true;d[key]='Đang xử lý • '+el.textContent+' · Kiểm tra hộp thoại Windows và giữ LapTool mở.';
+ if(!win&&officeScanning)return toast('Chờ quét Office hoàn tất.');
+ const installing=['install','offline'].includes(action);
+ d.busy=true;d[key]=action==='install'?'Đang chuẩn bị, tải và cài Office. Giữ LapTool mở và đóng các ứng dụng Office.':'Đang xử lý • '+el.textContent+' · Kiểm tra hộp thoại Windows và giữ LapTool mở.';
  renderDeployment(win);
- try{const r=await API.post('/api/deployment',{action,product:d.product,bits:d.bits,lang:d.lang,apps:d.apps.join(','),updates:d.updates});
+ let polling=false,active=true;
+ const timer=!win&&action!=='xml'?setInterval(async()=>{
+  if(polling)return;
+  polling=true;
+  try{
+   const r=await API.get('/api/office-phase');
+   if(active&&r.phase){d.office=r.phase;const status=$('.dep [role=status]');if(status&&$('#officeState'))status.textContent=r.phase}
+  }catch{}finally{polling=false}
+ },1500):null;
+ try{const r=await API.post('/api/deployment',{action,clean:String(installing&&officeClean),product:d.product,bits:d.bits,lang:d.lang,apps:d.apps.join(','),updates:d.updates});
  d[key]=(r.ok?'✓ ':'Chưa hoàn tất · ')+r.message;}
  catch(e){d[key]='Mất kết nối. Kiểm tra bộ cài trước khi thử lại.'}
- finally{d.busy=false;if($('.dep'))renderDeployment(!!$('#depClean'));toast(d[key],4500)}
+ finally{active=false;clearInterval(timer);d.busy=false;if(installing){officeState=null;officeClean=false}if($('.dep'))renderDeployment(!!$('#depClean'));toast(d[key],4500)}
  });
 }
 
@@ -8353,6 +8636,7 @@ function renderSettings(){
       <div class="row" style="gap:6px">
         ${!APP_SET.isAdmin ? `<button class="btn sm pri" data-act="elevate">Chạy quyền Admin</button>` : ''}
         <button class="btn sm" data-act="trayMin">Thu nhỏ Tray</button>
+        <button class="btn sm" data-act="thirdPartyNotices">Giấy phép thư viện</button>
         <button class="btn sm" data-act="resetAppPrefs">Đặt lại mặc định</button>
       </div>
     </div>
@@ -8626,25 +8910,53 @@ function updateLive(){
     }
   }
 
+  // Cập nhật các dòng cảm biến nhanh trên trang Tổng quan (CPU, GPU, Pin / Nguồn)
+  const ovCpuLive = document.querySelector('[data-ov-cpu-live]');
+  if(ovCpuLive){
+    const clk = (L.cpuClock || 0).toFixed(2) + ' GHz';
+    const ct = Math.round(L.cpuTemp || 0);
+    ovCpuLive.textContent = (L.hasCpuTemp && ct > 0)
+      ? `${ct}°C · ${clk}`
+      : `Tải ${Math.round(L.cpuLoad || 0)}% · ${clk}`;
+    ovCpuLive.className = 'ovx-hw-val' + ((L.hasCpuTemp && ct >= 90) ? ' bad' : ((L.hasCpuTemp && ct >= 80) ? ' warn' : ''));
+  }
+  const ovGpuLive = document.querySelector('[data-ov-gpu-live]');
+  if(ovGpuLive){
+    const gt = Math.round(L.gpuTemp || 0);
+    if(gt > 0 && L.gpuPower > 0) ovGpuLive.textContent = `${gt}°C · ${L.gpuPower.toFixed(1)} W`;
+    else if(gt > 0) ovGpuLive.textContent = `${gt}°C · ${Math.round(L.gpuLoad || 0)}%`;
+    else ovGpuLive.textContent = `Tải ${Math.round(L.gpuLoad || 0)}%`;
+    ovGpuLive.className = 'ovx-hw-val' + (gt >= 88 ? ' bad' : (gt >= 78 ? ' warn' : ''));
+  }
+  const ovChgEst = document.querySelector('[data-ov-chg-est]');
+  if(ovChgEst && liveBat.hasBattery){
+    ovChgEst.textContent = liveBat.acOnline ? ('~' + Number(L.chargerEstW || liveBat.watts || 0).toFixed(0) + ' W') : 'Rút sạc';
+  }
+  const ovPsuSt = document.querySelector('[data-ov-psu-st]');
+  const ovPsuBar = document.querySelector('[data-ov-psu-bar]');
+  if(ovPsuSt && !liveBat.hasBattery){
+    const ok12 = !L.v12 || (L.v12 >= 11.4 && L.v12 <= 12.6);
+    ovPsuSt.textContent = ok12 ? 'Ổn định' : 'Lệch áp +12V';
+    ovPsuSt.className = 'ovx-sp-pct mono-num ' + (ok12 ? 'good' : 'bad');
+    if(ovPsuBar) ovPsuBar.className = 'ov-thinbar ' + (ok12 ? 'good' : 'bad');
+  }
+
   // Cập nhật ô Pin & Công suất (Tổng quan) và Thông số Pin realtime cho Laptop
   if(liveBat.hasBattery){
     const sw = Number(L.batSignedW || 0);
     const cw = Number(L.chargerEstW || 0);
     const rm = fmtBatMin(L.batRemainMin);
-    const signedShort = liveBat.isCharging ? `+${Math.abs(sw).toFixed(1)} W` : (liveBat.isDischarging ? `-${Math.abs(sw).toFixed(1)} W` : '0.0 W');
+    const signedShort = liveBat.isCharging ? `+${Math.abs(sw).toFixed(1)} W` : (liveBat.isDischarging ? `-${Math.abs(sw).toFixed(1)} W` : (liveBat.acOnline ? 'AC 0.0 W' : `${(L.batW||0).toFixed(1)} W`));
+    const ovBatTitle = document.querySelector('[data-ov-bat-title]');
     const ovBatBig = document.querySelector('[data-ov-bat-big]');
-    const ovBatBar = document.querySelector('[data-ov-bat-bar]');
-    const ovBatSub = document.querySelector('[data-ov-bat-sub]');
+    if(ovBatTitle){
+      const base = ovBatTitle.dataset.batBase || 'Pin Laptop';
+      const stTxt = liveBat.isCharging ? 'đang sạc' : (liveBat.isDischarging ? 'đang xả' : (liveBat.acOnline ? 'cắm sạc' : 'chờ'));
+      ovBatTitle.textContent = `${base} (${(liveBat.chargePct||0).toFixed(1)}% ${stTxt})`;
+    }
     if(ovBatBig){
       ovBatBig.textContent = signedShort;
       ovBatBig.style.color = liveBat.isCharging ? 'var(--good)' : (liveBat.isDischarging ? 'var(--warn)' : '');
-    }
-    if(ovBatBar){
-      ovBatBar.className = 'ov-thinbar ' + (liveBat.isCharging ? 'good' : (liveBat.isDischarging ? 'warn' : ''));
-    }
-    if(ovBatSub){
-      if(liveBat.acOnline) ovBatSub.textContent = `Cục sạc ~${cw.toFixed(1)} W (ước tính) · Pin ${(liveBat.chargePct||0).toFixed(0)}%`;
-      else ovBatSub.textContent = `Đang xả pin${rm ? ' · Còn ~' + rm : ''} · Pin ${(liveBat.chargePct||0).toFixed(0)}%`;
     }
 
     const spSigned = document.querySelector('[data-spec-bat-signed]');
@@ -8716,7 +9028,7 @@ function updateLive(){
     } else {
       chip.className = 'chip warn';
       chip.textContent = '● Bản xem trước HTML';
-      $('#topBanner').innerHTML = `<div class="banner"><b>Chế độ xem trước giao diện.</b><span>Bạn đang mở trực tiếp file HTML trên trình duyệt. Hãy mở <b>LapDoctor.exe</b> để đọc toàn bộ thông số phần cứng thật, SMART ổ cứng, Pin, Stress Test và Tiện ích hệ thống!</span></div>`;
+      $('#topBanner').innerHTML = `<div class="banner"><span><b>Chế độ xem trước HTML.</b> Mở <b>LapTool.exe</b> để đọc phần cứng thật 100%, SMART ổ cứng, Pin &amp; Stress Test.</span></div>`;
     }
   }
   updateStressLiveDom();
@@ -9206,6 +9518,12 @@ const ACT = {
     await saveFaultsNow(true);
     rerenderActiveFaultViews();
     toast('Đã xóa toàn bộ ghi nhận lỗi phần cứng');
+  },
+  toggleOvDisks: (_a, _b, e) => {
+    if(e) e.stopPropagation();
+    ovMoreDisksOpen = !ovMoreDisksOpen;
+    renderOverview();
+    updateLive();
   },
   spec: a => { specTab = a; renderSpecs(true); triggerViewEnter($('#specBody')); },
   specgo: a => { specTab = a; location.hash === '#specs' ? (renderSpecs(true), triggerViewEnter($('#specBody'))) : (location.hash = 'specs'); },
@@ -10117,11 +10435,14 @@ const ACT = {
   fixOfficeLogin: () => runBackendActionModal('Fix trắng khung đăng nhập Office', 'Xóa cache đăng nhập cũ (Licensing / IdentityCache), thiết lập EnableADAL=1, DisableAADWAM=1 và bật TLS 1.2 để khắc phục lỗi trắng màn hình khi đăng nhập Microsoft 365 / Office.', 'RegSet(Office\\16.0\\Common\\Identity) + Clear IdentityCache + Enable TLS 1.2', 'fix_office_login', {}, false, false),
   fixOffice011: () => runBackendActionModal('Fix lỗi bản quyền Office 0xC004F011', 'Khởi động lại dịch vụ Software Protection (sppsvc), ClickToRunSvc và xuất báo cáo trạng thái giấy phép qua OSPP.VBS.', 'net restart sppsvc & ClickToRunSvc & cscript OSPP.VBS /dstatus', 'fix_office_0xc004f011', {}, true, false),
   officeNd30: () => runBackendActionModal('Áp chuẩn hành chính NĐ30/2020 cho Word', 'Thiết lập thước đo Centimet (cm), khổ A4, lề Trên 2cm · Dưới 2cm · Trái 3cm · Phải 1.5cm và Font mặc định Times New Roman 13pt vào Normal.dotm (nên đóng Word trước khi chạy).', 'Word Normal.dotm -> A4 (2/2/3/1.5cm) + Times New Roman 13pt', 'office_nd30', {}, false, false),
-  officeOdt: async mode => {
-    if(!API.isReal) return toast('Mở LapTool.exe để dùng Microsoft Office Deployment Tool!');
-    const ver = ($('#offVer')||{}).value || '2021';
-    const title = (mode==='install'?'Cài đặt Microsoft Office ':'Tải bộ cài Offline Office ') + ver;
-    await runToolJob(title, () => API.post('/api/tools/run/office_odt', {ver, mode}), 'Đang tải và khởi chạy Microsoft Office Deployment Tool…');
+  thirdPartyNotices: async () => {
+    try {
+      const response = await fetch('/third-party-notices.txt');
+      if (!response.ok) throw new Error();
+      const notices = await response.text();
+      modal({title:'Giấy phép thư viện và trình điều khiển', small:false, ok:null, cancel:null,
+        body:'<pre tabindex="0" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto;font-size:13px;line-height:1.6">'+esc(notices)+'</pre>'});
+    } catch { toast('Không đọc được giấy phép. Hãy mở bằng LapTool.exe.'); }
   },
   shortcutVirus: () => {
     if(!API.isReal) return toast('Mở LapTool.exe để quét virus shortcut!');
@@ -10884,6 +11205,12 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if(b && ACT[b.dataset.act]) ACT[b.dataset.act](b.dataset.arg, b, e);
 });
+document.addEventListener('keydown', e => {
+  if((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute('role') === 'button' && e.target.dataset.act){
+    e.preventDefault();
+    if(ACT[e.target.dataset.act]) ACT[e.target.dataset.act](e.target.dataset.arg, e.target, e);
+  }
+});
 
 document.addEventListener('change', async e => {
   const t = e.target, c = t.dataset.chg; if(!c) return;
@@ -11059,10 +11386,10 @@ async function startProgressiveSync(notifyDone=false){
             // Re-render only data-driven views when a new hardware section finishes loading
             if(!inModal && (v === 'overview' || v === 'specs' || v === 'warranty' || v === 'used')){
               const y = window.scrollY;
-              route(false);
+              try { route(false); } catch(uiErr) { console.error('Render error:', uiErr); }
               window.scrollTo(0, y);
             } else {
-              updateLive();
+              try { updateLive(); } catch(uiErr) { console.error('Live update error:', uiErr); }
             }
           }
           if(!r.loading){

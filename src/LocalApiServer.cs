@@ -114,6 +114,13 @@ namespace LapDoctor
                             query = rawPath.Substring(qIdx + 1);
                         }
 
+                        if (method == "GET" && path == "/third-party-notices.txt")
+                        {
+                            using (var stream = typeof(LocalApiServer).Assembly.GetManifestResourceStream("ThirdPartyNotices.txt"))
+                            using (var reader = new StreamReader(stream, Encoding.UTF8))
+                                WriteHttpResponse(ns, "200 OK", "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(reader.ReadToEnd()));
+                            return;
+                        }
                         if (path == "/" || path == "/index.html")
                         {
                             byte[] htmlBytes = Encoding.UTF8.GetBytes(_uiHtml);
@@ -423,6 +430,8 @@ namespace LapDoctor
                         return new Dictionary<string, object> { { "ok", false }, { "message", err ?? "Đường dẫn không hợp lệ." } };
                     return new Dictionary<string, object> { { "ok", true }, { "message", "Đã mở trình duyệt." } };
                 }
+                if (method == "GET" && path == "/api/office-phase")
+                    return new { phase=Deployment.OfficePhase };
                 if (method == "POST" && path == "/api/deployment")
                     return Deployment.Run(JsonLite.ParseFlatObject(body),_apps);
                 if (path == "/api/open-warranty")
