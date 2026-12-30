@@ -576,35 +576,40 @@ tr:last-child td{border-bottom:0}
 .dep:has(#depClean,#depBasic) label:has(input[type=checkbox]):hover{border-color:var(--accent)}
 .dep:has(#depClean,#depBasic) label:has(input[type=checkbox]:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
 @media(forced-colors:active){.dep.wr-page:has(#depClean,#depBasic) select{appearance:auto}}
-.dep-stepper{padding:14px 16px;display:grid;gap:12px}
-.dep-st-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.dep-st-next{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
-.dep-st-next.ok{background:color-mix(in srgb,#29ac72 14%,transparent);color:#29ac72;border-color:color-mix(in srgb,#29ac72 35%,transparent)}
-.dep-st-next.err{background:color-mix(in srgb,#ef4444 14%,transparent);color:#ef4444;border-color:color-mix(in srgb,#ef4444 35%,transparent)}
-.dep-st-bar{height:6px;border-radius:999px;background:var(--border-subtle);overflow:hidden}
+.dep-stepper{padding:11px 14px;display:grid;gap:9px}
+.dep-st-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dep-st-title{display:flex;align-items:center;gap:8px;min-width:0}
+.dep-st-title h3{font-size:13px;font-weight:600;margin:0}
+.dep-st-cnt{font:600 11px var(--font-mono);color:var(--text-secondary);padding:1px 6px;border-radius:999px;background:var(--bg-canvas);border:1px solid var(--border-subtle)}
+.dep-st-next{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--accent-soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);max-width:100%}
+.dep-st-next.ok{background:color-mix(in srgb,#29ac72 13%,transparent);color:#29ac72;border-color:color-mix(in srgb,#29ac72 32%,transparent)}
+.dep-st-next.err{background:color-mix(in srgb,#ef4444 13%,transparent);color:#ef4444;border-color:color-mix(in srgb,#ef4444 32%,transparent)}
+.dep-st-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none;animation:depPulse 1.2s ease-in-out infinite}
+@keyframes depPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+.dep-st-bar{height:4px;border-radius:999px;background:var(--border-subtle);overflow:hidden}
 .dep-st-fill{height:100%;border-radius:999px;background:var(--accent);transition:width .28s ease}
 .dep-st-fill.ok{background:#29ac72}
 .dep-st-fill.err{background:#ef4444}
-.dep-st-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px}
-.dep-step{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border-radius:var(--radius-md);border:1px solid var(--border-subtle);background:var(--bg-canvas);transition:border-color .15s,background-color .15s;min-width:0}
+.dep-st-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px}
+.dep-step{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:var(--radius-md);border:1px solid var(--border-subtle);background:var(--bg-canvas);transition:border-color .15s,background-color .15s;min-width:0}
 .dep-step[data-jump]{cursor:pointer}
-.dep-step[data-jump]:hover{border-color:var(--accent)}
-.dep-step.done{border-color:color-mix(in srgb,#29ac72 45%,var(--border-subtle));background:color-mix(in srgb,#29ac72 6%,var(--bg-canvas))}
+.dep-step[data-jump]:hover{border-color:var(--accent);background:var(--bg-surface)}
+.dep-step.done{border-color:color-mix(in srgb,#29ac72 40%,var(--border-subtle));background:color-mix(in srgb,#29ac72 6%,var(--bg-canvas))}
 .dep-step.active{border-color:var(--accent);background:var(--accent-soft)}
 .dep-step.err{border-color:#ef4444;background:color-mix(in srgb,#ef4444 8%,var(--bg-canvas))}
-.dep-step-num{width:22px;height:22px;flex:none;border-radius:999px;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--border-subtle);color:var(--text-secondary)}
+.dep-step-num{width:19px;height:19px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;background:var(--border-subtle);color:var(--text-secondary)}
 .dep-step.done .dep-step-num{background:#29ac72;color:#fff}
 .dep-step.active .dep-step-num{background:var(--accent);color:#fff}
 .dep-step.err .dep-step-num{background:#ef4444;color:#fff}
-.dep-step-body{min-width:0;display:grid;gap:2px}
-.dep-step-t{font-size:12.5px;font-weight:600;color:var(--text-primary);line-height:1.25}
-.dep-step-d{font-size:11.5px;color:var(--text-secondary);line-height:1.3;overflow-wrap:anywhere}
-.dep-sub{display:flex;flex-wrap:wrap;gap:6px;padding-top:4px;border-top:1px dashed var(--border-subtle)}
-.dep-sub-i{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-size:11.5px;border:1px solid var(--border-subtle);color:var(--text-secondary);background:var(--bg-canvas)}
-.dep-sub-i.done{border-color:color-mix(in srgb,#29ac72 45%,transparent);color:#29ac72;background:color-mix(in srgb,#29ac72 9%,transparent)}
+.dep-step-body{min-width:0;flex:1;display:grid;gap:1px}
+.dep-step-t{font-size:11.5px;font-weight:600;color:var(--text-primary);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dep-step-d{font-size:10.5px;color:var(--text-secondary);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dep-sub{display:flex;flex-wrap:wrap;gap:5px;padding-top:6px;border-top:1px dashed var(--border-subtle)}
+.dep-sub-i{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;border:1px solid var(--border-subtle);color:var(--text-secondary);background:var(--bg-canvas)}
+.dep-sub-i.done{border-color:color-mix(in srgb,#29ac72 42%,transparent);color:#29ac72;background:color-mix(in srgb,#29ac72 9%,transparent)}
 .dep-sub-i.active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);font-weight:600}
 .dep-sub-i.err{border-color:#ef4444;color:#ef4444}
-.dep-live{font-size:12px;color:var(--text-secondary);padding:8px 10px;border-radius:var(--radius-md);background:var(--bg-canvas);border:1px solid var(--border-subtle);overflow-wrap:anywhere}
+.dep-live{font-size:11.5px;color:var(--text-secondary);padding:6px 9px;border-radius:var(--radius-md);background:var(--bg-canvas);border:1px solid var(--border-subtle);overflow-wrap:anywhere}
 @container warranty (max-width:780px){.depgrid{grid-template-columns:1fr}}
 .wr-page{container:warranty / inline-size;display:grid;gap:14px;color:var(--text-primary)}
 .wr-hero{padding:16px;display:grid;gap:12px}
@@ -7915,25 +7920,25 @@ function buildWinProgressModel(){
   const subLabels=['Kiểm tra ISO & ổ đĩa','Chép tệp ISO','Đóng gói Driver & App','Nhúng WinPE (boot.wim)','Cấu hình boot (BCD)'];
   const subStep=runningDirect?Number(p.step||0):prepDone?5:-1;
   const steps=[
-   {n:'1',t:'Chọn ISO & phiên bản',d:s1?(x.images.find(i=>String(i.index)===String(x.index))?.name||'Đã chọn ISO'):'Chọn tệp ISO Windows x64 gốc',st:s1?'done':'active',jump:'depSecIso'},
-   {n:'2',t:'Chọn phân vùng',d:s2?`Đích ${x.target}: · Chứa bộ cài ${x.stage}:`:'Chọn phân vùng đích và ổ chứa NTFS > 14 GB',st:s2?'done':s1?'active':'',jump:'depSecDisk'},
-   {n:'3',t:'Cấu hình & ứng dụng',d:`${f.packages.length} ứng dụng${f.flags.includes('drivers')?' · Kèm Driver':''}${f.flags.includes('office')?' · Office':''}`,st:prepDone||runningDirect?'done':s3?'done':'',jump:'depSecCfg'},
-   {n:'4',t:'Chuẩn bị bộ cài & WinPE',d:runningDirect?(p.phase||'Đang chuẩn bị…'):runningCheck?'Đang kiểm tra trước…':prepDone?'Đã đặt WinPE cho lần boot kế tiếp':prepErr?'Gặp lỗi — xem thông báo bên dưới':d.preflightDone?'Đã qua kiểm tra · Sẵn sàng chuẩn bị':'Bấm "Kiểm tra" hoặc "Chuẩn bị cài trực tiếp"',st:prepDone?'done':prepErr?'err':(runningDirect||runningCheck||s3)?'active':'',jump:'depSecAct'},
-   {n:'5',t:'Restart & chọn phân vùng',d:'Khởi động lại → tự vào Setup → chọn đúng phân vùng đích (không xóa ổ chứa)',st:prepDone?'active':''},
-   {n:'6',t:'Đăng nhập → Tự hoàn thiện',d:'Đăng nhập lần đầu để LapTool tự cài Driver, ứng dụng & Office',st:''}
+   {n:'1',t:'Chọn ISO',d:s1?(x.images.find(i=>String(i.index)===String(x.index))?.name||'Đã chọn'):'Chưa chọn',tip:'Chọn tệp ISO Windows x64 gốc và phiên bản',st:s1?'done':'active',jump:'depSecIso'},
+   {n:'2',t:'Phân vùng',d:s2?`${x.target}: ← ${x.stage}:`:'Chưa chọn',tip:'Chọn phân vùng đích và ổ chứa bộ cài NTFS > 14 GB',st:s2?'done':s1?'active':'',jump:'depSecDisk'},
+   {n:'3',t:'Cấu hình',d:`${f.packages.length} app${f.flags.includes('drivers')?' · Drv':''}${f.flags.includes('office')?' · Off':''}`,tip:'Tài khoản, Driver, Office và ứng dụng cài sẵn',st:prepDone||runningDirect?'done':s3?'done':'',jump:'depSecCfg'},
+   {n:'4',t:'Tạo WinPE',d:runningDirect?(p.phase||'Đang tạo…'):runningCheck?'Đang kiểm tra…':prepDone?'Đã sẵn sàng':prepErr?'Gặp lỗi':d.preflightDone?'Đã kiểm tra':'Chờ chạy',tip:'Giải nén ISO, đóng gói và đặt WinPE khởi động',st:prepDone?'done':prepErr?'err':(runningDirect||runningCheck||s3)?'active':'',jump:'depSecAct'},
+   {n:'5',t:'Restart',d:prepDone?'Khởi động lại':'Chọn phân vùng',tip:'Khởi động lại → tự vào Setup → chọn phân vùng đích (không xóa ổ chứa)',st:prepDone?'active':''},
+   {n:'6',t:'Hoàn thiện',d:'Tự cài App/Drv',tip:'Đăng nhập lần đầu để LapTool tự cài Driver, ứng dụng & Office',st:''}
   ];
   let next='Bước 1: Chọn tệp ISO Windows x64',nextCls='',pct=0;
-  if(runningDirect){next=`Đang chạy: ${p.phase||'Chuẩn bị WinPE…'} (${p.pct||0}%)`;pct=Math.max(10,Number(p.pct||10))}
-  else if(runningCheck){next='Đang kiểm tra điều kiện cài đặt…';pct=45}
-  else if(prepDone){next='Sẵn sàng! Lưu công việc và khởi động lại máy';nextCls='ok';pct=100}
-  else if(prepErr){next='Có lỗi ở bước chuẩn bị — kiểm tra chi tiết bên dưới';nextCls='err';pct=50}
+  if(runningDirect){next=`${p.phase||'Đang chuẩn bị WinPE…'} (${p.pct||0}%)`;pct=Math.max(10,Number(p.pct||10))}
+  else if(runningCheck){next='Đang kiểm tra điều kiện…';pct=45}
+  else if(prepDone){next='Sẵn sàng! Lưu công việc rồi khởi động lại máy';nextCls='ok';pct=100}
+  else if(prepErr){next='Lỗi bước chuẩn bị — xem chi tiết bên dưới';nextCls='err';pct=50}
   else if(!s1){next='Bước 1: Chọn tệp ISO Windows x64';pct=5}
-  else if(!s2){next='Bước 2: Chọn phân vùng đích và ổ chứa bộ cài';pct=25}
-  else if(!d.preflightDone){next='Bước 4: Bấm "Kiểm tra" hoặc "Chuẩn bị cài trực tiếp"';pct=55}
-  else{next='Đã qua kiểm tra — Bấm "Chuẩn bị cài trực tiếp"';nextCls='ok';pct=65}
+  else if(!s2){next='Bước 2: Chọn phân vùng đích & ổ chứa';pct=25}
+  else if(!d.preflightDone){next='Bước 4: Bấm Kiểm tra hoặc Chuẩn bị cài trực tiếp';pct=55}
+  else{next='Đạt kiểm tra — Bấm Chuẩn bị cài trực tiếp';nextCls='ok';pct=65}
   const subs=(runningDirect||prepDone||prepErr)?subLabels.map((lbl,i)=>({lbl,st:prepDone?'done':runningDirect?(i<subStep?'done':i===subStep?'active':''):(i<Number(p.step||0)?'done':i===Number(p.step||0)?'err':'')})):[];
   const live=runningDirect||runningCheck?(p.detail||d.fresh||''):d.fresh||'';
-  return {title:'Tiến trình cài Windows trực tiếp',next,nextCls,pct,steps,subs,live};
+  return {title:'Tiến trình cài Windows trực tiếp',next,nextCls,pct,steps,subs,live,busy:runningDirect||runningCheck};
  }
  if(freshMode&&!directMode){
   const running=d.busy&&p.action==='fresh';
@@ -7942,39 +7947,40 @@ function buildWinProgressModel(){
   const subLabels=['Chọn nguồn & USB','Chép tệp ISO','Driver & Office','Tải ứng dụng','Ghi Autounattend.xml'];
   const subStep=running?Number(p.step||0):done?5:-1;
   const steps=[
-   {n:'1',t:'Nguồn & cấu hình',d:f.source==='iso'?'ISO → USB FAT32 trống':'Tích hợp USB có sẵn / Xuất gói',st:done||running?'done':'active',jump:'depSecIso'},
-   {n:'2',t:'Driver, Office & App',d:`${f.packages.length} ứng dụng${f.flags.includes('drivers')?' · Driver':''}${f.flags.includes('office')?' · Office':''}`,st:done||running?'done':'',jump:'depSecCfg'},
-   {n:'3',t:'Tạo gói / Tích hợp USB',d:running?(p.phase||'Đang tạo gói…'):done?'Đã tạo xong bộ cài tự động trên USB':err?'Gặp lỗi — kiểm tra bên dưới':'Bấm "Tạo gói / Tích hợp USB"',st:done?'done':err?'err':running?'active':'active',jump:'depSecAct'},
-   {n:'4',t:'Boot USB & chọn phân vùng',d:'Khởi động máy từ USB và chọn phân vùng cài Windows',st:done?'active':''},
-   {n:'5',t:'Đăng nhập → Tự hoàn thiện',d:'Đăng nhập lần đầu để LapTool tự cài Driver, ứng dụng & Office',st:''}
+   {n:'1',t:'Nguồn cài',d:f.source==='iso'?'ISO → USB':'USB / Xuất gói',tip:'Chọn nguồn ISO hoặc tích hợp USB có sẵn',st:done||running?'done':'active',jump:'depSecIso'},
+   {n:'2',t:'Cấu hình',d:`${f.packages.length} app${f.flags.includes('drivers')?' · Drv':''}${f.flags.includes('office')?' · Off':''}`,tip:'Tài khoản, Driver, Office và ứng dụng',st:done||running?'done':'',jump:'depSecCfg'},
+   {n:'3',t:'Tạo USB',d:running?(p.phase||'Đang tạo…'):done?'Hoàn tất':err?'Gặp lỗi':'Chờ chạy',tip:'Tạo gói hoặc tích hợp trực tiếp vào USB',st:done?'done':err?'err':'active',jump:'depSecAct'},
+   {n:'4',t:'Boot USB',d:done?'Khởi động USB':'Chọn phân vùng',tip:'Khởi động máy từ USB và chọn phân vùng cài Windows',st:done?'active':''},
+   {n:'5',t:'Hoàn thiện',d:'Tự cài App/Drv',tip:'Đăng nhập lần đầu để LapTool tự cài Driver, ứng dụng & Office',st:''}
   ];
-  const next=running?`Đang chạy: ${p.phase||'Tạo gói…'} (${p.pct||0}%)`:done?'Hoàn tất! Khởi động máy từ USB để cài Windows':err?'Chưa hoàn tất — kiểm tra thông báo bên dưới':'Cấu hình xong → Bấm "Tạo gói / Tích hợp USB"';
+  const next=running?`${p.phase||'Đang tạo gói…'} (${p.pct||0}%)`:done?'Hoàn tất! Khởi động máy từ USB':err?'Chưa hoàn tất — xem thông báo bên dưới':'Cấu hình xong → Bấm Tạo gói / Tích hợp USB';
   const nextCls=done?'ok':err?'err':'';
   const pct=running?Math.max(10,Number(p.pct||10)):done?100:err?45:30;
   const subs=(running||done||err)?subLabels.map((lbl,i)=>({lbl,st:done?'done':running?(i<subStep?'done':i===subStep?'active':''):(i<Number(p.step||0)?'done':i===Number(p.step||0)?'err':'')})):[];
   const live=running?(p.detail||d.fresh||''):d.fresh||'';
-  return {title:'Tiến trình tạo USB / gói cài Windows',next,nextCls,pct,steps,subs,live};
+  return {title:'Tiến trình tạo USB / gói cài Windows',next,nextCls,pct,steps,subs,live,busy:running};
  }
  const running=d.busy&&(p.action==='scan'||p.action==='upgrade');
  const agreed=!!d.agree;
  const steps=[
-  {n:'1',t:'Đồng ý điều khoản',d:agreed?'Đã xác nhận điều khoản Microsoft':'Tích ô xác nhận trước khi chạy',st:agreed?'done':'active'},
-  {n:'2',t:'Quét tương thích ISO',d:running&&p.action==='scan'?'Đang chạy Windows Setup ScanOnly…':d.scanDone||d.upgradeDone?'Đạt kiểm tra tương thích':'Chọn ISO gốc cùng ngôn ngữ & kiến trúc',st:(d.scanDone||d.upgradeDone)?'done':(running&&p.action==='scan')?'active':agreed?'active':''},
-  {n:'3',t:'Cài Windows giữ dữ liệu',d:running&&p.action==='upgrade'?'Đang chạy Windows Setup…':d.upgradeDone?'Đã khởi chạy Windows Setup':'Giữ nguyên ứng dụng và dữ liệu hiện có',st:d.upgradeDone?'done':(running&&p.action==='upgrade')?'active':''},
-  {n:'4',t:'Khởi động lại hoàn tất',d:'Máy tự khởi động lại vài lần cho đến khi vào Windows mới',st:d.upgradeDone?'active':''}
+  {n:'1',t:'Điều khoản',d:agreed?'Đã đồng ý':'Chưa tích',tip:'Xác nhận điều khoản Microsoft trước khi chạy',st:agreed?'done':'active'},
+  {n:'2',t:'Quét ISO',d:running&&p.action==='scan'?'Đang quét…':d.scanDone||d.upgradeDone?'Đạt':'Chưa quét',tip:'Kiểm tra tương thích ISO với Windows hiện tại',st:(d.scanDone||d.upgradeDone)?'done':(running&&p.action==='scan')?'active':agreed?'active':''},
+  {n:'3',t:'Cài đè',d:running&&p.action==='upgrade'?'Đang cài…':d.upgradeDone?'Đã chạy':'Giữ dữ liệu',tip:'Chạy Windows Setup nâng cấp giữ nguyên dữ liệu',st:d.upgradeDone?'done':(running&&p.action==='upgrade')?'active':''},
+  {n:'4',t:'Khởi động lại',d:'Hoàn tất',tip:'Máy tự khởi động lại vài lần cho đến khi vào Windows mới',st:d.upgradeDone?'active':''}
  ];
- const next=running?`Đang xử lý: ${p.phase||'Windows Setup…'}`:d.upgradeDone?'Đã chạy Windows Setup — chờ máy hoàn tất cài đặt':!agreed?'Bước 1: Tích đồng ý điều khoản Microsoft':d.scanDone?'Đã quét đạt — Bấm "Cài Windows tự động"':'Bước 2: Bấm "Chỉ quét ISO" hoặc "Cài Windows tự động"';
+ const next=running?`${p.phase||'Đang chạy Windows Setup…'}`:d.upgradeDone?'Đã chạy Windows Setup — chờ hoàn tất':!agreed?'Bước 1: Tích đồng ý điều khoản':d.scanDone?'Quét đạt — Bấm Cài Windows tự động':'Bước 2: Bấm Chỉ quét ISO hoặc Cài Windows tự động';
  const nextCls=d.upgradeDone||d.scanDone?'ok':'';
  const pct=running?Math.max(25,Number(p.pct||40)):d.upgradeDone?100:d.scanDone?60:agreed?25:5;
  const live=running?(p.detail||d.win||''):d.win||'';
- return {title:'Tiến trình cài đè • Giữ dữ liệu',next,nextCls,pct,steps,subs:[],live};
+ return {title:'Tiến trình cài đè • Giữ dữ liệu',next,nextCls,pct,steps,subs:[],live,busy:running};
 }
 function renderDepStepperHTML(){
  const m=buildWinProgressModel();
+ const doneCnt=m.steps.filter(s=>s.st==='done').length;
  return `<section class="tech-card dep-stepper" id="depStepper">
-  <div class="dep-st-head"><h3>${m.title}</h3><span class="dep-st-next ${m.nextCls}">${appAttr(m.next)}</span></div>
+  <div class="dep-st-head"><div class="dep-st-title"><h3>${m.title}</h3><span class="dep-st-cnt">${doneCnt}/${m.steps.length}</span></div><span class="dep-st-next ${m.nextCls}">${m.busy?'<span class="dep-st-dot"></span>':''}${appAttr(m.next)}</span></div>
   <div class="dep-st-bar"><div class="dep-st-fill ${m.nextCls}" style="width:${m.pct}%"></div></div>
-  <div class="dep-st-grid">${m.steps.map(s=>`<div class="dep-step ${s.st||''}" ${s.jump?`data-jump="${s.jump}"`:''}><span class="dep-step-num">${s.st==='done'?'✓':s.st==='err'?'!':s.n}</span><div class="dep-step-body"><div class="dep-step-t">${s.t}</div><div class="dep-step-d">${appAttr(s.d)}</div></div></div>`).join('')}</div>
+  <div class="dep-st-grid">${m.steps.map(s=>`<div class="dep-step ${s.st||''}" title="${appAttr(s.tip||s.d)}" ${s.jump?`data-jump="${s.jump}"`:''}><span class="dep-step-num">${s.st==='done'?'✓':s.st==='err'?'!':s.n}</span><div class="dep-step-body"><div class="dep-step-t">${s.t}</div><div class="dep-step-d">${appAttr(s.d)}</div></div></div>`).join('')}</div>
   ${m.subs.length?`<div class="dep-sub">${m.subs.map((x,i)=>`<span class="dep-sub-i ${x.st||''}">${x.st==='done'?'✓':x.st==='active'?'●':x.st==='err'?'✕':(i+1)+'.'} ${x.lbl}</span>`).join('')}</div>`:''}
   ${m.live?`<div class="dep-live" role="status">${appAttr(m.live)}</div>`:''}
  </section>`;
