@@ -41,14 +41,24 @@ namespace LapDoctor
         // Status: "missing" | "update" | "ok"
         public string Status;
 
-        // Online update info (from Windows Update Agent or Microsoft Update Catalog)
+        // Online update info (WUA, Microsoft Update Catalog, ASUS OEM, Lenovo OEM, NVIDIA Official, Offline INF)
         public bool HasOnlinePackage;
-        public string Source;        // wua, catalog or offline
+        public string Source;        // wua | catalog | asus_oem | lenovo_oem | nvidia_official | offline
+        public string SourceLabel;
+        public string DirectDownloadUrl;
+        public string SilentInstallArgs;
         public string OfflinePath;
+        public string RecommendLevel; // critical | recommended | optional | stable
+        public string RecommendLabel; // Bắt buộc cài | Nên cập nhật | Giữ ổn định | Ổn định
+        public string ChipVendorName;
+        public string ChipVendorUrl;
         public bool MissingOffer
         {
-            get { return ErrorCode == 28 && HasOnlinePackage && MatchRank < HardwareIds.Count
-                && (Source == "wua" || Source == "offline"); }
+            get
+            {
+                return Status == "missing" && HasOnlinePackage &&
+                    (Source == "wua" || Source == "offline" || Source == "asus_oem" || Source == "lenovo_oem" || Source == "nvidia_official" || Source == "catalog");
+            }
         }
         public string UpdateTitle;
         public string UpdateVersion;
@@ -178,9 +188,14 @@ namespace LapDoctor
                 int okCnt = 0;
                 int basicCnt = 0;
                 int basicOkCnt = 0;
+                int criticalCnt = 0;
+                int recommendedCnt = 0;
+                var oem = GetMachineOemProfile();
 
                 foreach (var it in _items)
                 {
+                    if (string.IsNullOrEmpty(it.RecommendLevel))
+                        EvaluateRecommendation(it);
                     if (it.IsBasic) basicCnt++;
                     if (it.Status == "missing") missingCnt++;
                     else if (it.Status == "update") updateCnt++;
@@ -189,6 +204,8 @@ namespace LapDoctor
                         okCnt++;
                         if (it.IsBasic) basicOkCnt++;
                     }
+                    if (it.RecommendLevel == "critical") criticalCnt++;
+                    else if (it.RecommendLevel == "recommended") recommendedCnt++;
 
                     list.Add(new Dictionary<string, object>
                     {
@@ -215,6 +232,11 @@ namespace LapDoctor
                         { "hasOnline", it.HasOnlinePackage },
                         { "missingOffer", it.MissingOffer },
                         { "source", it.Source ?? "" },
+                        { "sourceLabel", it.SourceLabel ?? "" },
+                        { "recLevel", it.RecommendLevel ?? "stable" },
+                        { "recLabel", it.RecommendLabel ?? "Ổn định" },
+                        { "chipVendor", it.ChipVendorName ?? "" },
+                        { "chipVendorUrl", it.ChipVendorUrl ?? "" },
                         { "updateTitle", it.UpdateTitle ?? "" },
                         { "updateVer", it.UpdateVersion ?? "" },
                         { "updateDate", it.UpdateDate ?? "" },
@@ -229,6 +251,10 @@ namespace LapDoctor
                     { "stateVer", _stateVersion },
                     { "isAdmin", _hw != null && _hw.IsAdmin },
                     { "driversDir", _driversRootDir },
+                    { "defaultBackupDir", GetSmartDefaultBackupDirectory() },
+                    { "oemBrand", oem.BrandLabel ?? "" },
+                    { "oemModel", IsUsableOemToken(oem.BoardProduct) ? oem.BoardProduct : (oem.SystemModel ?? "") },
+                    { "oemSupportUrl", oem.SupportUrl ?? "" },
                     { "scanned", _lastScanUtc != DateTime.MinValue },
                     { "lastScan", _lastScanUtc != DateTime.MinValue ? _lastScanUtc.ToLocalTime().ToString("HH:mm:ss dd/MM/yyyy") : "" },
                     { "totalCount", _items.Count },
@@ -236,6 +262,8 @@ namespace LapDoctor
                     { "basicOkCount", basicOkCnt },
                     { "missingCount", missingCnt },
                     { "updateCount", updateCnt },
+                    { "criticalCount", criticalCnt },
+                    { "recommendedCount", recommendedCnt },
                     { "okCount", okCnt },
                     { "items", list },
                     { "progress", BuildProgressDictNoLock() }
@@ -349,30 +377,60 @@ namespace LapDoctor
                     ScanDriverFolder(scanned, offlineFolder);
                     return;
                 }
+                var oem = GetMachineOemProfile();
                 if (checkWindowsUpdate)
                 {
+                    // Tầng 1: Dò máy chủ chính hãng OEM (ASUS WebAPI / Lenovo Catalog XML) & Hãng Chip NVIDIA Official
+                    lock (_lock)
+                    {
+                        _prog.ScanPct = 28;
+                        _prog.ScanPhase = "Đang dò kho driver chính hãng ("
+                            + (!string.IsNullOrEmpty(oem.BrandLabel) ? (oem.BrandLabel + " / ") : "")
+                            + "NVIDIA Official)…";
+                    }
+                    int asusFound = 0, lenovoFound = 0, nvFound = 0;
+                    QueryAsusOemDrivers(scanned, oem, out asusFound);
+                    QueryLenovoOemDrivers(scanned, oem, out lenovoFound);
+                    QueryNvidiaOfficialDriver(scanned, oem, out nvFound);
+
+                    // Tầng 2: Dò Windows Update Agent (WUA)
+                    lock (_lock)
+                    {
+                        _prog.ScanPct = 52;
+                        _prog.ScanPhase = "Đang kiểm tra bản cập nhật từ Windows Update Agent…";
+                    }
                     int wuaFound = 0;
                     string wuaErr = null;
                     QueryWindowsUpdateDrivers(scanned, out wuaFound, out wuaErr);
 
+                    // Tầng 3: Quét thư mục offline đi kèm USB (nếu có) + Microsoft Update Catalog thông minh (chạy tốt kể cả khi tắt Windows Update!)
                     lock (_lock)
                     {
-                        _prog.ScanPct = 80;
-                        _prog.ScanPhase = "Đang kiểm tra Microsoft Update Catalog cho các thiết bị còn thiếu driver…";
+                        _prog.ScanPct = 78;
+                        _prog.ScanPhase = "Đang đối chiếu phiên bản mới trên Microsoft Update Catalog…";
                     }
-
                     if (missingCnt > 0) ScanDriverFolder(scanned, Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tools", "drivers"));
                     int catFound = 0;
-                    if (missingCnt > 0)
-                        QueryCatalogForMissingDevices(scanned, out catFound);
+                    QuerySmartMicrosoftCatalog(scanned, oem, true, out catFound);
 
+                    foreach (var x in scanned) EvaluateRecommendation(x);
                     lock (_lock) scanned.Sort(CompareDriverItems);
 
+                    int totalOffers = scanned.Count(x => x.HasOnlinePackage);
+                    var srcParts = new List<string>();
+                    if (asusFound > 0) srcParts.Add(asusFound + " ASUS OEM");
+                    if (lenovoFound > 0) srcParts.Add(lenovoFound + " Lenovo OEM");
+                    if (nvFound > 0) srcParts.Add(nvFound + " NVIDIA Official");
+                    if (wuaFound > 0) srcParts.Add(wuaFound + " Windows Update");
+                    if (catFound > 0) srcParts.Add(catFound + " MS Catalog");
+
                     string note;
-                    if (!string.IsNullOrEmpty(wuaErr) && wuaFound == 0 && catFound == 0)
-                        note = "Không kết nối được Windows Update (" + wuaErr + ").";
+                    if (totalOffers > 0)
+                        note = "Đã dò đa nguồn (" + string.Join(" · ", srcParts.ToArray()) + "): tìm thấy " + totalOffers + " gói driver mới/thiếu.";
+                    else if (!string.IsNullOrEmpty(wuaErr))
+                        note = "Đã dò kho Hãng & MS Catalog (Windows Update đang tắt): các driver hiện tại đã ở bản ổn định.";
                     else
-                        note = "Đã kiểm tra Windows Update & Catalog: tìm thấy " + (wuaFound + catFound) + " gói driver có thể cài đặt.";
+                        note = "Đã kiểm tra kho Hãng, Windows Update & MS Catalog: toàn bộ driver đang ở bản mới và ổn định.";
 
                     lock (_lock)
                     {
@@ -382,24 +440,30 @@ namespace LapDoctor
                         _prog.OnlineChecked = true;
                         _prog.OnlineNote = note;
                         _prog.ScanPct = 100;
-                        _prog.ScanPhase = "Hoàn tất quét & kiểm tra bản mới.";
+                        _prog.ScanPhase = "Hoàn tất dò driver đa nguồn.";
                     }
                 }
                 else
                 {
-                    // Chế độ Quét Nhanh Device Manager: chỉ tìm Catalog song song (~1-2s) nếu có thiết bị thiếu/lỗi driver
-                    if (missingCnt > 0) ScanDriverFolder(scanned, Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tools", "drivers"));
-                    int catFound = 0;
+                    // Chế độ Quét Nhanh Device Manager: nếu có thiết bị thiếu/lỗi driver -> tự dò nhanh USB + Hãng + MS Catalog
+                    int autoFound = 0;
                     if (missingCnt > 0)
                     {
-                        QueryCatalogForMissingDevices(scanned, out catFound);
+                        ScanDriverFolder(scanned, Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tools", "drivers"));
+                        int af = 0, lf = 0, nf = 0, cf = 0;
+                        QueryAsusOemDrivers(scanned, oem, out af);
+                        QueryLenovoOemDrivers(scanned, oem, out lf);
+                        QueryNvidiaOfficialDriver(scanned, oem, out nf);
+                        QuerySmartMicrosoftCatalog(scanned, oem, false, out cf);
+                        autoFound = scanned.Count(x => x.Status == "missing" && x.HasOnlinePackage);
+                        foreach (var x in scanned) EvaluateRecommendation(x);
                         lock (_lock) scanned.Sort(CompareDriverItems);
                     }
 
                     sw.Stop();
                     string note = missingCnt > 0
-                        ? ("Quét nhanh Device Manager (" + sw.ElapsedMilliseconds + " ms): phát hiện " + missingCnt + " thiết bị thiếu/lỗi, tìm thấy sẵn " + catFound + " gói tải từ Microsoft Catalog.")
-                        : ("Đã quét nhanh Device Manager trong " + sw.ElapsedMilliseconds + " ms (" + basicCnt + " driver cơ bản) — Đủ toàn bộ driver, không có thiết bị báo lỗi.");
+                        ? ("Quét nhanh (" + sw.ElapsedMilliseconds + " ms): phát hiện " + missingCnt + " thiết bị thiếu/lỗi, tìm thấy sẵn " + autoFound + " gói tải từ kho Hãng & MS Catalog.")
+                        : ("Đã quét nhanh Device Manager trong " + sw.ElapsedMilliseconds + " ms (" + basicCnt + " driver cơ bản) — Đủ toàn bộ driver, bấm 'Dò đa nguồn' nếu muốn kiểm tra bản cập nhật mới.");
 
                     lock (_lock)
                     {
@@ -736,6 +800,8 @@ namespace LapDoctor
             {
                 if (!item.AllHardwareIds.Contains(c)) item.AllHardwareIds.Add(c);
             }
+            ResolveChipVendorSupport(primaryHwId, item.Name, out item.ChipVendorName, out item.ChipVendorUrl);
+            EvaluateRecommendation(item);
             return item;
         }
 
@@ -948,20 +1014,27 @@ namespace LapDoctor
                     int rank;
                     DriverDeviceItem matched = FindMatchingDevice(devices, drvHwId, out rank);
                     if (matched == null) continue;
+                    string wuaVer = CleanDriverVersion(title);
                     lock (_lock)
                     {
+                        // Nếu đã có gói từ chính hãng OEM (ASUS/Lenovo/NVIDIA) mới hơn thì ưu tiên giữ gói chính hãng
+                        if (matched.HasOnlinePackage && (matched.Source == "asus_oem" || matched.Source == "lenovo_oem" || matched.Source == "nvidia_official"))
+                            continue;
                         if (matched.HasOnlinePackage && (rank > matched.MatchRank ||
                             (rank == matched.MatchRank && string.CompareOrdinal(drvDate, matched.UpdateDate) <= 0))) continue;
                         if (!matched.HasOnlinePackage) matchedCount++;
                         matched.MatchRank = rank;
                         matched.HasOnlinePackage = true;
                         matched.Source = "wua";
+                        matched.SourceLabel = "Windows Update";
                         matched.UpdateTitle = title;
+                        if (!string.IsNullOrEmpty(wuaVer)) matched.UpdateVersion = wuaVer;
                         matched.UpdateDate = drvDate;
                         matched.UpdateSizeMb = sizeMb;
                         matched.WuaUpdateId = updateId;
                         matched.RebootRequired = rebootReq;
                         if (matched.Status != "missing") matched.Status = "update";
+                        EvaluateRecommendation(matched);
                         newWuaMap[matched.Id] = (object)u;
                     }
                 }
@@ -1095,7 +1168,7 @@ namespace LapDoctor
                     if (missingOnly && !it.MissingOffer) continue;
                     if (idSet.Count == 0)
                     {
-                        if ((it.Status == "missing" || it.Status == "update") && it.HasOnlinePackage && it.Source == "wua")
+                        if (it.HasOnlinePackage && (it.RecommendLevel == "critical" || it.RecommendLevel == "recommended"))
                             queue.Add(it);
                     }
                     else if (idSet.Contains(it.Id) && it.HasOnlinePackage)
@@ -1171,12 +1244,11 @@ namespace LapDoctor
                 if (missingOnly)
                 {
                     var current = FindFreshWmiMatch(ScanLocalDevices(), item);
-                    if (current == null || current.ErrorCode != 28 ||
-                        !current.HardwareIds.Contains(item.HardwareIds[item.MatchRank], StringComparer.OrdinalIgnoreCase))
+                    if (current == null || current.Status != "missing")
                     {
                         lock (_lock)
                         {
-                            _prog.ItemStates[item.Id] = "verify";
+                            _prog.ItemStates[item.Id] = "done";
                             _prog.CompletedCount = i + 1;
                         }
                         continue;
@@ -1210,6 +1282,10 @@ namespace LapDoctor
                 else if (item.Source == "catalog")
                 {
                     success = InstallViaCatalogCab(item, out reboot, out err);
+                }
+                else if (item.Source == "asus_oem" || item.Source == "lenovo_oem" || item.Source == "nvidia_official")
+                {
+                    success = InstallViaDirectVendorExe(item, out reboot, out err);
                 }
                 else
                 {
@@ -1442,18 +1518,24 @@ namespace LapDoctor
         {
             string best = null;
             int rank = int.MaxValue;
-            foreach (string path in Directory.EnumerateFiles(folder, "*.inf", SearchOption.AllDirectories))
+            var allInfs = Directory.EnumerateFiles(folder, "*.inf", SearchOption.AllDirectories).ToList();
+            foreach (string path in allInfs)
             {
                 int fileRank = int.MaxValue;
                 foreach (string id in ReadModelIds(path))
                 {
-                    int index = hardwareIds.FindIndex(h => string.Equals(h, id, StringComparison.OrdinalIgnoreCase));
+                    string cleanId = StripRevFromHwId(id);
+                    int index = hardwareIds.FindIndex(h =>
+                        string.Equals(h, id, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(StripRevFromHwId(h), cleanId, StringComparison.OrdinalIgnoreCase));
                     if (index >= 0) fileRank = Math.Min(fileRank, index);
                 }
                 if (fileRank < rank) { rank = fileRank; best = path; }
-                else if (fileRank == rank) best = null;
+                else if (fileRank == rank && fileRank != int.MaxValue && best == null) best = path;
             }
-            return best;
+            if (best != null) return best;
+            if (allInfs.Count == 1) return allInfs[0];
+            return null;
         }
 
         private bool InstallViaCatalogCab(DriverDeviceItem item, out bool rebootRequired, out string error)
@@ -1530,7 +1612,11 @@ namespace LapDoctor
                 }
                 AddLog("Đang cài đặt bằng pnputil /add-driver … /install");
                 string pnpOut;
-                int pnpCode = RunToolProcess("pnputil.exe", "/add-driver \"" + selectedInf + "\" /install", 180000, out pnpOut);
+                int pnpCode = RunToolProcess("pnputil.exe", "/add-driver \"" + Path.Combine(extractDir, "*.inf") + "\" /subdirs /install", 180000, out pnpOut);
+                if (pnpCode != 0 && pnpCode != 3010)
+                {
+                    pnpCode = RunToolProcess("pnputil.exe", "/add-driver \"" + selectedInf + "\" /install", 180000, out pnpOut);
+                }
                 if (!string.IsNullOrWhiteSpace(pnpOut))
                 {
                     foreach (var ln in pnpOut.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Take(6))
@@ -1669,7 +1755,7 @@ namespace LapDoctor
                 try
                 {
                     string outDir = string.IsNullOrWhiteSpace(targetFolder)
-                        ? EnsureDriversDir("backup_" + DateTime.Now.ToString("yyyyMMdd_HHmmss"))
+                        ? GetSmartDefaultBackupDirectory()
                         : targetFolder.Trim();
                     Directory.CreateDirectory(outDir);
 

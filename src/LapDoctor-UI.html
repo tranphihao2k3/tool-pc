@@ -739,6 +739,9 @@ tr:last-child td{border-bottom:0}
 .drv-shell .drv-note.result{padding:8px 14px;margin:0;border-top:1px solid var(--border-subtle)}
 .drv-shell #drvTabPills{background:transparent;border:none;gap:4px;padding:0}
 .drv-shell #drvTabPills [aria-selected=true]{background:var(--accent-soft);color:var(--text-primary);box-shadow:none}
+.drv-ver-new{color:var(--accent);font-weight:600}
+.drv-src-txt{font-size:11.5px;color:var(--text-secondary);font-family:var(--font-mono)}
+.drv-src-txt.oem{color:var(--text-primary);font-weight:600}
 .app-top{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
 .app-dirbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:var(--radius-md);background:var(--bg-canvas);border:1px solid var(--border-subtle)}
 .app-dirbar .app-dir-path{flex:1;min-width:180px;font-family:var(--font-mono);font-size:11.5px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -6596,9 +6599,14 @@ function eventEntry(x, catalog=false){
 }
 
 function eventMatch(text,query){
-  const normalize = str=>normVn(str).replace(/0x0+([a-f0-9]+)/g,'0x$1');
+  const normalize = str=>normVn(str).replace(/0x0+([a-f0-9]+)/g,'0x$1').replace(/0x0(?=\s|$)/g,'0x0');
   const haystack = normalize(text);
-  return normalize(query).split(/\s+/).every(word=>haystack.includes(word));
+  return normalize(query).split(/\s+/).filter(Boolean).every(word=>{
+    if(haystack.includes(word)) return true;
+    if(/^[0-9a-f]{1,8}$/.test(word) && /[a-f]/.test(word) && haystack.includes('0x'+word.replace(/^0+/,''))) return true;
+    if(/^[1-9][0-9]{0,4}$/.test(word) && haystack.includes('0x'+word)) return true;
+    return false;
+  });
 }
 
 function renderEvLog(){
@@ -7529,20 +7537,33 @@ function driverOem(machine, maker){
   return vendors.find(x=>x[0].test(machine)) || vendors.find(x=>x[0].test(maker));
 }
 
+function driverSourceLabel(it){
+  if(it.sourceLabel) return it.sourceLabel;
+  switch(it.source){
+    case 'asus_oem':        return 'ASUS Chính hãng';
+    case 'lenovo_oem':      return 'Lenovo Chính hãng';
+    case 'nvidia_official': return 'NVIDIA Official WHQL';
+    case 'wua':             return 'Windows Update';
+    case 'catalog':         return 'MS Update Catalog';
+    case 'offline':         return 'USB / INF Offline';
+    default:                return it.installedProvider || it.chipVendor || '—';
+  }
+}
+
 function driverSummary(d){
   const items = d.items || [];
   const offers = items.filter(x=>x.hasOnline);
-  const bulk = offers.filter(x=>x.source==='wua').length;
+  const smartQueue = offers.filter(x=>x.recLevel==='critical' || x.recLevel==='recommended');
   const missing = offers.filter(x=>x.missingOffer).length;
   const need = items.filter(x=>x.errorCode===28).length;
   const errors = items.filter(x=>x.status==='missing').length;
   const basic = items.filter(x=>x.isBasic || x.status==='missing' || x.hasOnline).length;
-  const tabs = [['basic','Cơ bản',basic],['missing','Cần kiểm tra',errors],['update','Có gói',offers.length],['all','Tất cả',items.length]];
+  const tabs = [['basic','Cơ bản',basic],['missing','Thiếu / Lỗi',errors],['update','Có bản mới',offers.length],['all','Tất cả',items.length]];
   const pending = d.progress?.scanning || !d.scanned || !items.length;
   return {
-    bulk, missing, need, count: offers.length,
-    label: pending ? (d.progress?.scanning ? 'Đang quét…' : 'Chưa có dữ liệu') : errors ? [need?'Thiếu '+need:'',errors>need?(errors-need)+' cần kiểm tra':''].filter(Boolean).join(' · ') : 'Không ghi nhận lỗi',
-    tone: pending ? '' : errors ? 'err' : 'ok',
+    bulk: smartQueue.length, missing, need, count: offers.length,
+    label: pending ? (d.progress?.scanning ? 'Đang quét…' : 'Chưa có dữ liệu') : errors ? [need?'Thiếu '+need:'',errors>need?(errors-need)+' cần kiểm tra':''].filter(Boolean).join(' · ') : (offers.length ? offers.length+' bản cập nhật' : 'Đủ & Ổn định'),
+    tone: pending ? '' : errors ? 'err' : (offers.length ? 'warn' : 'ok'),
     tabs: tabs.map(([id,label,n])=>`<button class="app-pill" role="tab" aria-selected="${drvTab===id}" data-act="drvSetTab" data-arg="${id}">${label} · ${n}</button>`).join('')
   };
 }
@@ -7550,20 +7571,26 @@ function driverSummary(d){
 function driverRowState(it){
   if(it.errorCode===22) return ['warn','Đã tắt'];
   if(it.errorCode===14 || (!it.hasOnline && it.rebootRequired && !it.errorCode)) return ['warn','Chờ khởi động'];
-  if(it.errorCode===28) return ['err','Thiếu driver'];
-  if(it.errorCode) return ['err','Code '+it.errorCode];
-  if(it.status==='missing') return ['warn',it.infName ? 'Driver cơ bản' : 'Chưa nhận diện'];
-  if(it.hasOnline) return ['warn','Có bản mới'];
-  return it.infName || it.installedVer ? ['ok','Đã cài'] : ['','Không báo lỗi'];
+  if(it.recLevel==='hw_fault') return ['err','Lỗi cáp/USB'];
+  if(it.status==='missing' || it.recLevel==='critical'){
+    if(it.errorCode===28) return ['err','Bắt buộc · Thiếu'];
+    if(it.errorCode) return ['err','Bắt buộc · Code '+it.errorCode];
+    return ['err','Bắt buộc cài'];
+  }
+  if(it.hasOnline){
+    if(it.recLevel==='optional') return ['','Giữ ổn định'];
+    return ['warn','Nên cập nhật'];
+  }
+  return it.infName || it.installedVer ? ['ok','Ổn định'] : ['','Không báo lỗi'];
 }
 
 function renderDriversTableRows(shown,p,busy){
   if(!shown.length){
-    const msg = drvSearchQ.trim() ? 'Không tìm thấy thiết bị khớp từ khóa' : p?.scanning ? 'Đang quét thiết bị…'
+    const msg = drvSearchQ.trim() ? 'Không tìm thấy thiết bị khớp từ khóa' : p?.scanning ? 'Đang dò driver từ các nguồn…'
       : !DRV_DATA?.items?.length ? 'Chưa có dữ liệu thiết bị. Hãy quét lại.'
-      : drvTab==='missing' ? 'Không ghi nhận thiết bị thiếu driver hoặc báo lỗi'
-      : drvTab==='update' ? (p?.onlineNote || 'Chọn “Tìm driver” để kiểm tra Windows Update') : 'Không có thiết bị trong nhóm này';
-    return `<tr><td colspan="4" style="text-align:center;padding:28px">${esc(msg)}</td></tr>`;
+      : drvTab==='missing' ? 'Không có thiết bị thiếu driver hoặc báo lỗi'
+      : drvTab==='update' ? (p?.onlineNote || 'Chọn “Dò đa nguồn” để kiểm tra kho Hãng, Windows Update & MS Catalog') : 'Không có thiết bị trong nhóm này';
+    return `<tr><td colspan="5" style="text-align:center;padding:28px">${esc(msg)}</td></tr>`;
   }
   return shown.map(it=>{
     const id = esc(it.id);
@@ -7571,26 +7598,38 @@ function renderDriversTableRows(shown,p,busy){
     const pct = p?.itemPcts?.[it.id] || 0;
     const active = ['downloading','extracting','installing'].includes(st);
     const [tone,label] = driverRowState(it);
-    const source = it.source==='wua' ? 'Windows Update' : it.source==='catalog' ? 'Microsoft Catalog' : it.source==='offline' ? 'INF offline' : '';
-    const meta = [['Hardware ID',it.hwid],['Nhà cung cấp',it.installedProvider],['Ngày driver',it.installedDate],['Tệp INF',it.infName],
-      ['Windows',it.errorText],['Lỗi cài đặt',it.installError],[it.compatibleMatch?'ID tương thích':'ID khớp',it.matchId],['Nguồn',source],['Gói',it.updateTitle],['Ngày gói',it.updateDate]]
+    const srcLbl = driverSourceLabel(it);
+    const isOemSrc = it.source==='asus_oem' || it.source==='lenovo_oem' || it.source==='nvidia_official';
+    const meta = [['Hardware ID',it.hwid],['Nhà cung cấp hiện tại',it.installedProvider],['Ngày driver hiện tại',it.installedDate],['Tệp INF',it.infName],
+      ['Hãng Chip gốc',it.chipVendor],['Windows',it.errorText],['Lỗi cài đặt',it.installError],[it.compatibleMatch?'ID tương thích':'ID khớp',it.matchId],
+      ['Nguồn gói mới',it.hasOnline ? srcLbl : ''],['Tên gói tải',it.updateTitle],['Phiên bản mới',it.updateVer],['Ngày phát hành gói',it.updateDate]]
       .filter(([,v])=>v).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
-    const reason = it.status==='missing' && it.errorCode!==28 ? (it.errorCode===43 ? 'Windows đã dừng thiết bị. Cần kiểm tra driver và phần cứng.' : it.errorText) : '';
-    const offer = it.hasOnline ? [source,it.updateSizeMb>0?it.updateSizeMb+' MB':'',it.compatibleMatch?'ID tương thích':'',it.source==='catalog'?'Kiểm tra INF khi cài':''].filter(Boolean).join(' · ') : '';
+    const reason = it.status==='missing' && it.errorCode!==28 ? (it.errorCode===43 ? 'Windows đã dừng thiết bị (Code 43). Cần kiểm tra cả driver lẫn phần cứng.' : it.errorText) : '';
+    const offer = it.hasOnline ? [srcLbl, it.updateTitle, it.updateSizeMb>0?it.updateSizeMb+' MB':'', it.updateDate||''].filter(Boolean).join(' · ') : '';
     const install = it.hasOnline && !busy ? `<button class="btn sm drv-ghost" data-act="drvInstallOne" data-arg="${id}">${st==='error'?'Thử lại':'Cài'}</button>` : '';
-    const search = it.status==='missing' && it.hwid && !it.hasOnline ? `<button class="btn sm drv-ghost" data-act="drvSearchCatalog" data-arg="${drvAttr(it.hwid)}">Tra cứu</button>` : '';
+    const vendorLink = !it.hasOnline && it.chipVendorUrl && (it.status==='missing' || it.cat==='display' || it.cat==='net')
+      ? `<button class="btn sm drv-ghost" data-act="drvOem" data-arg="${drvAttr(it.chipVendorUrl)}" title="Trang tải chính hãng ${drvAttr(it.chipVendor)}">${esc(it.chipVendor||'Hãng')}</button>` : '';
+    const search = it.status==='missing' && it.recLevel!=='hw_fault' && it.hwid && !it.hasOnline ? `<button class="btn sm drv-ghost" data-act="drvSearchCatalog" data-arg="${drvAttr(it.hwid)}">Catalog</button>` : '';
     const status = (busy && st) || ['error','stopped'].includes(st) || (st==='verify' && !it.errorCode) ? drvLiveStateChip(st,pct) : `<span class="drv-state ${tone}">${esc(label)}</span>`;
+    const verHtml = it.hasOnline && it.updateVer && it.updateVer !== it.installedVer
+      ? `${esc(it.installedVer||'Chưa cài')} <span class="drv-ver-new">→ ${esc(it.updateVer)}</span>`
+      : esc(it.installedVer || (it.updateVer ? ('→ '+it.updateVer) : '—'));
     return `<tr><td>
       <details><summary title="${drvAttr(it.hwid||'')}">${esc(it.name)}</summary>
         <dl class="drv-meta">${meta || '<dt>Chưa có thông tin chi tiết</dt>'}</dl>
-        ${it.hwid?`<button class="btn sm drv-ghost" data-act="copyTxt" data-arg="${drvAttr(it.hwid)}">Sao chép Hardware ID</button>`:''}
+        <div class="row" style="gap:6px;margin:4px 0 4px 14px">
+          ${it.hwid?`<button class="btn sm drv-ghost" data-act="copyTxt" data-arg="${drvAttr(it.hwid)}">Sao chép Hardware ID</button>`:''}
+          ${it.chipVendorUrl?`<button class="btn sm drv-ghost" data-act="drvOem" data-arg="${drvAttr(it.chipVendorUrl)}">Web ${esc(it.chipVendor||'Hãng chip')}</button>`:''}
+        </div>
       </details>
       ${reason?`<div class="drv-note issue">${esc(reason)}</div>`:''}
       ${st==='error' && it.installError?`<div class="drv-note issue">${esc(it.installError)}</div>`:''}
       ${offer?`<div class="drv-note offer">${esc(offer)}</div>`:''}
       <div style="display:${active?'block':'none'}" data-drvbarwrap="${id}"><div class="bar"><i data-drvbar="${id}" style="width:${pct}%"></i></div></div>
-    </td><td>${esc(shortCatName(it.cat))}</td><td class="mono">${esc(it.installedVer||'—')}</td>
-    <td><div class="drv-end"><span data-drvstate="${id}">${status}</span>${install}${search}</div></td></tr>`;
+    </td><td>${esc(shortCatName(it.cat))}</td>
+    <td class="mono mono-num">${verHtml}</td>
+    <td><span class="drv-src-txt ${it.hasOnline && isOemSrc ? 'oem' : ''}">${esc(it.hasOnline ? srcLbl : (it.installedProvider || '—'))}</span></td>
+    <td><div class="drv-end"><span data-drvstate="${id}">${status}</span>${install}${vendorLink}${search}</div></td></tr>`;
   }).join('');
 }
 
@@ -7599,14 +7638,18 @@ function updateDriversHeaderSummaryDom(d){
   const info = driverSummary(d);
   $('#drvChipStatus').className = 'drv-state '+info.tone;
   $('#drvChipStatus').textContent = info.label;
-  $('#drvChipUpdate').textContent = info.count ? info.count+' gói' : '';
+  $('#drvChipUpdate').textContent = info.count ? info.count+' gói tìm thấy' : '';
   $('#drvTabPills').innerHTML = info.tabs;
   const missingBtn = $('#drvBtnMissing');
-  missingBtn.textContent = 'Cài driver thiếu ('+info.missing+')';
-  missingBtn.hidden = !info.missing;
+  if(missingBtn){
+    missingBtn.textContent = 'Cài driver thiếu ('+info.missing+')';
+    missingBtn.hidden = !info.missing;
+  }
   const btn = $('#drvBtnInstallAll');
-  btn.style.display = info.bulk ? 'inline-flex' : 'none';
-  btn.textContent = 'Cài từ Windows Update ('+info.bulk+')';
+  if(btn){
+    btn.style.display = (info.bulk && !info.missing) ? 'inline-flex' : 'none';
+    btn.textContent = 'Cài gói khuyến nghị ('+info.bulk+')';
+  }
 }
 
 function updateDriversTableOnly(){
@@ -7722,9 +7765,11 @@ function renderDrivers(){
   const busy = scanning || running;
   const shown = getFilteredDrivers();
   const machine = typeof S!=='undefined' && S ? S : {};
-  const model = machine.machine || machine.board?.model || '';
-  const oem = driverOem(model,machine.board?.maker||'');
+  const model = d.oemModel || machine.machine || machine.board?.model || '';
+  const oem = d.oemSupportUrl ? [null, d.oemBrand || 'Hãng máy', d.oemSupportUrl] : driverOem(model,machine.board?.maker||'');
+  const backupHint = d.defaultBackupDir || '';
   const disabled = busy?'disabled':'';
+  const hasPrimaryInstall = info.missing > 0 || info.bulk > 0;
 
   $('#view').innerHTML = `
   <section class="card drv-shell">
@@ -7732,29 +7777,33 @@ function renderDrivers(){
       <div class="drv-actions">
         <h2>Driver</h2>
         <span id="drvChipStatus" class="drv-state ${info.tone}">${info.label}</span>
-        <span id="drvChipUpdate" class="drv-count">${info.count?info.count+' gói':''}</span>
+        <span id="drvChipUpdate" class="drv-count">${info.count?info.count+' gói tìm thấy':''}</span>
         ${!d.isAdmin ? '<button class="btn sm warn" data-act="elevate">Cấp quyền Admin</button>' : ''}
       </div>
       <div class="drv-actions">
         <button class="btn sm drv-ghost" data-act="shell" data-arg="devmgmt">Device Manager</button>
         <button class="btn sm" data-act="drvScanFolder" ${disabled}>Quét USB</button>
-        <button class="btn sm" data-act="drvScanOffline" ${disabled}>Quét lại</button>
-        <button class="btn sm ${info.missing?'':'pri'}" data-act="drvScanOnline" ${disabled}>Tìm driver</button>
+        <button class="btn sm" data-act="drvScanOffline" ${disabled}>Quét nhanh</button>
+        <button class="btn sm ${hasPrimaryInstall?'':'pri'}" data-act="drvScanOnline" ${disabled} title="Dò kho chính hãng (ASUS/Lenovo/NVIDIA), Windows Update & Microsoft Update Catalog (chạy cả khi tắt Windows Update)">Dò đa nguồn</button>
         <button class="btn sm pri" id="drvBtnMissing" data-act="drvInstallMissing" ${!info.missing?'hidden':''} ${disabled}>Cài driver thiếu (${info.missing})</button>
+        <button class="btn sm pri" id="drvBtnInstallAll" data-act="drvInstallAll" style="display:${(info.bulk && !info.missing)?'inline-flex':'none'}" ${disabled}>Cài gói khuyến nghị (${info.bulk})</button>
       </div>
     </div>
     <details class="drv-more">
-      <summary>${esc(model||'Công cụ driver')} · Hỗ trợ hãng và sao lưu</summary>
+      <summary>${esc(model||'Công cụ driver')} · Kho hãng máy, hãng chip &amp; Sao lưu theo Mainboard</summary>
       <div class="drv-actions">
-        ${oem?`<button class="btn sm" data-act="drvOem" data-arg="${drvAttr(oem[2])}">Tải từ ${oem[1]}</button>`:''}
-        ${model?`<button class="btn sm drv-ghost" data-act="copyTxt" data-arg="${drvAttr(model)}">Sao chép model</button>`:''}
-        <button class="btn sm drv-ghost" data-act="drvBackup" ${disabled}>Sao lưu</button>
-        <button class="btn sm drv-ghost" data-act="drvRestorePick" ${disabled}>Khôi phục cả thư mục</button>
-        <button class="btn sm" id="drvBtnInstallAll" data-act="drvInstallAll" style="display:${info.bulk?'inline-flex':'none'}" ${disabled}>Cài từ Windows Update (${info.bulk})</button>
+        ${oem?`<button class="btn sm" data-act="drvOem" data-arg="${drvAttr(oem[2])}">Web hỗ trợ ${esc(oem[1])}</button>`:''}
+        ${model?`<button class="btn sm drv-ghost" data-act="copyTxt" data-arg="${drvAttr(model)}">Sao chép mã máy</button>`:''}
+        <button class="btn sm drv-ghost" data-act="drvOem" data-arg="https://www.intel.com/content/www/us/en/download-center/home.html">Intel</button>
+        <button class="btn sm drv-ghost" data-act="drvOem" data-arg="https://www.amd.com/en/support/download/drivers.html">AMD</button>
+        <button class="btn sm drv-ghost" data-act="drvOem" data-arg="https://www.nvidia.com/en-us/drivers/">NVIDIA</button>
+        <button class="btn sm" data-act="drvBackup" ${disabled} title="${drvAttr(backupHint ? ('Lưu vào: '+backupHint) : 'Tự ưu tiên ổ ngoài ổ C và đặt tên theo mã Mainboard')}">Sao lưu Driver</button>
+        <button class="btn sm drv-ghost" data-act="drvRestorePick" ${disabled}>Khôi phục từ thư mục</button>
+        <button class="btn sm drv-ghost" data-act="drvOpenDir">Mở thư mục</button>
       </div>
+      ${backupHint?`<div class="hint mono" style="font-size:11px;padding-bottom:6px">Mặc định sao lưu: ${esc(backupHint)}</div>`:''}
     </details>
-    ${!busy && p.mode==='folder' ? `<div class="drv-note result" role="status">${esc(p.onlineNote)}</div>`:''}
-    ${!busy && info.need && !info.missing && p.mode!=='folder' ? '<div class="drv-note result">Chưa có gói khớp để cài hàng loạt. Chọn Tìm driver, quét thư mục INF trên USB hoặc tra cứu theo model.</div>':''}
+    ${!busy && p.onlineNote ? `<div class="drv-note result" role="status">${esc(p.onlineNote)}</div>`:''}
 
   <section class="card" id="drvProgBox" style="margin-bottom:12px;padding:12px 16px;display:${busy?'block':'none'};border-color:var(--accent)">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
@@ -7785,9 +7834,10 @@ function renderDrivers(){
         <thead>
           <tr>
             <th>Thiết bị</th>
-            <th style="width:110px">Loại</th>
-            <th style="width:145px">Phiên bản</th>
-            <th style="width:184px;text-align:right">Trạng thái</th>
+            <th style="width:94px">Loại</th>
+            <th style="width:170px">Hiện tại → Mới</th>
+            <th style="width:140px">Nguồn</th>
+            <th style="width:196px;text-align:right">Đánh giá &amp; Cài</th>
           </tr>
         </thead>
         <tbody id="drvTbody">
@@ -9888,8 +9938,8 @@ const ACT = {
     if(!API.isReal) return toast('Mở LapTool.exe để cài đặt');
     const offers = (DRV_DATA?.items||[]).filter(x=>x.missingOffer);
     if(!offers.length) return;
-    const list = offers.map(x=>x.name+' · '+(x.source==='offline'?x.updateTitle:'Windows Update')).join('\n');
-    if(!window.confirm(`Cài driver cho ${offers.length} thiết bị Code 28 trên toàn máy, kể cả ngoài bộ lọc?\n\n${list}\n\nChỉ tiếp tục nếu bạn tin cậy nguồn gói.`)) return;
+    const list = offers.map(x=>x.name+' · '+driverSourceLabel(x)).join('\n');
+    if(!window.confirm(`Cài driver cho ${offers.length} thiết bị đang thiếu/lỗi driver?\n\n${list}`)) return;
     const r = await API.post('/api/drivers/install',{ids:offers.map(x=>x.id).join(','),missingOnly:'true',version:String(DRV_DATA.stateVer)});
     toast(r.message);
     DRV_DATA = await API.get('/api/drivers/state');
@@ -9897,9 +9947,9 @@ const ACT = {
     if(r.ok) startDriversPoll();
   },
   drvScanOnline: async () => {
-    if(!API.isReal) return toast('Mở LapTool.exe để kiểm tra bản mới');
+    if(!API.isReal) return toast('Mở LapTool.exe để dò driver đa nguồn');
     const r = await API.post('/api/drivers/scan', {online: 'true'});
-    toast('Đang kiểm tra bản mới…');
+    toast('Đang dò kho chính hãng, Windows Update & MS Catalog…');
     if(r.ok){
       DRV_DATA = await API.get('/api/drivers/state');
       renderDrivers();
@@ -9909,7 +9959,7 @@ const ACT = {
   drvScanOffline: async () => {
     if(!API.isReal) return toast('Mở LapTool.exe để quét driver');
     const r = await API.post('/api/drivers/scan', {online: 'false'});
-    toast('Đã làm mới danh sách!');
+    toast('Đã quét nhanh Device Manager!');
     if(r.ok){
       DRV_DATA = await API.get('/api/drivers/state');
       renderDrivers();
@@ -9918,8 +9968,10 @@ const ACT = {
   },
   drvInstallAll: async () => {
     if(!API.isReal) return toast('Mở LapTool.exe để cài đặt');
-    const offers = (DRV_DATA?.items||[]).filter(x=>x.hasOnline && x.source==='wua');
-    if(!offers.length || !window.confirm(`Cài ${offers.length} gói Windows Update trên toàn máy, kể cả thiết bị ngoài bộ lọc?\n\n${offers.slice(0,8).map(x=>x.name).join('\n')}${offers.length>8?'\n…':''}`)) return;
+    const offers = (DRV_DATA?.items||[]).filter(x=>x.hasOnline && (x.recLevel==='critical' || x.recLevel==='recommended'));
+    if(!offers.length) return toast('Không có gói Bắt buộc hoặc Nên cập nhật nào cần cài.');
+    const preview = offers.slice(0,10).map(x=>`• ${x.name} (${driverSourceLabel(x)}${x.updateVer?' → '+x.updateVer:''})`).join('\n');
+    if(!window.confirm(`Tải và cài tự động ${offers.length} gói driver khuyến nghị (các mục Chipset đang ổn định được giữ nguyên an toàn)?\n\n${preview}${offers.length>10?'\n…':''}`)) return;
     const r = await API.post('/api/drivers/install', {ids: offers.map(x=>x.id).join(','), version:String(DRV_DATA.stateVer)});
     toast(r.message || 'Đang cài đặt…');
     if(r.ok){
@@ -9932,14 +9984,20 @@ const ACT = {
     if(e) e.stopPropagation();
     if(!API.isReal) return toast('Mở LapTool.exe để cài đặt');
     const it = DRV_DATA?.items?.find(x=>x.id===id);
-    if(!it?.hasOnline || !window.confirm(`Cài driver cho ${it.name}?\n\n${it.updateTitle||''}\n${it.source==='catalog'?'Microsoft Catalog · Sẽ kiểm tra INF trước khi cài':it.source==='offline'?'Chỉ tiếp tục nếu bạn tin cậy thư mục INF.':'Windows Update'}`)) return;
-    const r = await API.post('/api/drivers/install', {ids: id, version:String(DRV_DATA.stateVer), missingOnly:it.source==='offline'?'true':'false'});
+    if(!it?.hasOnline) return;
+    const srcLbl = driverSourceLabel(it);
+    if(!window.confirm(`Cài driver cho ${it.name}?\n\nGói: ${it.updateTitle||it.name}${it.updateVer?' ('+it.updateVer+')':''}\nNguồn: ${srcLbl}`)) return;
+    const r = await API.post('/api/drivers/install', {ids: id, version:String(DRV_DATA.stateVer), missingOnly:'false'});
     toast(r.message || 'Đang cài đặt…');
     if(r.ok){
       DRV_DATA = await API.get('/api/drivers/state');
       renderDrivers();
       startDriversPoll();
     }
+  },
+  drvOpenDir: async () => {
+    if(!API.isReal) return toast('Mở LapTool.exe để mở thư mục driver');
+    await API.post('/api/drivers/open-dir');
   },
   drvStop: async () => {
     if(!API.isReal) return;

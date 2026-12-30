@@ -1,6 +1,6 @@
 # Nhật Ký Phiên Bản (Changelog) — LapTool (`LapLapCanTho.store`)
 
-Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và sửa lỗi phần cứng từ phiên bản đầu tiên **`v1.0.0`** đến **`v1.2.30`**.
+Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và sửa lỗi phần cứng từ phiên bản đầu tiên **`v1.0.0`** đến **`v1.2.38`**.
 
 ---
 
@@ -8,6 +8,7 @@ Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và s�
 
 | Phiên bản | Ngày | Nhóm thay đổi chính | Tóm tắt nổi bật |
 | :--- | :---: | :--- | :--- |
+| **[v1.2.38](#v1238--2026-12-31)** | 2026-12-31 | Cài Driver · Nhật ký lỗi BSOD | Dò driver **đa nguồn** (ASUS OEM · Lenovo OEM · NVIDIA Official · Windows Update · MS Catalog) kèm nhãn mức độ ưu tiên; mở rộng phân tích BSOD với giải mã tham số P1–P4 chi tiết theo chuẩn Microsoft Learn |
 | **[v1.2.30](#v1230--2026-12-27)** | 2026-12-27 | Cài Driver · UI | Thêm tab **Cài Driver** tối giản: quét tức thì driver cơ bản từ Device Manager (`SetupAPI` ~0.12s), tự bắt driver thiếu/lỗi, tải & cài trực tiếp từ Microsoft Update/Catalog kèm tiến độ realtime & tự cập nhật trạng thái |
 | **[v1.2.29](#v1229--2026-12-26)** | 2026-12-26 | QR Báo cáo · Cảm biến nhiệt | Thêm **Mã QR Báo cáo nhanh** offline 100% theo **Mẫu Thu laptop** & nhúng sẵn driver **PawnIO (Microsoft WHQL)** tự nạp offline + 5 tầng đọc nhiệt độ mọi Laptop/PC |
 | **[v1.2.28](#v1228--2026-12-23)** | 2026-12-23 | Burn-In 24H | Thêm tùy chọn tick **Test VGA (3D)** (tắt để chạy 0% GPU), siết chặt tự ngắt quá nhiệt GPU cho cả iGPU/dGPU & tối ưu nền 3D mượt 30–60 FPS |
@@ -46,6 +47,20 @@ Toàn bộ lịch sử cập nhật tính năng, cải tiến giao diện và s�
 ---
 
 ## Chi tiết cập nhật theo từng phiên bản
+
+### `v1.2.38` — 2026-12-31
+- **Tab Cài Driver — Dò driver đa nguồn (Multi-Source Driver Scan):**
+  - Bổ sung **3 tầng dò chính hãng** chạy song song trước Windows Update: **ASUS OEM WebAPI** (kho driver chính thức ASUS theo Model/Board), **Lenovo OEM Catalog XML** (tra cứu driver Lenovo theo Machine Type) và **NVIDIA Official** (tải thẳng bản driver NVIDIA mới nhất từ server nvidia.com theo GPU PCI ID).
+  - Thay thế `QueryCatalogForMissingDevices` bằng `QuerySmartMicrosoftCatalog` — dò MS Catalog thông minh hơn, hoạt động ngay cả khi Windows Update đang tắt, ưu tiên giữ gói chính hãng OEM khi đã có bản mới hơn từ ASUS/Lenovo/NVIDIA.
+  - Mỗi driver được gắn **nhãn mức độ ưu tiên** 4 cấp: `critical` (Bắt buộc cài), `recommended` (Nên cập nhật), `optional` (Có thể bỏ qua), `stable` (Ổn định); hiển thị rõ **nguồn gói** (`sourceLabel`) và **trang hỗ trợ hãng chip** (`chipVendorUrl`).
+  - Thống kê phân loại bổ sung `criticalCount` / `recommendedCount`; tóm tắt kết quả dò hiển thị chi tiết theo từng nguồn (*x ASUS OEM · x Lenovo OEM · x NVIDIA Official · x Windows Update · x MS Catalog*).
+  - Sửa lỗi quét offline INF: hỗ trợ so khớp bỏ qua hậu tố `&REV_xxxx`, fallback chọn INF duy nhất trong thư mục, cài đặt dùng `/subdirs` trước rồi mới thử file INF đơn.
+  - Thêm `InstallViaDirectVendorExe` — cài thẳng file `.exe` từ gói ASUS/Lenovo/NVIDIA tải về với tham số silent install tương ứng.
+  - Thư mục sao lưu driver mặc định dùng `GetSmartDefaultBackupDirectory` (thư mục tự chọn thông minh thay vì tạo thư mục `backup_yyyyMMdd` cứng).
+- **Nhật ký lỗi BSOD — Giải mã tham số P1–P4 chi tiết:**
+  - Mở rộng toàn bộ bảng phân tích lỗi BSOD: mỗi mã lỗi nay kèm **giải mã tham số BugCheck (P1–P4)** theo chuẩn Microsoft Learn, bao gồm các mã phổ biến `0x124` (WHEA), `0x1A` (MEMORY_MANAGEMENT), `0x7F` (UNEXPECTED_KERNEL_MODE_TRAP), `0x109` (CRITICAL_STRUCTURE_CORRUPTION), `0x12B` (FAULTY_HARDWARE_CORRUPTED_PAGE), `0x19` (BAD_POOL_HEADER), `0x13A` (KERNEL_MODE_HEAP_CORRUPTION), `0x80` (NMI_HARDWARE_FAILURE), `0x111` (RECURSIVE_NMI), `0x122` (WHEA_INTERNAL_ERROR) và nhiều mã mới.
+  - Phân tích tương quan sự kiện `Kernel-Power 41`, `Kernel-Boot 29`, `WHEA-Logger`, `LiveKernelEvent` (141/117/142/144/15E/15F/193...) để đưa ra kết luận nguyên nhân gốc sát thực tế kỹ thuật sửa chữa Laptop/PC.
+  - Chuẩn hóa ~200 mã lỗi BSOD/NTSTATUS đối chiếu chính xác Microsoft Learn; bổ sung hướng dẫn xử lý cụ thể từng bước cho kỹ thuật viên.
 
 ### `v1.2.30` — 2026-12-27
 - **Tab Cài Driver toàn máy (Giao diện tối giản & Quét siêu tốc):**
