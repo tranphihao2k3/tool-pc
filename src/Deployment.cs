@@ -9,6 +9,24 @@ using System.Threading;
 namespace LapDoctor {
 internal static class Deployment {
  static int busy;
+ static readonly object progressLock=new object();
+ static string pAction="",pPhase="",pDetail="";
+ static int pStep,pTotal,pPct;
+ static bool pRunning,pDone,pError;
+ internal static void SetProgress(string action,int step,int total,string phase,string detail,int pct){
+    lock(progressLock){pAction=action??"";pStep=step;pTotal=total;pPhase=phase??"";pDetail=detail??"";pPct=Math.Max(0,Math.Min(100,pct));pRunning=true;pDone=false;pError=false;}
+ }
+ internal static void FinishProgress(bool ok,string detail){
+    lock(progressLock){pRunning=false;pDone=ok;pError=!ok;if(ok){pPct=100;if(pTotal>0)pStep=pTotal;}if(!String.IsNullOrEmpty(detail))pDetail=detail;}
+ }
+ internal static Dictionary<string,object> GetProgress(){
+    lock(progressLock){
+      return new Dictionary<string,object>{
+        {"action",pAction},{"running",pRunning},{"done",pDone},{"error",pError},
+        {"step",pStep},{"total",pTotal},{"pct",pPct},{"phase",pPhase},{"detail",pDetail}
+      };
+    }
+ }
  static string Pick(Dictionary<string,string> a,string key,string options){
     string v;
     if(!a.TryGetValue(key,out v)||!options.Split(' ').Contains(v))throw new Exception("Lựa chọn không hợp lệ: "+key);
@@ -31,17 +49,25 @@ internal static class Deployment {
       if(a.ContainsKey("action")&&new[]{"fresh","direct","inventory","inspect","preflight"}.Contains(a["action"]))return FreshSetup.Create(a,apps);
       var action=Pick(a,"action","scan upgrade xml download install offline");
       var header="$action='"+action+"'\r\n";
-      if(action=="scan"||action=="upgrade")header+="$updates='"+Pick(a,"updates","Enable Disable")+"'\r\n";
-      else header+="$xml='"+Config(a)+"'\r\n";
+      if(action=="scan"||action=="upgrade"){
+        header+="$updates='"+Pick(a,"updates","Enable Disable")+"'\r\n";
+        SetProgress(action,0,action=="upgrade"?3:2,"Chọn ISO & kiểm tra tương thích","Chọn ISO Windows gốc và xác nhận trên hộp thoại Windows…",20);
+      }else{
+        header+="$xml='"+Config(a)+"'\r\n";
+        SetProgress(action,0,2,"Đang xử lý Office","Chọn thư mục và theo dõi tiến trình Office Deployment Tool…",30);
+      }
       string script;
       using(var r=new StreamReader(typeof(Deployment).Assembly.GetManifestResourceStream("Deployment.ps1")))script=header+r.ReadToEnd();
       var info=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe"),"-NoProfile -STA -EncodedCommand "+Convert.ToBase64String(Encoding.Unicode.GetBytes(script))){
          CreateNoWindow=true,UseShellExecute=false,RedirectStandardOutput=true,StandardOutputEncoding=Encoding.UTF8,WorkingDirectory=Environment.SystemDirectory};
       using(var p=Process.Start(info)){
         var message=p.StandardOutput.ReadToEnd().Trim();p.WaitForExit();
-        return new {ok=p.ExitCode==0,message=message.Length==0?"Không nhận được kết quả từ PowerShell.":message};
+        bool ok=p.ExitCode==0;
+        var text=message.Length==0?"Không nhận được kết quả từ PowerShell.":message;
+        FinishProgress(ok,text);
+        return new {ok=ok,message=text};
       }
-    }catch(Exception e){return new {ok=false,message=e.Message};}
+    }catch(Exception e){FinishProgress(false,e.Message);return new {ok=false,message=e.Message};}
     finally{Interlocked.Exchange(ref busy,0);}
  }
 }

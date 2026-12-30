@@ -576,6 +576,35 @@ tr:last-child td{border-bottom:0}
 .dep:has(#depClean,#depBasic) label:has(input[type=checkbox]):hover{border-color:var(--accent)}
 .dep:has(#depClean,#depBasic) label:has(input[type=checkbox]:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
 @media(forced-colors:active){.dep.wr-page:has(#depClean,#depBasic) select{appearance:auto}}
+.dep-stepper{padding:14px 16px;display:grid;gap:12px}
+.dep-st-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dep-st-next{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+.dep-st-next.ok{background:color-mix(in srgb,#29ac72 14%,transparent);color:#29ac72;border-color:color-mix(in srgb,#29ac72 35%,transparent)}
+.dep-st-next.err{background:color-mix(in srgb,#ef4444 14%,transparent);color:#ef4444;border-color:color-mix(in srgb,#ef4444 35%,transparent)}
+.dep-st-bar{height:6px;border-radius:999px;background:var(--border-subtle);overflow:hidden}
+.dep-st-fill{height:100%;border-radius:999px;background:var(--accent);transition:width .28s ease}
+.dep-st-fill.ok{background:#29ac72}
+.dep-st-fill.err{background:#ef4444}
+.dep-st-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px}
+.dep-step{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border-radius:var(--radius-md);border:1px solid var(--border-subtle);background:var(--bg-canvas);transition:border-color .15s,background-color .15s;min-width:0}
+.dep-step[data-jump]{cursor:pointer}
+.dep-step[data-jump]:hover{border-color:var(--accent)}
+.dep-step.done{border-color:color-mix(in srgb,#29ac72 45%,var(--border-subtle));background:color-mix(in srgb,#29ac72 6%,var(--bg-canvas))}
+.dep-step.active{border-color:var(--accent);background:var(--accent-soft)}
+.dep-step.err{border-color:#ef4444;background:color-mix(in srgb,#ef4444 8%,var(--bg-canvas))}
+.dep-step-num{width:22px;height:22px;flex:none;border-radius:999px;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--border-subtle);color:var(--text-secondary)}
+.dep-step.done .dep-step-num{background:#29ac72;color:#fff}
+.dep-step.active .dep-step-num{background:var(--accent);color:#fff}
+.dep-step.err .dep-step-num{background:#ef4444;color:#fff}
+.dep-step-body{min-width:0;display:grid;gap:2px}
+.dep-step-t{font-size:12.5px;font-weight:600;color:var(--text-primary);line-height:1.25}
+.dep-step-d{font-size:11.5px;color:var(--text-secondary);line-height:1.3;overflow-wrap:anywhere}
+.dep-sub{display:flex;flex-wrap:wrap;gap:6px;padding-top:4px;border-top:1px dashed var(--border-subtle)}
+.dep-sub-i{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-size:11.5px;border:1px solid var(--border-subtle);color:var(--text-secondary);background:var(--bg-canvas)}
+.dep-sub-i.done{border-color:color-mix(in srgb,#29ac72 45%,transparent);color:#29ac72;background:color-mix(in srgb,#29ac72 9%,transparent)}
+.dep-sub-i.active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);font-weight:600}
+.dep-sub-i.err{border-color:#ef4444;color:#ef4444}
+.dep-live{font-size:12px;color:var(--text-secondary);padding:8px 10px;border-radius:var(--radius-md);background:var(--bg-canvas);border:1px solid var(--border-subtle);overflow-wrap:anywhere}
 @container warranty (max-width:780px){.depgrid{grid-template-columns:1fr}}
 .wr-page{container:warranty / inline-size;display:grid;gap:14px;color:var(--text-primary)}
 .wr-hero{padding:16px;display:grid;gap:12px}
@@ -7858,7 +7887,107 @@ function isUsableSerial(v){
   return true;
 }
 
-const deploymentState={product:'ProPlus2024Volume',lang:'vi-vn',bits:'64',apps:['Word','Excel','PowerPoint'],updates:'Enable',win:'',office:'',busy:false};
+const deploymentState={product:'ProPlus2024Volume',lang:'vi-vn',bits:'64',apps:['Word','Excel','PowerPoint'],updates:'Enable',win:'',office:'',busy:false,agree:false,prog:null,directDone:false,freshDone:false,upgradeDone:false,scanDone:false,preflightDone:false,lastError:''};
+let depPollTimer=null;
+function stopDepPoll(){if(depPollTimer){clearInterval(depPollTimer);depPollTimer=null}}
+function startDepPoll(){
+ stopDepPoll();
+ const tick=async()=>{
+  if(!API.isReal||!deploymentState.busy)return stopDepPoll();
+  try{
+   const p=await API.get('/api/deployment/progress');
+   if(p&&typeof p==='object'){deploymentState.prog=p;updateDepStepperUI()}
+  }catch{}
+ };
+ tick();
+ depPollTimer=setInterval(tick,600);
+}
+function buildWinProgressModel(){
+ const d=deploymentState,f=freshCfg,x=directState,p=d.prog||{};
+ if(freshMode&&directMode){
+  const s1=!!(x.iso&&x.index);
+  const s2=!!(x.target&&x.stage&&x.target!==x.stage);
+  const s3=s1&&s2;
+  const runningDirect=d.busy&&p.action==='direct';
+  const runningCheck=d.busy&&p.action==='preflight';
+  const prepDone=d.directDone;
+  const prepErr=!!d.lastError&&!d.busy&&!prepDone&&p.action==='direct';
+  const subLabels=['Kiểm tra ISO & ổ đĩa','Chép tệp ISO','Đóng gói Driver & App','Nhúng WinPE (boot.wim)','Cấu hình boot (BCD)'];
+  const subStep=runningDirect?Number(p.step||0):prepDone?5:-1;
+  const steps=[
+   {n:'1',t:'Chọn ISO & phiên bản',d:s1?(x.images.find(i=>String(i.index)===String(x.index))?.name||'Đã chọn ISO'):'Chọn tệp ISO Windows x64 gốc',st:s1?'done':'active',jump:'depSecIso'},
+   {n:'2',t:'Chọn phân vùng',d:s2?`Đích ${x.target}: · Chứa bộ cài ${x.stage}:`:'Chọn phân vùng đích và ổ chứa NTFS > 14 GB',st:s2?'done':s1?'active':'',jump:'depSecDisk'},
+   {n:'3',t:'Cấu hình & ứng dụng',d:`${f.packages.length} ứng dụng${f.flags.includes('drivers')?' · Kèm Driver':''}${f.flags.includes('office')?' · Office':''}`,st:prepDone||runningDirect?'done':s3?'done':'',jump:'depSecCfg'},
+   {n:'4',t:'Chuẩn bị bộ cài & WinPE',d:runningDirect?(p.phase||'Đang chuẩn bị…'):runningCheck?'Đang kiểm tra trước…':prepDone?'Đã đặt WinPE cho lần boot kế tiếp':prepErr?'Gặp lỗi — xem thông báo bên dưới':d.preflightDone?'Đã qua kiểm tra · Sẵn sàng chuẩn bị':'Bấm "Kiểm tra" hoặc "Chuẩn bị cài trực tiếp"',st:prepDone?'done':prepErr?'err':(runningDirect||runningCheck||s3)?'active':'',jump:'depSecAct'},
+   {n:'5',t:'Restart & chọn phân vùng',d:'Khởi động lại → tự vào Setup → chọn đúng phân vùng đích (không xóa ổ chứa)',st:prepDone?'active':''},
+   {n:'6',t:'Đăng nhập → Tự hoàn thiện',d:'Đăng nhập lần đầu để LapTool tự cài Driver, ứng dụng & Office',st:''}
+  ];
+  let next='Bước 1: Chọn tệp ISO Windows x64',nextCls='',pct=0;
+  if(runningDirect){next=`Đang chạy: ${p.phase||'Chuẩn bị WinPE…'} (${p.pct||0}%)`;pct=Math.max(10,Number(p.pct||10))}
+  else if(runningCheck){next='Đang kiểm tra điều kiện cài đặt…';pct=45}
+  else if(prepDone){next='Sẵn sàng! Lưu công việc và khởi động lại máy';nextCls='ok';pct=100}
+  else if(prepErr){next='Có lỗi ở bước chuẩn bị — kiểm tra chi tiết bên dưới';nextCls='err';pct=50}
+  else if(!s1){next='Bước 1: Chọn tệp ISO Windows x64';pct=5}
+  else if(!s2){next='Bước 2: Chọn phân vùng đích và ổ chứa bộ cài';pct=25}
+  else if(!d.preflightDone){next='Bước 4: Bấm "Kiểm tra" hoặc "Chuẩn bị cài trực tiếp"';pct=55}
+  else{next='Đã qua kiểm tra — Bấm "Chuẩn bị cài trực tiếp"';nextCls='ok';pct=65}
+  const subs=(runningDirect||prepDone||prepErr)?subLabels.map((lbl,i)=>({lbl,st:prepDone?'done':runningDirect?(i<subStep?'done':i===subStep?'active':''):(i<Number(p.step||0)?'done':i===Number(p.step||0)?'err':'')})):[];
+  const live=runningDirect||runningCheck?(p.detail||d.fresh||''):d.fresh||'';
+  return {title:'Tiến trình cài Windows trực tiếp',next,nextCls,pct,steps,subs,live};
+ }
+ if(freshMode&&!directMode){
+  const running=d.busy&&p.action==='fresh';
+  const done=d.freshDone;
+  const err=!!d.lastError&&!d.busy&&!done&&p.action==='fresh';
+  const subLabels=['Chọn nguồn & USB','Chép tệp ISO','Driver & Office','Tải ứng dụng','Ghi Autounattend.xml'];
+  const subStep=running?Number(p.step||0):done?5:-1;
+  const steps=[
+   {n:'1',t:'Nguồn & cấu hình',d:f.source==='iso'?'ISO → USB FAT32 trống':'Tích hợp USB có sẵn / Xuất gói',st:done||running?'done':'active',jump:'depSecIso'},
+   {n:'2',t:'Driver, Office & App',d:`${f.packages.length} ứng dụng${f.flags.includes('drivers')?' · Driver':''}${f.flags.includes('office')?' · Office':''}`,st:done||running?'done':'',jump:'depSecCfg'},
+   {n:'3',t:'Tạo gói / Tích hợp USB',d:running?(p.phase||'Đang tạo gói…'):done?'Đã tạo xong bộ cài tự động trên USB':err?'Gặp lỗi — kiểm tra bên dưới':'Bấm "Tạo gói / Tích hợp USB"',st:done?'done':err?'err':running?'active':'active',jump:'depSecAct'},
+   {n:'4',t:'Boot USB & chọn phân vùng',d:'Khởi động máy từ USB và chọn phân vùng cài Windows',st:done?'active':''},
+   {n:'5',t:'Đăng nhập → Tự hoàn thiện',d:'Đăng nhập lần đầu để LapTool tự cài Driver, ứng dụng & Office',st:''}
+  ];
+  const next=running?`Đang chạy: ${p.phase||'Tạo gói…'} (${p.pct||0}%)`:done?'Hoàn tất! Khởi động máy từ USB để cài Windows':err?'Chưa hoàn tất — kiểm tra thông báo bên dưới':'Cấu hình xong → Bấm "Tạo gói / Tích hợp USB"';
+  const nextCls=done?'ok':err?'err':'';
+  const pct=running?Math.max(10,Number(p.pct||10)):done?100:err?45:30;
+  const subs=(running||done||err)?subLabels.map((lbl,i)=>({lbl,st:done?'done':running?(i<subStep?'done':i===subStep?'active':''):(i<Number(p.step||0)?'done':i===Number(p.step||0)?'err':'')})):[];
+  const live=running?(p.detail||d.fresh||''):d.fresh||'';
+  return {title:'Tiến trình tạo USB / gói cài Windows',next,nextCls,pct,steps,subs,live};
+ }
+ const running=d.busy&&(p.action==='scan'||p.action==='upgrade');
+ const agreed=!!d.agree;
+ const steps=[
+  {n:'1',t:'Đồng ý điều khoản',d:agreed?'Đã xác nhận điều khoản Microsoft':'Tích ô xác nhận trước khi chạy',st:agreed?'done':'active'},
+  {n:'2',t:'Quét tương thích ISO',d:running&&p.action==='scan'?'Đang chạy Windows Setup ScanOnly…':d.scanDone||d.upgradeDone?'Đạt kiểm tra tương thích':'Chọn ISO gốc cùng ngôn ngữ & kiến trúc',st:(d.scanDone||d.upgradeDone)?'done':(running&&p.action==='scan')?'active':agreed?'active':''},
+  {n:'3',t:'Cài Windows giữ dữ liệu',d:running&&p.action==='upgrade'?'Đang chạy Windows Setup…':d.upgradeDone?'Đã khởi chạy Windows Setup':'Giữ nguyên ứng dụng và dữ liệu hiện có',st:d.upgradeDone?'done':(running&&p.action==='upgrade')?'active':''},
+  {n:'4',t:'Khởi động lại hoàn tất',d:'Máy tự khởi động lại vài lần cho đến khi vào Windows mới',st:d.upgradeDone?'active':''}
+ ];
+ const next=running?`Đang xử lý: ${p.phase||'Windows Setup…'}`:d.upgradeDone?'Đã chạy Windows Setup — chờ máy hoàn tất cài đặt':!agreed?'Bước 1: Tích đồng ý điều khoản Microsoft':d.scanDone?'Đã quét đạt — Bấm "Cài Windows tự động"':'Bước 2: Bấm "Chỉ quét ISO" hoặc "Cài Windows tự động"';
+ const nextCls=d.upgradeDone||d.scanDone?'ok':'';
+ const pct=running?Math.max(25,Number(p.pct||40)):d.upgradeDone?100:d.scanDone?60:agreed?25:5;
+ const live=running?(p.detail||d.win||''):d.win||'';
+ return {title:'Tiến trình cài đè • Giữ dữ liệu',next,nextCls,pct,steps,subs:[],live};
+}
+function renderDepStepperHTML(){
+ const m=buildWinProgressModel();
+ return `<section class="tech-card dep-stepper" id="depStepper">
+  <div class="dep-st-head"><h3>${m.title}</h3><span class="dep-st-next ${m.nextCls}">${appAttr(m.next)}</span></div>
+  <div class="dep-st-bar"><div class="dep-st-fill ${m.nextCls}" style="width:${m.pct}%"></div></div>
+  <div class="dep-st-grid">${m.steps.map(s=>`<div class="dep-step ${s.st||''}" ${s.jump?`data-jump="${s.jump}"`:''}><span class="dep-step-num">${s.st==='done'?'✓':s.st==='err'?'!':s.n}</span><div class="dep-step-body"><div class="dep-step-t">${s.t}</div><div class="dep-step-d">${appAttr(s.d)}</div></div></div>`).join('')}</div>
+  ${m.subs.length?`<div class="dep-sub">${m.subs.map((x,i)=>`<span class="dep-sub-i ${x.st||''}">${x.st==='done'?'✓':x.st==='active'?'●':x.st==='err'?'✕':(i+1)+'.'} ${x.lbl}</span>`).join('')}</div>`:''}
+  ${m.live?`<div class="dep-live" role="status">${appAttr(m.live)}</div>`:''}
+ </section>`;
+}
+function bindDepStepperJump(){
+ $$('#depStepper [data-jump]').forEach(el=>el.onclick=()=>{const t=document.getElementById(el.dataset.jump);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});
+}
+function updateDepStepperUI(){
+ const cur=$('#depStepper');
+ if(!cur)return;
+ cur.outerHTML=renderDepStepperHTML();
+ bindDepStepperJump();
+}
 const winProfiles={
  office:['chrome','unikey','vlc','winrar'],
  student:['chrome','unikey','vlc','zoom','sumatrapdf'],
@@ -7879,7 +8008,7 @@ async function directRead(action){
  if(!r.ok)throw Error(r.message);
  const data=JSON.parse(r.message);
  if(action==='inventory'){x.parts=data.parts||[];x.target=(x.parts.find(p=>p.os)||{}).letter||'';x.stage=''}
- else{x.images=JSON.parse(data.media).images;x.iso=data.iso;x.index=String(x.images[0].index)}
+ else{x.images=JSON.parse(data.media).images;x.iso=data.iso;x.index=String(x.images[0].index);deploymentState.preflightDone=false;deploymentState.directDone=false}
  x.note=action==='inventory'&&!x.parts.some(p=>p.stage)?'Chưa có phân vùng NTFS riêng đủ điều kiện. Bạn có thể chọn Tạo USB.':'';
  }catch(e){x.note=e.message;if(action==='inspect'){x.iso='';x.images=[];x.index=''}else{x.parts=[];x.stage='';x.target=''}}
  finally{x.loading=false;if($('#directNote'))renderFresh()}
@@ -7888,10 +8017,10 @@ function directHeader(){
  const x=directState,parts=x.parts||[],t=parts.find(p=>p.letter===x.target&&p.letter);
  const dropdown=(key,items,title)=>`<label style="display:grid">${title}<select data-disk="${key}"><option value="">Chọn…</option>${items.map(([v,n])=>`<option value="${v}" ${x[key]==v?'selected':''}>${appAttr(n)}</option>`).join('')}</select></label>`;
  const choices=p=>[p.letter,p.letter+': · Disk '+p.disk+' · '+p.gb+' GB · Trống '+p.free+' GB'];
- return `<section class="tech-card wr-hero"><div class="wr-top"><h2>01　Bộ cài Windows x64</h2><button class="btn sm" data-act="openExt" data-arg="https://www.microsoft.com/software-download/windows11">Tải ISO ↗</button></div>
+ return `<section class="tech-card wr-hero" id="depSecIso"><div class="wr-top"><h2>01　Bộ cài Windows x64</h2><button class="btn sm" data-act="openExt" data-arg="https://www.microsoft.com/software-download/windows11">Tải ISO ↗</button></div>
  <div class="depgrid"><div class="win-file">Tệp ISO<div class="win-path"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 11h18"/></svg><span title="${appAttr(x.iso)}"><bdi>${appAttr(x.iso||'Chưa chọn tệp ISO')}</bdi></span><button class="btn sm" id="isoBrowse">Chọn ISO</button></div></div>${dropdown('index',x.images.map(i=>[i.index,i.index+' · '+i.name]),'Phiên bản')}</div>
  <small id="directNote">${appAttr(x.note)}</small></section>
- <section class="tech-card wr-hero"><div class="wr-top"><h3>02　Ổ đĩa và phân vùng</h3><button id="diskRefresh" class="btn sm">Quét lại</button></div>
+ <section class="tech-card wr-hero" id="depSecDisk"><div class="wr-top"><h3>02　Ổ đĩa và phân vùng</h3><button id="diskRefresh" class="btn sm">Quét lại</button></div>
  <div class="depgrid">${dropdown('target',parts.filter(p=>p.letter&&!p.efi).map(choices),'Đích dự kiến · chọn lại khi vào Setup')}${dropdown('stage',parts.filter(p=>p.stage&&p.letter!==x.target).map(choices),'Ổ chứa bộ cài · giữ nguyên khi cài')}</div>
  ${[...new Set(parts.map(p=>p.disk))].map(d=>{const list=parts.filter(p=>p.disk===d);return `<small>Disk ${d} · ${appAttr(list[0].name)} · ${list[0].style}</small><div style="display:flex;flex-wrap:wrap;gap:5px">${list.map(p=>`<div style="padding:9px;background:color-mix(in srgb,var(--accent) 7%,transparent);border-top:3px solid ${p===t?'var(--accent)':p.letter&&p.letter===x.stage?'#29ac72':'var(--border)'};flex:${p.gb} 1 90px">${p.efi?'EFI':p.letter?p.letter+':':appAttr(p.kind)} ${p.os?'Windows':''} · ${p.gb} GB</div>`).join('')}</div>`}).join('')}
  <small>Cần UEFI/GPT và phân vùng NTFS nội bộ khác, không mã hóa, trống trên 14 GB. Không chọn ổ chứa bộ cài làm đích. Sao lưu dữ liệu và khóa BitLocker trước khi tiếp tục.</small></section>`;
@@ -7910,11 +8039,11 @@ function renderFresh(){
  const f=freshCfg,d=deploymentState;
  const boxes=(list,key)=>Object.entries(list).map(([id,name])=>`<label><input type="checkbox" data-fresh="${key}" value="${id}" ${f[key].includes(id)?'checked':''}>${name}</label>`).join('');
  const field=(key,items)=>`<select data-fkey="${key}">${Object.entries(items).map(([v,l])=>`<option value="${v}" ${f[key]===v?'selected':''}>${l}</option>`).join('')}</select>`;
- $('#view').innerHTML=`<div class="wr-page dep">${setupModes()}
- ${directMode?directHeader():`<section class="tech-card wr-hero"><div class="wr-top"><h2>Windows x64 · Thiết lập trước khi cài</h2><button class="btn sm" data-act="openExt" data-arg="https://www.microsoft.com/software-download/windows11">Tải bộ cài ↗</button></div>
+ $('#view').innerHTML=`<div class="wr-page dep">${setupModes()}${renderDepStepperHTML()}
+ ${directMode?directHeader():`<section class="tech-card wr-hero" id="depSecIso"><div class="wr-top"><h2>Windows x64 · Thiết lập trước khi cài</h2><button class="btn sm" data-act="openExt" data-arg="https://www.microsoft.com/software-download/windows11">Tải bộ cài ↗</button></div>
  <label style="display:grid">Nguồn bộ cài${field('source',{kit:'Tích hợp USB đã có / Xuất gói riêng',iso:'ISO → USB FAT32 trống (UEFI)'})}</label>
  <small>${f.source==='iso'?'Chọn ISO x64 và gốc USB FAT32 trống. Không format. Tự tách install.wim lớn.':'Chọn USB cài Windows đã tạo hoặc xuất gói vào thư mục trống.'} Khởi động từ USB và tự chọn phân vùng. LapTool chạy khi đăng nhập quản trị lần đầu.</small></section>
- `}<div class="depgrid"><section class="tech-card wr-hero"><h3>${directMode?'03':'01'}　Khu vực và tài khoản</h3>
+ `}<div class="depgrid" id="depSecCfg"><section class="tech-card wr-hero"><h3>${directMode?'03':'01'}　Khu vực và tài khoản</h3>
  <label>Định dạng ngày giờ${field('locale',{'vi-VN':'Việt Nam','en-US':'Hoa Kỳ'})}</label>
  <label>Múi giờ${field('zone',{'SE Asia Standard Time':'UTC+7 · Việt Nam',UTC:'UTC'})}</label>
  <label style="display:grid">Tài khoản quản trị cục bộ<input class="depname" data-fkey="user" maxlength="19" placeholder="Để trống để tự tạo trong Windows" value="${appAttr(f.user)}"></label>
@@ -7926,15 +8055,16 @@ function renderFresh(){
  <div class="wr-bar">${Object.entries({office:'Văn phòng',student:'Sinh viên',gaming:'Gaming',minimal:'Bỏ chọn'}).map(([id,t])=>`<button class="btn sm" data-profile="${id}">${t}</button>`).join('')}</div></div>
  <div class="depapps" style="grid-template-columns:repeat(auto-fit,minmax(146px,1fr))">${boxes(winLabels,'packages')}</div>
  <small>Ưu tiên bộ cài đã lưu trong Cài ứng dụng. Ứng dụng còn thiếu sẽ tải ở lần đăng nhập đầu.</small></section>
- <section class="tech-card wr-hero"><div class="wr-top"><div class="wr-bar"><button id="depSave" class="btn">Lưu cấu hình</button><button id="depLoad" class="btn">Nạp đã lưu</button></div>
- ${directMode?'<button class="btn" id="depCheck">Kiểm tra</button>':''}<button id="depMake" class="btn pri" ${d.busy?'disabled':''}>${directMode?'Chuẩn bị cài trực tiếp':'Tạo gói / Tích hợp USB'}</button></div><div role="status" style="overflow-wrap:anywhere">${appAttr(d.fresh||'')}</div></section></div>`;
+ <section class="tech-card wr-hero" id="depSecAct"><div class="wr-top"><div class="wr-bar"><button id="depSave" class="btn">Lưu cấu hình</button><button id="depLoad" class="btn">Nạp đã lưu</button></div>
+ ${directMode?'<button class="btn" id="depCheck" '+(d.busy?'disabled':'')+'>Kiểm tra</button>':''}<button id="depMake" class="btn pri" ${d.busy?'disabled':''}>${directMode?'Chuẩn bị cài trực tiếp':'Tạo gói / Tích hợp USB'}</button></div><div role="status" style="overflow-wrap:anywhere">${appAttr(d.fresh||'')}</div></section></div>`;
  setupTabs();
+ bindDepStepperJump();
  if(directMode){
  $('#isoBrowse').onclick=()=>directRead('inspect');$('#diskRefresh').onclick=()=>directRead('inventory');
- $$('[data-disk]').forEach(el=>el.onchange=()=>{directState[el.dataset.disk]=el.value;if(directState.target===directState.stage)directState.stage='';renderFresh()});
+ $$('[data-disk]').forEach(el=>el.onchange=()=>{directState[el.dataset.disk]=el.value;if(directState.target===directState.stage)directState.stage='';d.preflightDone=false;d.directDone=false;renderFresh()});
  if(!directState.parts)directRead('inventory');
  }
- $$('[data-fkey]').forEach(el=>el.oninput=()=>f[el.dataset.fkey]=el.value);
+ $$('[data-fkey]').forEach(el=>el.oninput=()=>{f[el.dataset.fkey]=el.value;if(el.dataset.fkey==='source')renderFresh();else updateDepStepperUI()});
  $$('[data-profile]').forEach(el=>el.onclick=()=>{f.packages=[...winProfiles[el.dataset.profile]];renderFresh()});
  $$('[data-fresh]').forEach(el=>el.onchange=()=>{const k=el.dataset.fresh;f[k]=Array.from($$('[data-fresh="'+k+'"]:checked')).map(x=>x.value);renderFresh()});
  $('#depSave').onclick=()=>{localStorage.setItem('lap.fresh',JSON.stringify({f,office:{bits:d.bits,product:d.product,lang:d.lang,apps:d.apps}}));toast('Đã lưu trên máy này')};
@@ -7946,11 +8076,21 @@ function renderFresh(){
  if(f.flags.includes('office')&&!d.apps.length)return toast('Chọn ứng dụng trong tab Office');
  const {iso,index,stage,target}=directState;
  if(directMode&&(!iso||!index||!stage||!target||stage===target||directState.loading))return toast('Chọn ISO, phiên bản và hai phân vùng khác nhau.');
- const payload={action:check?'preflight':directMode?'direct':'fresh',iso,index,stage,target,targetId:directState.parts?.find(p=>p.letter===target)?.id,stageId:directState.parts?.find(p=>p.letter===stage)?.id,source:f.source||'kit',user:f.user.trim(),locale:f.locale,zone:f.zone,packages:f.packages.join(','),flags:f.flags.join(','),product:d.product,bits:d.bits,lang:d.lang,apps:d.apps.join(',')};
- d.busy=true;d.fresh=check?'Đang đối chiếu ISO, phân vùng và dung lượng…':directMode?'Đang chuẩn bị WinPE. Theo dõi hộp thoại xác nhận.':'Đang chuẩn bị • Chọn thư mục và xác nhận trong hộp thoại Windows. Giữ USB kết nối đến khi hoàn tất.';renderFresh();
- try{const r=await API.post('/api/deployment',payload);d.fresh=(r.ok?'✓ ':'Chưa hoàn tất · ')+r.message}
- catch(e){d.fresh='Không nhận được kết quả. Kiểm tra lại thư mục đích.'}
- finally{d.busy=false;if($('.dep'))renderDeployment(!!$('#depClean'));toast(d.fresh,5000)}
+ const act=check?'preflight':directMode?'direct':'fresh';
+ const payload={action:act,iso,index,stage,target,targetId:directState.parts?.find(p=>p.letter===target)?.id,stageId:directState.parts?.find(p=>p.letter===stage)?.id,source:f.source||'kit',user:f.user.trim(),locale:f.locale,zone:f.zone,packages:f.packages.join(','),flags:f.flags.join(','),product:d.product,bits:d.bits,lang:d.lang,apps:d.apps.join(',')};
+ d.busy=true;d.lastError='';d.prog={action:act,running:true,step:0,pct:8,phase:check?'Kiểm tra điều kiện':'Đang khởi động…',detail:check?'Đang đối chiếu ISO, phân vùng và dung lượng…':directMode?'Đang chuẩn bị WinPE. Theo dõi hộp thoại xác nhận.':'Đang chuẩn bị • Chọn thư mục và xác nhận trong hộp thoại Windows.'};
+ d.fresh=d.prog.detail;renderFresh();startDepPoll();
+ try{
+  const r=await API.post('/api/deployment',payload);
+  d.fresh=(r.ok?'✓ ':'Chưa hoàn tất · ')+r.message;
+  if(r.ok){
+   if(act==='preflight')d.preflightDone=true;
+   if(act==='direct')d.directDone=true;
+   if(act==='fresh')d.freshDone=true;
+  }else{d.lastError=r.message}
+ }
+ catch(e){d.fresh='Không nhận được kết quả. Kiểm tra lại thư mục đích.';d.lastError=d.fresh}
+ finally{d.busy=false;stopDepPoll();if($('.dep'))renderDeployment(!!$('#depClean'));toast(d.fresh,5000)}
  };
 }
 function renderDeployment(win){
@@ -7959,7 +8099,7 @@ function renderDeployment(win){
  const button=(action,label,primary=false)=>`<button class="btn ${primary?'pri':''}" data-deploy="${action}" ${d.busy?'disabled':''}>${label}</button>`;
  const select=(id,label,options)=>`<label>${label}<select id="dep${id}">${Object.entries(options).map(([v,n])=>`<option value="${v}" ${d[id]===v?'selected':''}>${n}</option>`).join('')}</select></label>`;
  const link=(url,label)=>`<button class="btn sm" data-act="openExt" data-arg="${url}">${label} ↗</button>`;
- $('#view').innerHTML=`<div class="wr-page dep">${win?setupModes():''}
+ $('#view').innerHTML=`<div class="wr-page dep">${win?setupModes()+renderDepStepperHTML():''}
  <section class="tech-card wr-hero"><div class="wr-top"><h2>${win?'Cài Windows tại chỗ':'Tạo bộ cài Office'}</h2>${win?link('https://www.microsoft.com/software-download/windows11','Tải ISO Windows 11'):link('https://www.microsoft.com/en-us/download/details.aspx?id=49117','Tải ODT thủ công')}</div>
  <small>${win?'Giữ ứng dụng và tệp trên phân vùng Windows hiện tại. Không định dạng ổ đĩa.':'Microsoft Office Deployment Tool · Cần giấy phép phù hợp để kích hoạt.'}</small></section>
  <div class="depgrid">
@@ -7969,7 +8109,7 @@ function renderDeployment(win){
  </section><section class="tech-card wr-hero"><h3>02　Trước khi tiếp tục</h3>
  <small>Quét tương thích → Xác nhận → Windows Setup</small>
  <div>Sao lưu dữ liệu, lưu khóa BitLocker nếu có, cắm nguồn và đóng ứng dụng.</div>
- <label><input type="checkbox" id="depAgree"> Tôi đồng ý điều khoản Windows cho bước quét và cài đặt. Máy có thể tự khởi động lại khi cài.</label>
+ <label><input type="checkbox" id="depAgree" ${d.agree?'checked':''}> Tôi đồng ý điều khoản Windows cho bước quét và cài đặt. Máy có thể tự khởi động lại khi cài.</label>
  ${link('https://www.microsoft.com/useterms','Điều khoản Microsoft')}</section>`:
  `<section class="tech-card wr-hero"><h3>01　Phiên bản</h3>
  ${select('product','Sản phẩm',{ProPlus2024Volume:'Office LTSC Professional Plus 2024',ProPlus2021Volume:'Office LTSC Professional Plus 2021',O365ProPlusRetail:'Microsoft 365 Apps for enterprise',O365BusinessRetail:'Microsoft 365 Apps for business'})}
@@ -7981,7 +8121,7 @@ function renderDeployment(win){
  </div><section class="tech-card wr-hero">
  <div role="status" style="overflow-wrap:anywhere">${appAttr(d[key]||(win?'Cài tự động luôn quét lại trước khi yêu cầu xác nhận.':'Chọn thư mục lưu khi bắt đầu. LapTool sẽ tải ODT nếu thiếu.'))}</div>
  <div class="wr-bar">${win?button('scan','Chỉ quét ISO')+button('upgrade','Cài Windows tự động',true):button('xml','Xuất XML')+button('download','Tải bộ cài')+button('offline','Cài offline')+button('install','Cài trên máy này',true)}</div></section></div>`;
- if(win)setupTabs();
+ if(win){setupTabs();bindDepStepperJump();const ag=$('#depAgree');if(ag)ag.onchange=()=>{d.agree=ag.checked;updateDepStepperUI()}}
  $$('.dep select').forEach(el=>el.onchange=()=>d[el.id.slice(3)]=el.value);
  if(!win){
  const checks=$$('.depapps input');
@@ -7993,12 +8133,16 @@ function renderDeployment(win){
  if(win&&!$('#depAgree').checked)return toast('Hãy xem và xác nhận điều khoản Windows.');
  if(!win&&!d.apps.length)return toast('Chọn ít nhất một ứng dụng.');
  const action=el.dataset.deploy;
- d.busy=true;d[key]='Đang xử lý • '+el.textContent+' · Kiểm tra hộp thoại Windows và giữ LapTool mở.';
- renderDeployment(win);
+ d.busy=true;d.lastError='';d.prog={action,running:true,step:0,pct:20,phase:el.textContent,detail:'Đang xử lý • '+el.textContent+' · Kiểm tra hộp thoại Windows và giữ LapTool mở.'};
+ d[key]=d.prog.detail;
+ renderDeployment(win);if(win)startDepPoll();
  try{const r=await API.post('/api/deployment',{action,product:d.product,bits:d.bits,lang:d.lang,apps:d.apps.join(','),updates:d.updates});
- d[key]=(r.ok?'✓ ':'Chưa hoàn tất · ')+r.message;}
- catch(e){d[key]='Mất kết nối. Kiểm tra bộ cài trước khi thử lại.'}
- finally{d.busy=false;if($('.dep'))renderDeployment(!!$('#depClean'));toast(d[key],4500)}
+ d[key]=(r.ok?'✓ ':'Chưa hoàn tất · ')+r.message;
+ if(r.ok&&action==='scan')d.scanDone=true;
+ if(r.ok&&action==='upgrade')d.upgradeDone=true;
+ if(!r.ok)d.lastError=r.message;}
+ catch(e){d[key]='Mất kết nối. Kiểm tra bộ cài trước khi thử lại.';d.lastError=d[key]}
+ finally{d.busy=false;stopDepPoll();if($('.dep'))renderDeployment(!!$('#depClean'));toast(d[key],4500)}
  });
 }
 

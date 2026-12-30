@@ -1,4 +1,4 @@
-$ErrorActionPreference='Stop'
+﻿$ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[Text.Encoding]::UTF8
 $own=$false
 function Inventory {
@@ -98,7 +98,35 @@ wpeutil reboot
  if($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation,' -or !(Test-Path ($root+'efi\boot\bootx64.efi'))){throw 'Cần ISO Windows Microsoft x64.'}
  $path=$root+'sources\install.wim'
  if(!(Test-Path $path)){$path=$root+'sources\install.esd'}
- $images=@(Get-WindowsImage -ImagePath $path|ForEach-Object {@{index=$_.ImageIndex;name=$_.ImageName}})
+ $images=@()
+ try{
+  $fs=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite)
+  try{
+   $hdr=New-Object byte[] 208
+   if($fs.Read($hdr,0,208) -eq 208 -and [Text.Encoding]::ASCII.GetString($hdr,0,5) -eq 'MSWIM'){
+    $flags=$hdr[79]
+    $sz=[BitConverter]::ToUInt64($hdr,72) -band 0x00FFFFFFFFFFFFFF
+    $off=[BitConverter]::ToInt64($hdr,80)
+    if(($flags -band 4) -eq 0 -and $off -gt 0 -and $sz -gt 0 -and $sz -lt 16MB){
+     $fs.Seek($off,[IO.SeekOrigin]::Begin)|Out-Null
+     $xbuf=New-Object byte[] ([int]$sz)
+     $read=0
+     while($read -lt $xbuf.Length){
+      $n=$fs.Read($xbuf,$read,$xbuf.Length-$read)
+      if($n -le 0){break}
+      $read+=$n
+     }
+     if($read -eq $xbuf.Length){
+      $start=if($xbuf.Length -ge 2 -and $xbuf[0] -eq 0xFF -and $xbuf[1] -eq 0xFE){2}else{0}
+      $xstr=[Text.Encoding]::Unicode.GetString($xbuf,$start,$xbuf.Length-$start).Trim([char]0)
+      [xml]$xdoc=$xstr
+      $images=@($xdoc.WIM.IMAGE|ForEach-Object {@{index=[int]$_.INDEX;name=if($_.NAME){[string]$_.NAME}else{[string]$_.DISPLAYNAME}}})
+     }
+    }
+   }
+  }finally{$fs.Dispose()}
+ }catch{$images=@()}
+ if(!$images.Count){$images=@(Get-WindowsImage -ImagePath $path|ForEach-Object {@{index=$_.ImageIndex;name=$_.ImageName}})}
  if(!$images.Count){throw 'Không đọc được phiên bản Windows.'}
  @{images=$images}|ConvertTo-Json -Depth 3 -Compress
 }catch{[Console]::WriteLine($_.Exception.Message);exit 1}

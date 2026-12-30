@@ -423,6 +423,8 @@ namespace LapDoctor
                         return new Dictionary<string, object> { { "ok", false }, { "message", err ?? "Đường dẫn không hợp lệ." } };
                     return new Dictionary<string, object> { { "ok", true }, { "message", "Đã mở trình duyệt." } };
                 }
+                if (path == "/api/deployment/progress")
+                    return Deployment.GetProgress();
                 if (method == "POST" && path == "/api/deployment")
                     return Deployment.Run(JsonLite.ParseFlatObject(body),_apps);
                 if (path == "/api/open-warranty")
