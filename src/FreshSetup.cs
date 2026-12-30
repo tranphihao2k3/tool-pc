@@ -97,7 +97,7 @@ internal static class FreshSetup {
       return Convert.ToBase64String(sha.Hash);
     }
  }
- static string DirectScript(string mode,string dir,Dictionary<string,string> selection=null){
+ static string DirectScript(string mode,string dir,Dictionary<string,string> selection=null,string stageHeader=null){
     string header="$mode='"+mode+"'\r\n$dir='"+dir.Replace("'","''")+"'\r\n$letterStage='"+(dir.Length>0?dir.Substring(0,1):"")+"'\r\n$iso='"+(selectedIso??"").Replace("'","''")+"'\r\n";
     if(selection!=null){
       foreach(string field in new[]{"target","targetId","stageId"}){
@@ -106,7 +106,9 @@ internal static class FreshSetup {
         header+="$"+field+"='"+value.Replace("'","''")+"'\r\n";
       }
     }
-    using(var r=new StreamReader(typeof(FreshSetup).Assembly.GetManifestResourceStream("Direct.ps1")))header+=r.ReadToEnd();
+    if(stageHeader!=null)header=stageHeader;
+    using(var r=new StreamReader(typeof(FreshSetup).Assembly.GetManifestResourceStream("VolumeEncryption.ps1")))header+=r.ReadToEnd()+"\r\n";
+    using(var r=new StreamReader(typeof(FreshSetup).Assembly.GetManifestResourceStream(stageHeader==null?"Direct.ps1":"StagePartition.ps1")))header+=r.ReadToEnd();
     var start=new ProcessStartInfo(SystemExe(@"WindowsPowerShell\v1.0\powershell.exe"),"-NoProfile -EncodedCommand "+Convert.ToBase64String(Encoding.Unicode.GetBytes(header))){
       CreateNoWindow=true,UseShellExecute=false,RedirectStandardOutput=true,StandardOutputEncoding=Encoding.UTF8,WorkingDirectory=Environment.SystemDirectory};
     using(var p=Process.Start(start)){
@@ -125,9 +127,27 @@ internal static class FreshSetup {
       }
       string info=DirectScript("inspect","");
       fingerprint=Fingerprint(selectedIso);
-      return JsonLite.Serialize(new Dictionary<string,object>{{"iso",selectedIso},{"media",info}});
+      return JsonLite.Serialize(new Dictionary<string,object>{{"iso",selectedIso},{"media",info},{"isoGiB",(int)Math.Ceiling(new FileInfo(selectedIso).Length/1073741824d)}});
     }
     if(fingerprint==null||a["iso"]!=selectedIso)throw new Exception("Chọn lại ISO.");
+    if(mode=="createStage"){
+      int size;
+      if(a["target"]!="C"||!Int32.TryParse(a["size"],out size)||size<16||size>64)
+        throw new Exception("Chỉ tách từ C, dung lượng từ 16 đến 64 GiB.");
+      var id=a["targetId"];
+      if(String.IsNullOrWhiteSpace(id)||id.Length>512||Fingerprint(selectedIso)!=fingerprint)
+        throw new Exception("Quét lại ổ đĩa và chọn lại ISO.");
+      int min=(int)Math.Ceiling(new FileInfo(selectedIso).Length/1073741824d)+7;
+      if(size<min)throw new Exception("Bộ cài này cần ít nhất "+min+" GiB.");
+      string input="$gb="+size+"\r\n$expected='"+id.Replace("'","''")+"'\r\n";
+      var plan=JsonLite.ParseFlatObject(DirectScript(mode,"",null,input+"$apply=$false\r\n"));
+      string token=plan["token"];
+      if(!Regex.IsMatch(token,@"\A[0-9a-fA-F:-]+\z"))throw new Exception("Không xác minh được phân vùng.");
+      string msg=plan["summary"]+"\r\n\r\nTạo và định dạng NTFS phân vùng mới LAPTOOL_SETUP. Không xóa ổ này khi cài Windows.\r\n\r\nThay đổi phân vùng có nguy cơ mất dữ liệu. Chỉ chọn Yes khi đã sao lưu, cắm nguồn và đóng các ứng dụng. Không tắt máy khi đang thực hiện.\r\n\r\nTiếp tục thu nhỏ ổ C?";
+      if(MessageBox.Show(owner,msg,"LapTool • Xác nhận thay đổi phân vùng",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)
+        throw new Exception("Đã hủy. Chưa thay đổi phân vùng.");
+      return DirectScript(mode,"",null,input+"$apply=$true\r\n$approved='"+token+"'\r\n");
+    }
     string stage=a["stage"],index=a["index"];
     if(!Regex.IsMatch(stage,"^[A-Z]$")||!Regex.IsMatch(index,@"^[1-9][0-9]{0,2}$"))throw new Exception("Chọn ổ chứa và phiên bản.");
     if(!Regex.IsMatch(a["target"],@"\A[A-Z]\z")||a["target"]==stage)throw new Exception("Chọn hai phân vùng khác nhau.");

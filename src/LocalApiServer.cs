@@ -532,11 +532,11 @@ namespace LapDoctor
                     var args = JsonLite.ParseFlatObject(body);
                     return _tools.ExecuteAction(act, args);
                 }
-                if (path == "/api/faults/get")
+                if (path == "/api/faults/get" || path == "/api/testresults/get")
                 {
                     return _tools.GetSavedHardwareFaults();
                 }
-                if (path == "/api/faults/save")
+                if (path == "/api/faults/save" || path == "/api/testresults/save")
                 {
                     return _tools.SaveHardwareFaults(JsonLite.ParseFlatObject(body));
                 }

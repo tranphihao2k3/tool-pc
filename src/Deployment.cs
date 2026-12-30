@@ -51,7 +51,7 @@ internal static class Deployment {
     bool trackWindows=false;
     try{
       trackWindows=a.ContainsKey("action")&&new[]{"scan","upgrade","direct","fresh","preflight"}.Contains(a["action"]);
-      if(a.ContainsKey("action")&&new[]{"fresh","direct","inventory","inspect","preflight"}.Contains(a["action"]))return FreshSetup.Create(a,apps);
+      if(a.ContainsKey("action")&&new[]{"fresh","direct","inventory","inspect","preflight","createStage"}.Contains(a["action"]))return FreshSetup.Create(a,apps);
       var action=Pick(a,"action","scan upgrade xml download install offline officeScan");
       var header="$action='"+action+"'\r\n";
       if(action=="scan"||action=="upgrade"){

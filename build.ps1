@@ -156,6 +156,8 @@ $cscArgs = @(
     "/res:$src\OfficeScan.ps1,OfficeScan.ps1",
     "/res:$src\Deployment.ps1,Deployment.ps1",
     "/res:$src\Direct.ps1,Direct.ps1",
+    "/res:$src\StagePartition.ps1,StagePartition.ps1",
+    "/res:$src\VolumeEncryption.ps1,VolumeEncryption.ps1",
     "/res:$src\SetupMedia.ps1,SetupMedia.ps1",
     "$src\FreshSetup.cs",
     "$src\Deployment.cs",

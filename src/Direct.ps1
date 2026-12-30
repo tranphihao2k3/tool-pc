@@ -2,17 +2,21 @@
 [Console]::OutputEncoding=[Text.Encoding]::UTF8
 $own=$false
 function Inventory {
+ $diskMap=@{}
+ foreach($disk in Get-Disk){$diskMap[[string]$disk.Number]=$disk}
  $parts=@(Get-Partition|ForEach-Object {
   $p=$_
-  $v=$p|Get-Volume -ErrorAction SilentlyContinue|Select-Object -First 1
-  $d=Get-Disk -Number $p.DiskNumber
+  $d=$diskMap[[string]$p.DiskNumber]
+  if(!$d){throw 'Danh sách ổ đĩa đã thay đổi. Hãy quét lại.'}
   $letter=if($p.DriveLetter -match '[A-Z]'){[string]$p.DriveLetter}else{''}
+  $v=if($letter){$p|Get-Volume -ErrorAction SilentlyContinue|Select-Object -First 1}else{$null}
   $stage=$false
+  $encryption=if($p.IsBoot -and $letter){Get-LapEncryptionState $letter}else{''}
   if($letter -and $v.FileSystem -eq 'NTFS' -and !$p.IsBoot -and !$p.IsSystem -and !$d.IsOffline -and !$d.IsReadOnly -and $d.BusType -notin 'USB','File Backed Virtual','iSCSI','Spaces' -and ($mode -eq 'boot' -or $v.SizeRemaining -gt 14GB)){
-    $enc=Get-CimInstance -Namespace root/CIMV2/Security/MicrosoftVolumeEncryption -ClassName Win32_EncryptableVolume -Filter ("DriveLetter='"+$letter+":'") -ErrorAction SilentlyContinue
-    $stage=($null -ne $enc -and $enc.ConversionStatus -eq 0)
+    $encryption=Get-LapEncryptionState $letter
+    $stage=($encryption -eq 'clear')
   }
-  [ordered]@{disk=$p.DiskNumber;num=$p.PartitionNumber;name=$d.FriendlyName;style=[string]$d.PartitionStyle;letter=$letter;kind=$p.Type;gb=[math]::Round($p.Size/1GB,2);free=[math]::Floor($v.SizeRemaining/1GB);stage=$stage;os=$p.IsBoot;efi=$p.IsSystem;id=([string]$d.UniqueId+'_'+$p.Offset+'_'+$p.Size)}
+  [ordered]@{disk=$p.DiskNumber;num=$p.PartitionNumber;name=$d.FriendlyName;style=[string]$d.PartitionStyle;letter=$letter;kind=$p.Type;gb=[math]::Round($p.Size/1GB,2);free=[math]::Floor($v.SizeRemaining/1GB);stage=$stage;encryption=$encryption;os=$p.IsBoot;efi=$p.IsSystem;id=([string]$d.UniqueId+'_'+$p.Offset+'_'+$p.Size)}
  })
  return $parts
 }

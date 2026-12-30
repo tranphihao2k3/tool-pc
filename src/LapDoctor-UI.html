@@ -582,29 +582,6 @@ tr:last-child td{border-bottom:0}
 }
 .spec-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .spec-bar .tabs{margin-bottom:0}
-.flt-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;margin-bottom:12px;border-radius:var(--radius-md);background:var(--status-err-soft);border:1px solid color-mix(in srgb,var(--status-err) 38%,var(--border-subtle));font-size:12.5px;color:var(--text-primary)}
-.flt-banner b{color:var(--status-err);font-weight:600}
-.flt-note-line{margin-top:5px;font-size:12px;color:var(--status-err);font-weight:500;line-height:1.4}
-.flt-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.flt-chip{border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-secondary);border-radius:var(--radius-sm);padding:4px 9px;font-size:12px;cursor:pointer;transition:border-color .12s,color .12s}
-.flt-chip:hover{border-color:var(--border-strong);color:var(--text-primary)}
-.flt-ta{width:100%;min-height:84px;padding:10px 12px;border-radius:var(--radius-md);border:1px solid var(--border-subtle);background:var(--bg-canvas);color:var(--text-primary);font:inherit;font-size:13px;line-height:1.45;resize:vertical}
-.flt-ta:focus{outline:none;border-color:var(--accent)}
-.flt-hw-card{margin-top:14px;padding:16px 18px}
-.flt-hw-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
-.flt-hw-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:var(--radius-md);border:1px solid var(--border-subtle);background:var(--bg-elevated);color:var(--text-primary);cursor:pointer;text-align:left;transition:border-color .12s,background .12s}
-.flt-hw-btn:hover{border-color:var(--border-strong)}
-.flt-hw-btn.has-err{background:var(--status-err-soft);border-color:color-mix(in srgb,var(--status-err) 42%,var(--border-subtle))}
-.flt-hw-btn b{display:block;font-size:13px;font-weight:600}
-.flt-hw-btn small{display:block;font-size:11.5px;color:var(--text-secondary);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
-.flt-hw-btn.has-err small{color:var(--status-err)}
-.flt-list{margin-top:12px;border-top:1px solid var(--border-subtle);padding-top:10px;display:flex;flex-direction:column;gap:6px}
-.flt-list-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:var(--radius-sm);background:var(--status-err-soft);border:1px solid color-mix(in srgb,var(--status-err) 28%,var(--border-subtle));font-size:12.5px}
-.flt-gen-row{display:flex;gap:8px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border-subtle);flex-wrap:wrap}
-.flt-gen-inp{flex:1;min-width:220px;padding:7px 11px;border-radius:var(--radius-sm);border:1px solid var(--border-subtle);background:var(--bg-canvas);color:var(--text-primary);font:inherit;font-size:12.5px}
-.flt-gen-inp:focus{outline:none;border-color:var(--accent)}
-@media (max-width:860px){.flt-hw-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:560px){.flt-hw-grid{grid-template-columns:1fr}}
 .act,.tcard{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px;background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);padding:15px;box-shadow:var(--surface-top-edge);transition:border-color .15s ease,background .15s ease}
 .act{align-items:flex-start}
 .act:hover,.tcard:hover{border-color:color-mix(in srgb,var(--tc,var(--accent)) 55%,var(--line));background:color-mix(in srgb,var(--surface2) 40%,var(--surface))}
@@ -840,8 +817,6 @@ table.app-tbl tbody tr.sel.rec td:first-child{box-shadow:inset 2px 0 0 var(--acc
 .stx-id-top b{color:var(--text-primary);font-size:15px;font-weight:650}
 .stx-st{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--text-secondary)}
 .stx-id small{display:block;font-size:12px;color:var(--text-secondary);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.stx-row [data-act=reportFault]{background:transparent;box-shadow:none;border-color:transparent;color:var(--text-secondary)}
-.stx-row [data-act=reportFault]:hover{background:var(--bg-elevated)}
 .stx-row [data-act=startS],.stx-row [data-act=stopS]{min-width:84px}
 .stx-main{display:grid;gap:12px}
 .stx-tele{display:flex;align-items:center;gap:14px;min-width:0}
@@ -1936,8 +1911,7 @@ function buildQuickReportData(wifis){
   // 8. Chức năng phần cứng theo đúng "Mẫu Thu laptop"
   const valOrOk = (id) => {
     if(R[id] === 'skip') return '';
-    const f = (FAULTS[id] || '').trim();
-    if(f) return f;
+    if(R[id] === 'fail') return 'Có lỗi';
     return R[id] === 'pass' ? 'OK' : '';
   };
   const loaVal = valOrOk('spk');
@@ -1950,10 +1924,7 @@ function buildQuickReportData(wifis){
   else if(camVal) camMicVal = camVal === 'OK' ? 'Cam OK' : `Cam: ${camVal}`;
   else if(micVal) camMicVal = micVal === 'OK' ? 'Mic OK' : `Mic: ${micVal}`;
 
-  const portsVal = (FAULTS.ports || '').trim();
-  const wifiVal  = (FAULTS.wifi || '').trim();
-  const bodyVal  = (FAULTS.body || '').trim();
-  const custVal  = (FAULTS._note || '').trim();
+  const wifiVal = valOrOk('wifi');
 
   // Các mục phụ (Vân tay/Face ID, Sạc/Nguồn, Touchpad, Cảm ứng, LCD, Main/BIOS, Quạt...): CHỈ thêm khi có LỖI
   const extraFaultLines = [];
@@ -1966,14 +1937,7 @@ function buildQuickReportData(wifis){
   ];
   for(const [id, lbl] of EXTRA_TESTS){
     if(R[id] === 'skip') continue;
-    const f = (FAULTS[id] || '').trim();
-    if(f) extraFaultLines.push(`${lbl} : ${f}`);
-    else if(R[id] === 'fail') extraFaultLines.push(`${lbl} : Có lỗi`);
-  }
-  for(const h of HW_FAULT_ITEMS){
-    if(h.key === 'body' || h.key === 'ports') continue;
-    const f = (FAULTS[h.key] || '').trim();
-    if(f) extraFaultLines.push(`${h.label} : ${f}`);
+    if(R[id] === 'fail') extraFaultLines.push(`${lbl} : Có lỗi`);
   }
 
   // 9. Bảo mật BIOS
@@ -2005,11 +1969,8 @@ function buildQuickReportData(wifis){
     `Loa : ${loaVal}`,
     `Camera + Mic : ${camMicVal}`,
     `Bàn Phím : ${kbVal}`,
-    `Các cổng kết nối : ${portsVal}`,
     `Wifi : ${wifiVal}`,
-    ...extraFaultLines,
-    `Mô tả ngoại hình máy : ${bodyVal}`,
-    `Mô tả khách : ${custVal}`
+    ...extraFaultLines
   ];
 
   // Danh sách hiển thị gọn trên modal
@@ -2711,28 +2672,13 @@ function renderOverview(){
 let specTab = 'cpu';
 const SPECTABS = [['cpu','CPU','cpu'],['ram','RAM','ram'],['gpu','GPU','gpu'],['storage','Ổ cứng','disks'],['board','Main & HĐH','board'],['battery','Pin & Nguồn','battery'],['display','Màn hình','displays'],['fan','Quạt','sensors']];
 
-const SPEC_FAULT_MAP = {
-  cpu: ['cpu', 'CPU'],
-  ram: ['ram', 'RAM'],
-  gpu: ['gpu', 'Card VGA'],
-  storage: ['disk', 'Ổ cứng'],
-  board: ['board', 'Mainboard / BIOS'],
-  battery: ['battery', 'Pin & Nguồn'],
-  display: ['lcd', 'Màn hình'],
-  fan: ['fan', 'Quạt tản nhiệt']
-};
-
 function renderSpecs(){
   if(!S) return;
   if(!SPEC[specTab]) specTab = 'cpu';
-  const [fk, fl] = SPEC_FAULT_MAP[specTab] || ['board', 'Phần cứng'];
-  const curErr = (FAULTS[fk] || '').trim();
   $('#view').innerHTML =
     `<div class="spec-bar">` +
       `<div class="tabs" role="tablist">${SPECTABS.map(([id,n,rk])=>`<button class="tab" role="tab" aria-selected="${id===specTab}" data-act="spec" data-arg="${id}">${n}${!secReady(rk)?'<span class="tab-dot"></span>':''}</button>`).join('')}</div>` +
-      faultBtnHtml(fk, fl, 'Báo lỗi ' + fl) +
     `</div>` +
-    (curErr ? `<div class="flt-banner"><div><b>Lỗi đã ghi nhận (${esc(fl)}):</b> ${esc(curErr)}</div><button class="btn sm" data-act="reportFault" data-arg="${esc(fk)}|${esc(fl)}">Sửa</button></div>` : '') +
     `<div id="specBody">${SPEC[specTab]()}</div>`;
   if(specTab === 'fan') mountFanTab();
   if(specTab === 'storage' && API.isReal){
@@ -3246,11 +3192,9 @@ const SPEC = {
             ${bKey ? (isActiveBench
               ? `<button class="btn sm danger-txt" id="kdmHdrBtn_${i}" data-act="diskBenchStop">Dừng đo (${esc(bKey)})</button>`
               : `<button class="btn sm" id="kdmHdrBtn_${i}" data-act="diskBench" data-arg="${esc(bKey)}|${i}">${bRes ? `Đo lại (${esc(bKey)})` : `Đo tốc độ (${esc(bKey)})`}</button>`) : ''}
-            ${faultBtnHtml('disk_' + i, 'Ổ #' + (i+1) + ' ' + d.name)}
             <button class="btn sm" data-act="toggleDispMore" data-arg="diskMore_${i}">Xem thêm ▾</button>
           </div>
         </header>
-        ${(FAULTS['disk_' + i] || '').trim() ? `<div class="flt-note-line" style="margin-top:8px"><b>Lỗi đã ghi nhận:</b> ${esc(FAULTS['disk_' + i])}</div>` : ''}
 
         <div class="spx-disk-grid">
           <div class="spx-disk-m">
@@ -3836,114 +3780,33 @@ const TESTS = [
 ];
 
 const R = {};
-const FAULTS = {};
-let FAULTS_PATH = '';
 let seqMode = false;
 
-const HW_FAULT_ITEMS = [
-  { key:'cpu',     label:'CPU' },
-  { key:'ram',     label:'RAM' },
-  { key:'gpu',     label:'Card VGA' },
-  { key:'disk',    label:'Ổ cứng' },
-  { key:'board',   label:'Mainboard / BIOS' },
-  { key:'battery', label:'Pin & Nguồn' },
-  { key:'fan',     label:'Quạt tản nhiệt' },
-  { key:'ports',   label:'Cổng USB / HDMI / LAN' },
-  { key:'body',    label:'Vỏ / Bản lề' }
-];
-
-const FAULT_CHIPS = {
-  kb:      ['Liệt phím', 'Kẹt / Đúp phím', 'Mất đèn nền', 'Bong phím'],
-  lcd:     ['Đốm sáng / Phản quang', 'Điểm chết', 'Sọc màn hình', 'Hằn màn / Trầy xước', 'Hằn phím', 'Đỏ màn / Ám hồng', 'Ám vàng / Ố màu', 'Hở sáng nhiều', 'Bầm màn / Chảy mực', 'Bụi trong màn', 'Lưu ảnh / Bóng mờ', 'Nhấp nháy / Chớp tắt', 'Nứt / Vỡ kính'],
-  spk:     ['Rè loa khi mở lớn', 'Mất loa trái', 'Mất loa phải', 'Âm lượng nhỏ'],
-  mic:     ['Không thu được tiếng', 'Mic rè / nhiễu nền'],
-  cam:     ['Không nhận Camera', 'Hình mờ / nhiễu', 'Lỗi màn trập'],
-  touch:   ['Liệt cảm ứng 1 vùng', 'Loạn cảm ứng', 'Không nhận đa điểm'],
-  tp:      ['Chuột trái/phải kẹt', 'Đúp nút click', 'Di chuyển giật / loạn'],
-  wifi:    ['Sóng Wi-Fi yếu', 'Hay rớt mạng', 'Không nhận Bluetooth'],
-  fp:      ['Không nhận vân tay', 'Không nhận Face ID / IR'],
-  chg:     ['Sạc chập chờn', 'Lỏng chân sạc', 'Sạc chậm / không vào pin'],
-  cpu:     ['Quá nhiệt (>95°C)', 'Tụt xung (Throttle)', 'Sập nguồn khi tải nặng'],
-  ram:     ['Lỗi bit khi quét RAM', 'Lỏng khe RAM', 'Không nhận đủ dung lượng'],
-  gpu:     ['Quá nhiệt VGA', 'Rác hình / Artifact', 'Treo driver khi Stress'],
-  disk:    ['Sức khỏe SMART thấp', 'Bad sector / Lỗi đọc', 'Tốc độ đọc ghi chậm', 'Nhiệt độ cao'],
-  board:   ['Khóa Pass BIOS', 'Lỗi cổng / IC nguồn', 'Không nhận thiết bị PCI'],
-  battery: ['Pin chai nhiều', 'Pin phồng', 'Báo ảo / sập nguồn đột ngột'],
-  fan:     ['Quạt kêu to / rơ trục', 'Quạt không quay', 'Tản nhiệt kém'],
-  ports:   ['Lỏng cổng USB', 'Không xuất HDMI / Type-C', 'Lỗi cổng LAN / Audio'],
-  body:    ['Trầy xước vỏ', 'Cấn móp góc', 'Bản lề lỏng / gãy ngàm']
-};
-
-function faultComponentLabel(key){
-  if(!key) return 'Phần cứng';
-  if(key.startsWith('disk_')){
-    const idx = parseInt(key.slice(5), 10);
-    const d = (S && S.disks && S.disks[idx]) ? S.disks[idx] : null;
-    return d ? `Ổ #${idx + 1} (${d.name})` : `Ổ cứng #${idx + 1}`;
-  }
-  const t = TESTS.find(x => x.id === key);
-  if(t) return t.n.split(':')[0].split('(')[0].trim();
-  const h = HW_FAULT_ITEMS.find(x => x.key === key);
-  return h ? h.label : key.toUpperCase();
+function rerenderTestViews(){
+  if((location.hash || '#overview').slice(1) === 'tests') renderTests();
 }
 
-function getFaultChips(key){
-  if(FAULT_CHIPS[key]) return FAULT_CHIPS[key];
-  if(key && key.startsWith('disk_')) return FAULT_CHIPS.disk;
-  return ['Hoạt động chập chờn', 'Không nhận phần cứng', 'Lỗi vật lý / hư hỏng'];
-}
-
-function faultBtnHtml(key, label, idleText='Báo lỗi'){
-  const has = !!(FAULTS[key] && FAULTS[key].trim());
-  const lbl = label || faultComponentLabel(key);
-  return `<button class="btn sm ${has ? 'danger-txt' : ''}" data-act="reportFault" data-arg="${esc(key)}|${esc(lbl)}" title="${has ? esc(FAULTS[key]) : 'Ghi nhận lỗi phần cứng'}">${has ? '<i class="ovx-dot bad"></i> Sửa lỗi' : esc(idleText)}</button>`;
-}
-
-function getFaultList(){
-  const list = [];
-  const seen = new Set();
-  for(const k of Object.keys(FAULTS)){
-    if(k === '_note') continue;
-    const txt = (FAULTS[k] || '').trim();
-    if(!txt) continue;
-    seen.add(k);
-    list.push({ key: k, label: faultComponentLabel(k), text: txt });
-  }
-  for(const t of TESTS){
-    if(R[t.id] === 'fail' && !seen.has(t.id)){
-      list.push({ key: t.id, label: faultComponentLabel(t.id), text: 'Có lỗi (chưa nhập chi tiết)' });
-    }
-  }
-  return list;
-}
-
-function rerenderActiveFaultViews(){
-  const v = (location.hash || '#overview').slice(1);
-  if(v === 'tests') renderTests();
-  else if(v === 'specs') renderSpecs();
-  else if(v === 'stress') renderStress();
-}
-
-async function loadSavedFaults(){
+async function loadSavedTests(){
   try{
-    const raw = localStorage.getItem('laptool_faults_v1');
+    const raw = localStorage.getItem('laptool_tests_v1');
     if(raw){
       const parsed = JSON.parse(raw);
       if(parsed && parsed.tests) Object.assign(R, parsed.tests);
-      if(parsed && parsed.faults) Object.assign(FAULTS, parsed.faults);
     }
   }catch(e){}
   if(!API.isReal) return;
   try{
-    const res = await API.get('/api/faults/get');
-    if(res && res.ok){
-      if(res.path) FAULTS_PATH = res.path;
-      if(res.tests && typeof res.tests === 'object') Object.assign(R, res.tests);
-      if(res.faults && typeof res.faults === 'object') Object.assign(FAULTS, res.faults);
-      if(res.note && !FAULTS._note) FAULTS._note = res.note;
-      rerenderActiveFaultViews();
+    const res = await API.get('/api/testresults/get');
+    if(res && res.ok && res.tests && typeof res.tests === 'object'){
+      Object.assign(R, res.tests);
+      rerenderTestViews();
     }
   }catch(e){}
+}
+
+function testLabel(id){
+  const t = TESTS.find(x => x.id === id);
+  return t ? t.n.split(':')[0].split('(')[0].trim() : id;
 }
 
 function getExportTestsObj(){
@@ -3954,88 +3817,10 @@ function getExportTestsObj(){
   return out;
 }
 
-async function saveFaultsNow(silent=true){
-  try{
-    localStorage.setItem('laptool_faults_v1', JSON.stringify({ tests: R, faults: FAULTS }));
-  }catch(e){}
-  if(!API.isReal){
-    if(!silent) toast('Đã lưu báo lỗi cục bộ');
-    return;
-  }
-  try{
-    const res = await API.post('/api/faults/save', {
-      testsJson: JSON.stringify(getExportTestsObj()),
-      faultsJson: JSON.stringify(FAULTS)
-    });
-    if(res && res.path) FAULTS_PATH = res.path;
-    if(!silent) toast(res && res.message ? res.message : 'Đã lưu ghi nhận lỗi!');
-  }catch(e){
-    if(!silent) toast('Lưu file lỗi thất bại (đã giữ tạm trong phiên)');
-  }
-}
-
-function openFaultModal(key, label){
-  const lbl = label || faultComponentLabel(key);
-  const cur = (FAULTS[key] || '').trim();
-  const chips = getFaultChips(key);
-  const isTestKey = TESTS.some(t => t.id === key);
-
-  modal({
-    title: 'Báo lỗi linh kiện: ' + lbl,
-    small: true,
-    ok: '',
-    cancel: '',
-    body: `
-      <div class="hint" style="margin-bottom:8px">Mô tả ngắn gọn lỗi thực tế để lưu vào máy và in ra Phiếu kiểm tra:</div>
-      <textarea id="fltModalTa" class="flt-ta" placeholder="Ví dụ: Liệt phím A/S, đốm sáng góc phải, loa trái rè…">${esc(cur)}</textarea>
-      <div class="flt-chips">
-        ${chips.map(c => `<button type="button" class="flt-chip" data-fchip="${esc(c)}">+ ${esc(c)}</button>`).join('')}
-      </div>
-      <div class="row" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border-subtle);justify-content:space-between">
-        <div>${cur ? `<button type="button" class="btn sm danger-txt" id="fltDelBtn">Xóa lỗi này</button>` : ''}</div>
-        <div class="row" style="gap:6px">
-          <button type="button" class="btn sm" id="fltCancelBtn">Đóng</button>
-          <button type="button" class="btn sm pri" id="fltSaveBtn">Lưu báo lỗi</button>
-        </div>
-      </div>`,
-    mount: (o, close) => {
-      const ta = $('#fltModalTa', o);
-      setTimeout(() => { if(ta) ta.focus(); }, 30);
-      o.addEventListener('click', async e => {
-        const ch = e.target.closest('[data-fchip]');
-        if(ch && ta){
-          const txt = ch.dataset.fchip;
-          const v = ta.value.trim();
-          if(!v) ta.value = txt;
-          else if(!v.toLowerCase().includes(txt.toLowerCase())) ta.value = v + ', ' + txt;
-          ta.focus();
-          return;
-        }
-        if(e.target.closest('#fltCancelBtn')){ close(); return; }
-        if(e.target.closest('#fltDelBtn')){
-          delete FAULTS[key];
-          close();
-          await saveFaultsNow(true);
-          rerenderActiveFaultViews();
-          toast('Đã xóa báo lỗi: ' + lbl);
-          return;
-        }
-        if(e.target.closest('#fltSaveBtn')){
-          const val = (ta ? ta.value : '').trim();
-          if(!val){
-            delete FAULTS[key];
-          } else {
-            FAULTS[key] = val;
-            if(isTestKey) R[key] = 'fail';
-          }
-          close();
-          await saveFaultsNow(true);
-          rerenderActiveFaultViews();
-          toast(val ? ('Đã lưu lỗi: ' + lbl) : ('Đã xóa lỗi: ' + lbl));
-        }
-      });
-    }
-  });
+async function saveTestsNow(){
+  try{ localStorage.setItem('laptool_tests_v1', JSON.stringify({ tests: R })); }catch(e){}
+  if(!API.isReal) return;
+  try{ await API.post('/api/testresults/save', { testsJson: JSON.stringify(getExportTestsObj()) }); }catch(e){}
 }
 
 function renderTests(){
@@ -4046,14 +3831,12 @@ function renderTests(){
   const activeTotal = Math.max(0, TESTS.length - skipped);
   const pend = Math.max(0, activeTotal - done);
   const pct = activeTotal > 0 ? Math.round(done / activeTotal * 100) : 100;
-  const faultList = getFaultList();
-  const genNote = (FAULTS._note || '').trim();
 
   $('#view').innerHTML = `
   <section class="tech-card hud-frame tsx-head">
     <div>
       <div class="ovx-lbl">Quy trình kiểm tra phần cứng (QC Checklist)</div>
-      <div style="font-size:15px;font-weight:600;margin-top:4px">Đã kiểm tra <span class="mono-num">${done} / ${activeTotal}</span> chức năng${skipped ? ` · <span style="color:var(--text-muted)">${skipped} bỏ qua</span>` : ''}${faultList.length ? ` · <span style="color:var(--status-err)">${faultList.length} lỗi ghi nhận</span>` : ''}</div>
+      <div style="font-size:15px;font-weight:600;margin-top:4px">Đã kiểm tra <span class="mono-num">${done} / ${activeTotal}</span> chức năng${skipped ? ` · <span style="color:var(--text-muted)">${skipped} bỏ qua</span>` : ''}</div>
       <div class="tsx-stats">
         <span><i class="ovx-dot good"></i>${pass} Đạt</span>
         <span><i class="ovx-dot bad"></i>${fail} Có lỗi</span>
@@ -4071,65 +3854,26 @@ function renderTests(){
     ${TESTS.map((t, idx) => {
       const st = R[t.id] || '';
       const isSkip = st === 'skip';
-      const fTxt = (FAULTS[t.id] || '').trim();
-      const dotCls = st === 'pass' ? 'good' : ((st === 'fail' || fTxt) ? 'bad' : '');
-      const stTxt = isSkip ? 'Bỏ qua' : (st === 'pass' ? 'Đạt' : ((st === 'fail' || fTxt) ? 'Có lỗi' : 'Chưa test'));
+      const dotCls = st === 'pass' ? 'good' : (st === 'fail' ? 'bad' : '');
+      const stTxt = isSkip ? 'Bỏ qua' : (st === 'pass' ? 'Đạt' : (st === 'fail' ? 'Có lỗi' : 'Chưa test'));
       return `
-      <div class="tsx-item ${fTxt && !st ? 'fail' : st}">
+      <div class="tsx-item ${st}">
         <span class="tsx-idx mono-num">${String(idx + 1).padStart(2, '0')}</span>
         <svg class="tsx-ico" viewBox="0 0 24 24" aria-hidden="true">${t.ico}</svg>
         <div class="tsx-info" title="${esc(t.d)}">
           <b>${t.n}</b>
-          ${fTxt ? `<div class="flt-note-line">Lỗi: ${esc(fTxt)}</div>` : ''}
         </div>
         <div class="tsx-r">
           <span class="tsx-st" title="${isSkip ? 'Không ghi mục này vào phiếu xuất' : ''}"><i class="ovx-dot ${dotCls}"></i>${stTxt}</span>
           ${isSkip
             ? `<button class="btn sm ghost" data-act="unskipTest" data-arg="${t.id}" title="Bỏ đánh dấu bỏ qua">Hoàn tác</button>`
-            : `<button class="btn sm ghost" data-act="skipTest" data-arg="${t.id}" title="Máy không có phần cứng này — bỏ qua để không ghi vào phiếu xuất">Bỏ qua</button>${faultBtnHtml(t.id, t.n)}`}
+            : `<button class="btn sm ghost" data-act="skipTest" data-arg="${t.id}" title="Máy không có phần cứng này — bỏ qua để không ghi vào phiếu xuất">Bỏ qua</button>`}
           <button class="btn sm ${st?'':'cta'}" data-act="test" data-arg="${t.id}">${st?'Test lại':'Bắt đầu'}</button>
         </div>
       </div>`;
     }).join('')}
   </section>
-  <section class="tech-card flt-hw-card">
-    <div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap">
-      <div>
-        <div class="ovx-lbl">Ghi nhận lỗi Linh kiện Phần cứng &amp; Ngoại hình</div>
-        <div class="hint" style="margin-top:3px">Bấm chọn linh kiện để nhập lỗi nhanh. Dữ liệu tự lưu vào ổ cứng và tự đưa vào Phiếu kiểm tra khi xuất.</div>
-      </div>
-      ${faultList.length || genNote ? `<button class="btn sm danger-txt" data-act="clearAllFaults">Xóa tất cả lỗi</button>` : ''}
-    </div>
-    <div class="flt-hw-grid">
-      ${HW_FAULT_ITEMS.map(it => {
-        const err = (FAULTS[it.key] || '').trim();
-        return `<button type="button" class="flt-hw-btn ${err ? 'has-err' : ''}" data-act="reportFault" data-arg="${it.key}|${esc(it.label)}">
-          <div style="min-width:0">
-            <b>${esc(it.label)}</b>
-            <small>${err ? esc(err) : 'Bấm để báo lỗi'}</small>
-          </div>
-          <i class="ovx-dot ${err ? 'bad' : ''}"></i>
-        </button>`;
-      }).join('')}
-    </div>
-    ${faultList.length ? `
-      <div class="flt-list">
-        <div class="ovx-lbl">Danh sách lỗi sẽ xuất ra phiếu (${faultList.length})</div>
-        ${faultList.map(f => `
-          <div class="flt-list-row">
-            <div><b style="color:var(--status-err)">${esc(f.label)}:</b> ${esc(f.text)}</div>
-            <div class="row" style="gap:6px;flex:none">
-              <button class="btn sm" data-act="reportFault" data-arg="${esc(f.key)}|${esc(f.label)}">Sửa</button>
-              <button class="btn sm danger-txt" data-act="clearFault" data-arg="${esc(f.key)}">Xóa</button>
-            </div>
-          </div>`).join('')}
-      </div>` : ''}
-    <div class="flt-gen-row">
-      <input id="genFaultNote" class="flt-gen-inp" type="text" value="${esc(genNote)}" placeholder="Ghi chú kỹ thuật chung (VD: Máy đã vệ sinh tra keo, bảo hành 3 tháng…)">
-      <button class="btn sm" data-act="saveGenNote">Lưu ghi chú</button>
-    </div>
-    ${FAULTS_PATH ? `<div class="hint mono" style="margin-top:8px;font-size:11px">Tệp lưu: ${esc(FAULTS_PATH)}</div>` : ''}
-  </section>`;
+  `;
 }
 
 function nextPending(from){
@@ -4146,22 +3890,12 @@ function openTest(id){
   if(!t) return;
   let cleanup = null;
   const st = STAGE[id](t);
-  const curErr = (FAULTS[id] || '').trim();
-  const chips = getFaultChips(id);
   modal({
     title: 'Kiểm tra: ' + t.n,
     small: false, ok:'', cancel:'',
     onClose: () => { cleanup && cleanup(); if(location.hash==='#tests') renderTests(); },
     body: `${st.html}
-      <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)">
-        <div class="row" style="gap:8px;align-items:center">
-          <input id="testFaultInp" class="flt-gen-inp" type="text" value="${esc(curErr)}" placeholder="Nếu có lỗi, nhập mô tả ngắn tại đây trước khi bấm Có lỗi…">
-        </div>
-        <div class="flt-chips" style="margin-top:6px">
-          ${chips.map(c => `<button type="button" class="flt-chip" data-tchip="${esc(c)}">+ ${esc(c)}</button>`).join('')}
-        </div>
-      </div>
-      <div class="row" style="margin-top:12px;justify-content:flex-end">
+      <div class="row" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line);justify-content:flex-end">
         <button class="btn" data-skip title="Máy không có phần cứng này — bỏ qua và không ghi vào phiếu xuất">Bỏ qua (không lưu phiếu)</button>
         <button class="btn bad" data-res="fail">Ghi nhận: Có lỗi</button>
         <button class="btn good" data-res="pass">Ghi nhận: Hoạt động tốt</button>
@@ -4169,42 +3903,18 @@ function openTest(id){
     mount: (o, close) => {
       cleanup = st.mount && st.mount(o, close);
       o.addEventListener('click', e => {
-        const ch = e.target.closest('[data-tchip]');
-        if(ch){
-          const inp = $('#testFaultInp', o);
-          if(inp){
-            const txt = ch.dataset.tchip;
-            const v = inp.value.trim();
-            inp.value = !v ? txt : (v.toLowerCase().includes(txt.toLowerCase()) ? v : (v + ', ' + txt));
-            inp.focus();
-          }
-          return;
-        }
         const r = e.target.closest('[data-res]');
         const s = e.target.closest('[data-skip]');
         if(r || s){
-          if(r){
-            R[id] = r.dataset.res;
-            const inp = $('#testFaultInp', o);
-            const noteVal = inp ? inp.value.trim() : '';
-            if(R[id] === 'fail'){
-              if(noteVal) FAULTS[id] = noteVal;
-            } else if(R[id] === 'pass'){
-              delete FAULTS[id];
-            }
-            saveFaultsNow(true);
-          } else if(s){
-            R[id] = 'skip';
-            delete FAULTS[id];
-            saveFaultsNow(true);
-          }
+          R[id] = r ? r.dataset.res : 'skip';
+          saveTestsNow();
           const nx = seqMode ? nextPending(id) : null;
           close();
           if(nx) setTimeout(()=>openTest(nx), 60);
           else {
             seqMode = false;
             if(r) toast(R[id]==='pass' ? 'Đã lưu kết quả: ĐẠT' : 'Đã lưu kết quả: CÓ LỖI');
-            else if(s) toast('Đã bỏ qua ' + faultComponentLabel(id) + ' (không lưu vào phiếu xuất)');
+            else if(s) toast('Đã bỏ qua ' + testLabel(id) + ' (không lưu vào phiếu xuất)');
           }
         }
       });
@@ -5546,7 +5256,6 @@ function stressCard(k, title, sub, extraCtlHtml='', advHtml=''){
           <small title="${esc(sub).replace(/"/g,'&quot;')}">${esc(sub)}</small>
         </div>
         <div class="st-actions">
-          ${faultBtnHtml(k, k === 'cpu' ? 'CPU' : (k === 'gpu' ? 'Card VGA' : (k === 'ram' ? 'RAM' : 'Ổ cứng')))}
           ${s.running
             ? `<button class="btn sm danger-txt" aria-label="Dừng ${title}" data-act="stopS" data-arg="${k}">Dừng</button>`
             : `<button class="btn sm" aria-label="Bắt đầu ${title}" data-act="startS" data-arg="${k}" ${COMBO.running || BI.running ? 'disabled' : ''}>Bắt đầu</button>`}
@@ -5567,7 +5276,6 @@ function stressCard(k, title, sub, extraCtlHtml='', advHtml=''){
           <span class="stx-prog-t"><span class="tm">${mmss(s.el)}</span> / <span class="tdur">${mmss(s.dur)}</span></span>
       </div>
     </div>
-    ${(FAULTS[k] || '').trim() ? `<div class="flt-note-line"><b>Lỗi đã ghi nhận:</b> ${esc(FAULTS[k])}</div>` : ''}
     ${k==='gpu' && s.running && s.webglFallback ? `<canvas id="glStressCv" style="width:100%;height:120px;border-radius:var(--radius-md);border:1px solid var(--accent);margin-top:8px;display:block"></canvas>` : ''}
     ${activeVisual}
     ${advHtml}
@@ -8226,24 +7934,88 @@ const winLabels={chrome:'Google Chrome',firefox:'Firefox',unikey:'UniKey',winrar
 const winFlags={desktop:'This PC trên Desktop',extensions:'Hiện đuôi tệp',clock:'Đồng bộ giờ',awake:'Không ngủ khi cắm điện',hibernate:'Bật Hibernate',classic:'Menu chuột phải cũ',drivers:'Xuất driver máy này',preload:'Tải trước ứng dụng',office:'Kèm Office offline'};
 let freshMode=true,directMode=true;
 const directState={parts:null,images:[],iso:'',index:'',stage:'',target:'',note:'',loading:false};
+function stageEstimate(){
+ const f=freshCfg, flags=f.flags;
+ const apps=flags.includes('preload')?Math.ceil(f.packages.length*0.5):0;
+ return Math.max(20,(directState.isoGiB||8)+7+apps+(flags.includes('drivers')?6:0)+(flags.includes('office')?5:0));
+}
+function stagePanel(t,parts){
+ const x=directState;
+ if(!parts.length)return '';
+ if(!t)return '<small>Chọn phân vùng đích trước khi chọn nơi giữ bộ cài.</small>';
+ if(parts.some(p=>p.stage&&p.letter!==x.target))return '<small>Chọn ổ NTFS khác để lưu ISO đã giải nén. Giữ nguyên ổ đó trong Windows Setup.</small>';
+ if(!t.os||t.letter!=='C'||t.style!=='GPT')return '<small>Không có ổ chứa phù hợp. Chỉ hỗ trợ tách từ C đang chạy Windows trên GPT. Bạn có thể chọn Tạo USB.</small>';
+ if(t.encryption&&t.encryption!=='clear')return `<div role="status"><strong>Không thể tách ổ C</strong><p>${appAttr(t.encryption)}</p><small>${/VBOX/i.test(t.name)?'Trong VirtualBox, thêm ổ ảo 25 GB và tạo phân vùng NTFS trên ổ mới.':'Dùng phân vùng NTFS nội bộ khác chưa mã hóa hoặc chọn Tạo USB.'} Sau đó bấm Quét lại. Không cần tắt BitLocker trên C để dùng ổ chứa riêng.</small></div>`;
+ const estimate=stageEstimate(),size=x.size??estimate;
+ return `<div style="padding:14px;border:1px solid var(--border-strong);border-radius:10px;display:grid;gap:9px">
+ <strong>Chưa có ổ riêng để giữ bộ cài</strong>
+ <small>C còn trống ${t.free} GB. LapTool có thể thu nhỏ C để tạo ổ NTFS LAPTOOL_SETUP. Windows sẽ kiểm tra mức có thể tách trước khi bạn xác nhận.</small>
+ <div class="wr-bar"><label>Dung lượng (GiB) <input id="stageSize" type="number" min="16" max="64" step="1" value="${Number(size)}" style="width:80px;padding:7px;color:inherit;background:var(--bg-canvas);border:1px solid var(--border-strong);border-radius:6px"></label>
+ <button id="createStage" class="btn pri" ${!x.iso||x.loading||deploymentState.busy?'disabled':''}>Tạo phân vùng tạm</button></div>
+ <small>${x.iso?'Ước tính '+estimate+' GiB cho ISO và các tùy chọn hiện tại. Dung lượng ứng dụng và driver thực tế có thể khác.':'Chọn ISO ở bước 01 để tính dung lượng và mở nút tạo.'} Sao lưu dữ liệu trước. Ổ mới không tự xóa sau khi cài.</small></div>`;
+}
+async function createStage(){
+ const x=directState,d=deploymentState,t=x.parts?.find(p=>p.os&&p.letter===x.target);
+ if(!API.isReal||x.loading||d.busy||!t||!x.iso)return;
+ const size=Number($('#stageSize').value),min=Math.max(16,x.isoGiB+7);
+ if(!Number.isInteger(size)||size<min||size>64)return toast('Chọn dung lượng từ '+min+' đến 64 GiB.');
+ const payload={action:'createStage',target:t.letter,targetId:t.id,iso:x.iso,size:String(size)};
+ x.loading=true;d.busy=true;d.directDone=d.preflightDone=false;
+ x.diskNote='Đang kiểm tra ổ C. Chờ hộp thoại xác nhận, không tắt máy.';renderFresh();
+ let created;
+ try{
+   const result=await API.post('/api/deployment',payload);
+   if(!result.ok)throw Error(result.message);
+   created=JSON.parse(result.message);
+ }catch(e){x.diskNote=e.message||'Hãy kiểm tra Disk Management trước khi thử lại.'}
+ finally{
+   d.busy=false;x.loading=false;
+   const note=x.diskNote;
+   await directRead('inventory');
+   const p=created&&x.parts?.find(p=>p.stage&&p.id===created.id&&p.letter===created.letter);
+   if(p)x.stage=p.letter;
+   x.diskNote=!created?note:p?'Đã chọn '+p.letter+': làm ổ chứa. Giữ nguyên ổ này khi cài. Nhấn Kiểm tra để tiếp tục.':'Đã tạo ổ '+created.letter+':. Hãy quét lại để xác minh, không tạo thêm.';
+   if($('#directNote'))renderFresh();
+   toast(x.diskNote,6500);
+ }
+}
 async function directRead(action){
  const x=directState;
  if(!API.isReal||x.loading||deploymentState.busy)return;
- x.loading=true;x.note=action==='inventory'?'Đang đọc ổ đĩa…':'Đang kiểm tra ISO và đọc phiên bản…';
- if($('#directNote'))$('#directNote').textContent=x.note;
+ const disk=action==='inventory';
+ x.loading=true;
+ if(disk){x.diskNote='Đang đọc ổ đĩa…';x.parts=[];x.stage=x.target=''}
+ else x.note='Đang kiểm tra ISO và đọc phiên bản…';
+ if($('#directNote'))renderFresh();
  try{
- const r=await API.post('/api/deployment',{action});
- if(!r.ok)throw Error(r.message);
- const data=JSON.parse(r.message);
- if(action==='inventory'){x.parts=data.parts||[];x.target=(x.parts.find(p=>p.os)||{}).letter||'';x.stage=''}
- else{x.images=JSON.parse(data.media).images;x.iso=data.iso;x.index=String(x.images[0].index);deploymentState.preflightDone=false;deploymentState.directDone=false}
- x.note=action==='inventory'&&!x.parts.some(p=>p.stage)?'Chưa có phân vùng NTFS riêng đủ điều kiện. Bạn có thể chọn Tạo USB.':'';
- }catch(e){x.note=e.message;if(action==='inspect'){x.iso='';x.images=[];x.index=''}else{x.parts=[];x.stage='';x.target=''}}
+ for(let attempt=0;;attempt++){
+   try{
+     const r=await API.post('/api/deployment',{action});
+     if(!r.ok)throw Error(r.message);
+     const data=JSON.parse(r.message);
+     if(disk){
+       if(!Array.isArray(data.parts)||!data.parts.some(p=>p.letter&&!p.efi))throw Error('Không tìm thấy phân vùng có ký tự ổ đĩa.');
+       x.parts=data.parts;x.target=x.parts.find(p=>p.os&&p.letter)?.letter||'';x.diskNote='';
+     }else{
+       x.images=JSON.parse(data.media).images;x.iso=data.iso;x.isoGiB=data.isoGiB;x.index=String(x.images[0].index);x.size=null;x.note='';
+     }
+     break;
+   }catch(e){
+     if(!disk||attempt>0)throw e;
+     await new Promise(resolve=>setTimeout(resolve,1000));
+   }
+ }
+ deploymentState.preflightDone=false;deploymentState.directDone=false;
+ }catch(e){
+   if(disk)x.diskNote='Không đọc được phân vùng. '+e.message+' Hãy bấm Quét lại hoặc mở LapTool bằng quyền Administrator.';
+   else{x.note=e.message;x.iso='';x.images=[];x.index=''}
+ }
  finally{x.loading=false;if($('#directNote'))renderFresh()}
+ if(!disk&&x.iso&&!x.parts?.length)await directRead('inventory');
 }
 function directHeader(){
  const x=directState,parts=x.parts||[],t=parts.find(p=>p.letter===x.target&&p.letter);
- const dropdown=(key,items,title)=>`<label style="display:grid">${title}<select data-disk="${key}"><option value="">Chọn…</option>${items.map(([v,n])=>`<option value="${v}" ${x[key]==v?'selected':''}>${appAttr(n)}</option>`).join('')}</select></label>`;
+ const dropdown=(key,items,title)=>`<label style="display:grid">${title}<select data-disk="${key}" ${items.length?'':'disabled'}><option value="">${items.length?'Chọn…':key==='index'?'Chọn ISO trước':!parts.length?'Chưa có dữ liệu ổ đĩa':'Chưa có ổ riêng phù hợp'}</option>${items.map(([v,n])=>`<option value="${v}" ${x[key]==v?'selected':''}>${appAttr(n)}</option>`).join('')}</select></label>`;
  const choices=p=>[p.letter,p.letter+': · Disk '+p.disk+' · '+p.gb+' GB · Trống '+p.free+' GB'];
  return `<section class="tech-card wr-hero" id="depSecIso"><div class="wr-top"><h2>01　Bộ cài Windows x64</h2><button class="btn sm" data-act="openExt" data-arg="https://www.microsoft.com/software-download/windows11">Tải ISO ↗</button></div>
  <div class="depgrid"><div class="win-file">Tệp ISO<div class="win-path"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 11h18"/></svg><span title="${appAttr(x.iso)}"><bdi>${appAttr(x.iso||'Chưa chọn tệp ISO')}</bdi></span><button class="btn sm" id="isoBrowse">Chọn ISO</button></div></div>${dropdown('index',x.images.map(i=>[i.index,i.index+' · '+i.name]),'Phiên bản')}</div>
@@ -8251,6 +8023,8 @@ function directHeader(){
  <section class="tech-card wr-hero" id="depSecDisk"><div class="wr-top"><h3>02　Ổ đĩa và phân vùng</h3><button id="diskRefresh" class="btn sm">Quét lại</button></div>
  <div class="depgrid">${dropdown('target',parts.filter(p=>p.letter&&!p.efi).map(choices),'Đích dự kiến · chọn lại khi vào Setup')}${dropdown('stage',parts.filter(p=>p.stage&&p.letter!==x.target).map(choices),'Ổ chứa bộ cài · giữ nguyên khi cài')}</div>
  ${[...new Set(parts.map(p=>p.disk))].map(d=>{const list=parts.filter(p=>p.disk===d);return `<small>Disk ${d} · ${appAttr(list[0].name)} · ${list[0].style}</small><div style="display:flex;flex-wrap:wrap;gap:5px">${list.map(p=>`<div style="padding:9px;background:color-mix(in srgb,var(--accent) 7%,transparent);border-top:3px solid ${p===t?'var(--accent)':p.letter&&p.letter===x.stage?'#29ac72':'var(--border)'};flex:${p.gb} 1 90px">${p.efi?'EFI':p.letter?p.letter+':':appAttr(p.kind)} ${p.os?'Windows':''} · ${p.gb} GB</div>`).join('')}</div>`}).join('')}
+ ${x.diskNote?'<strong role="status">'+appAttr(x.diskNote)+'</strong>':''}
+ ${stagePanel(t,parts)}
  <small>Cần UEFI/GPT và phân vùng NTFS nội bộ khác, không mã hóa, trống trên 14 GB. Không chọn ổ chứa bộ cài làm đích. Sao lưu dữ liệu và khóa BitLocker trước khi tiếp tục.</small></section>`;
 }
 
@@ -8289,8 +8063,13 @@ function renderFresh(){
  bindDepStepperJump();
  if(directMode){
  $('#isoBrowse').onclick=()=>directRead('inspect');$('#diskRefresh').onclick=()=>directRead('inventory');
+ if($('#createStage')){
+   $('#stageSize').oninput=e=>directState.size=Number(e.target.value);
+   $('#createStage').onclick=createStage;
+ }
  $$('[data-disk]').forEach(el=>el.onchange=()=>{directState[el.dataset.disk]=el.value;if(directState.target===directState.stage)directState.stage='';d.preflightDone=false;d.directDone=false;renderFresh()});
- if(!directState.parts)directRead('inventory');
+ if(directState.loading||d.busy)$$('#depSecDisk button,#depSecDisk select,#depSecIso select,#isoBrowse').forEach(el=>el.disabled=true);
+ if(!directState.parts&&!directState.loading)directRead('inventory');
  }
  $$('[data-fkey]').forEach(el=>el.oninput=()=>{f[el.dataset.fkey]=el.value;if(el.dataset.fkey==='source')renderFresh();else updateDepStepperUI()});
  $$('[data-profile]').forEach(el=>el.onclick=()=>{f.packages=[...winProfiles[el.dataset.profile]];renderFresh()});
@@ -8303,7 +8082,11 @@ function renderFresh(){
  if(!API.isReal||d.busy)return toast('Cần chạy LapTool.exe');
  if(f.flags.includes('office')&&!d.apps.length)return toast('Chọn ứng dụng trong tab Office');
  const {iso,index,stage,target}=directState;
- if(directMode&&(!iso||!index||!stage||!target||stage===target||directState.loading))return toast('Chọn ISO, phiên bản và hai phân vùng khác nhau.');
+ if(directMode&&(!iso||!index||!stage||!target||stage===target||directState.loading)){
+   const media=!iso||!index;
+   $(media?'#depSecIso':'#depSecDisk')?.scrollIntoView({block:'center'});
+   return toast(directState.loading?'Đang đọc thông tin, vui lòng đợi.':media?'Chọn ISO và phiên bản ở bước 01.':!target?'Chọn ổ đích ở bước 02.':$('#createStage')?'Tạo phân vùng tạm ở bước 02 hoặc chọn Tạo USB.':'Chọn ổ chứa bộ cài khác ổ đích ở bước 02.');
+ }
  const act=check?'preflight':directMode?'direct':'fresh';
  const payload={action:act,iso,index,stage,target,targetId:directState.parts?.find(p=>p.letter===target)?.id,stageId:directState.parts?.find(p=>p.letter===stage)?.id,source:f.source||'kit',user:f.user.trim(),locale:f.locale,zone:f.zone,packages:f.packages.join(','),flags:f.flags.join(','),product:d.product,bits:d.bits,lang:d.lang,apps:d.apps.join(',')};
  d.busy=true;d.lastError='';d.prog={action:act,running:true,step:0,pct:8,phase:check?'Kiểm tra điều kiện':'Đang khởi động…',detail:check?'Đang đối chiếu ISO, phân vùng và dung lượng…':directMode?'Đang chuẩn bị WinPE. Theo dõi hộp thoại xác nhận.':'Đang chuẩn bị • Chọn thư mục và xác nhận trong hộp thoại Windows.'};
@@ -9584,8 +9367,8 @@ const ACT = {
           startProgressiveSync(true);
         }
       } else if(v === 'tests'){
-        toast('Đang tải lại dữ liệu Test chức năng & lỗi đã lưu…');
-        await loadSavedFaults();
+        toast('Đang tải lại kết quả Test chức năng đã lưu…');
+        await loadSavedTests();
         renderTests();
         toast('Đã làm mới dữ liệu Test chức năng!');
       } else if(v === 'stress'){
@@ -9647,35 +9430,9 @@ const ACT = {
     }
     toast('Đang tạo Phiếu kiểm tra linh kiện…');
     const r = await API.post('/api/tools/run/export_report', {
-      testsJson: JSON.stringify(getExportTestsObj()),
-      faultsJson: JSON.stringify(FAULTS)
+      testsJson: JSON.stringify(getExportTestsObj())
     });
     toast(r.message || 'Đã xuất phiếu kiểm tra!', 4200);
-  },
-  reportFault: arg => {
-    const idx = String(arg || '').indexOf('|');
-    if(idx > 0) openFaultModal(arg.slice(0, idx), arg.slice(idx + 1));
-    else openFaultModal(String(arg || 'board'), '');
-  },
-  clearFault: async arg => {
-    if(!arg) return;
-    delete FAULTS[arg];
-    await saveFaultsNow(true);
-    rerenderActiveFaultViews();
-    toast('Đã xóa báo lỗi');
-  },
-  saveGenNote: async () => {
-    const inp = $('#genFaultNote');
-    const val = inp ? inp.value.trim() : '';
-    if(val) FAULTS._note = val;
-    else delete FAULTS._note;
-    await saveFaultsNow(false);
-  },
-  clearAllFaults: async () => {
-    for(const k in FAULTS) delete FAULTS[k];
-    await saveFaultsNow(true);
-    rerenderActiveFaultViews();
-    toast('Đã xóa toàn bộ ghi nhận lỗi phần cứng');
   },
   toggleOvDisks: (_a, _b, e) => {
     if(e) e.stopPropagation();
@@ -9729,19 +9486,18 @@ const ACT = {
     if(!n) return toast(`Đã hoàn thành cả ${TESTS.length} mục test! Bấm Đặt lại nếu muốn test lần nữa.`);
     seqMode = true; openTest(n.id);
   },
-  resetTests: () => { for(const k in R) delete R[k]; saveFaultsNow(true); renderTests(); },
+  resetTests: () => { for(const k in R) delete R[k]; saveTestsNow(); renderTests(); },
   skipTest: id => {
     if(!id) return;
     R[id] = 'skip';
-    delete FAULTS[id];
-    saveFaultsNow(true);
+    saveTestsNow();
     renderTests();
-    toast('Đã bỏ qua ' + faultComponentLabel(id) + ' (không lưu vào phiếu xuất)');
+    toast('Đã bỏ qua ' + testLabel(id) + ' (không lưu vào phiếu xuất)');
   },
   unskipTest: id => {
     if(!id) return;
     if(R[id] === 'skip') delete R[id];
-    saveFaultsNow(true);
+    saveTestsNow();
     renderTests();
   },
   startS: k => startStress(k),
@@ -11583,7 +11339,7 @@ async function startProgressiveSync(notifyDone=false){
     S = makeEmptyShell();
     route(true);
     startProgressiveSync(false);
-    loadSavedFaults();
+    loadSavedTests();
     pollBackendTick().then(() => {
       for(const k of HIST_KEYS){ if(L[k]!==undefined) H[k] = Array(60).fill(Number(L[k])||0); }
     });
@@ -11591,7 +11347,7 @@ async function startProgressiveSync(notifyDone=false){
     setTimeout(() => { checkAppUpdate(false, true); }, 2500);
   } else {
     S = DEMO_SPECS;
-    loadSavedFaults();
+    loadSavedTests();
     route(true);
   }
   applyPollInterval(Number(getSavedPref('pollMs', '1000')));
