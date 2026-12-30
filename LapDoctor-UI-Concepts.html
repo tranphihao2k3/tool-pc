@@ -1,0 +1,2934 @@
+<!DOCTYPE html>
+<html lang="vi" data-design="d1" data-theme="light" data-accent="cyan">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LapLapCanTho.store — 4 Phương Án Thiết Kế Thương Mại (Tổng Quan & Thông Số)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================
+   CORE RESET & ANTI-AI HARDWARE PRECISION FOUNDATION
+   Tuân thủ: hardware-precision-ui + frontend-ui-engineering + ui-ux-pro-max
+   - Không gradient loè loẹt, không glow màu, không blur card, không emoji
+   - Tối đa 1 nút Primary trên mỗi màn hình
+   - Trạng thái bảng/list dùng chấm 6px + chữ gọn, không spam pill màu
+   - Mọi con số dùng tabular-nums chống giật khi cập nhật realtime
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; min-height: 100vh; }
+body {
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.5;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  padding-top: 52px; /* Chừa chỗ cho thanh chọn 4 thiết kế */
+}
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3, h4, p { margin: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+:root {
+  --font-sans: "Inter", "Segoe UI Variable", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Inter", "Segoe UI Variable", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+}
+
+/* ---------- THEME TOKENS: LIGHT (LAB CERAMIC) ---------- */
+:root, [data-theme="light"] {
+  --bg-canvas: #F4F5F7;
+  --bg-sidebar: #ECEDF0;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F1F3F6;
+  --bg-subtle: #F8F9FA;
+  --border-subtle: #E2E4E9;
+  --border-strong: #C8CDD6;
+  --text-primary: #111318;
+  --text-secondary: #4E5563;
+  --text-muted: #828997;
+  --grid-dot: rgba(17, 19, 24, 0.05);
+  --surface-edge: none;
+  --status-ok: #15803D;
+  --status-ok-bg: rgba(21, 128, 61, 0.08);
+  --status-warn: #B45309;
+  --status-warn-bg: rgba(180, 83, 9, 0.09);
+  --status-err: #DC2626;
+  --status-err-bg: rgba(220, 38, 38, 0.08);
+  color-scheme: light;
+}
+
+/* ---------- THEME TOKENS: DARK (CARBON GRAPHITE) ---------- */
+[data-theme="dark"] {
+  --bg-canvas: #0E0F11;
+  --bg-sidebar: #131417;
+  --bg-surface: #17191D;
+  --bg-elevated: #1F2228;
+  --bg-subtle: #14161A;
+  --border-subtle: #252830;
+  --border-strong: #363A45;
+  --text-primary: #F1F3F5;
+  --text-secondary: #98A0AC;
+  --text-muted: #68707D;
+  --grid-dot: rgba(255, 255, 255, 0.04);
+  --surface-edge: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  --status-ok: #22C55E;
+  --status-ok-bg: rgba(34, 197, 94, 0.11);
+  --status-warn: #F59E0B;
+  --status-warn-bg: rgba(245, 158, 11, 0.11);
+  --status-err: #EF4444;
+  --status-err-bg: rgba(239, 68, 68, 0.11);
+  color-scheme: dark;
+}
+
+/* ---------- ACCENT PRESETS ---------- */
+[data-accent="cyan"] {
+  --accent: #0891B2; --accent-hover: #0E7490; --accent-soft: rgba(8, 145, 178, 0.10); --accent-fg: #FFFFFF;
+}
+[data-theme="dark"][data-accent="cyan"] {
+  --accent: #06B6D4; --accent-hover: #22D3EE; --accent-soft: rgba(6, 182, 212, 0.13); --accent-fg: #071317;
+}
+[data-accent="blue"] {
+  --accent: #2563EB; --accent-hover: #1D4ED8; --accent-soft: rgba(37, 99, 235, 0.10); --accent-fg: #FFFFFF;
+}
+[data-theme="dark"][data-accent="blue"] {
+  --accent: #3B82F6; --accent-hover: #60A5FA; --accent-soft: rgba(59, 130, 246, 0.14); --accent-fg: #FFFFFF;
+}
+[data-accent="mono"] {
+  --accent: #18181B; --accent-hover: #27272A; --accent-soft: rgba(24, 24, 27, 0.08); --accent-fg: #FFFFFF;
+}
+[data-theme="dark"][data-accent="mono"] {
+  --accent: #E4E4E7; --accent-hover: #FFFFFF; --accent-soft: rgba(228, 228, 231, 0.12); --accent-fg: #0E0F11;
+}
+
+/* ---------- DESIGN-SPECIFIC TOKEN OVERRIDES ---------- */
+/* Design 2: Warm Commercial Studio (dịu mắt, sang trọng cho cửa hàng & khách lẻ) */
+[data-design="d2"][data-theme="light"] {
+  --bg-canvas: #F5F5F2;
+  --bg-sidebar: #EBEBE6;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F0F0EC;
+  --bg-subtle: #FAF9F7;
+  --border-subtle: #E3E2DC;
+  --border-strong: #CBC9C0;
+  --font-display: "Plus Jakarta Sans", "Inter", sans-serif;
+  --radius-sm: 5px; --radius-md: 7px; --radius-lg: 10px;
+}
+[data-design="d2"][data-theme="dark"] {
+  --bg-canvas: #121211;
+  --bg-sidebar: #171715;
+  --bg-surface: #1C1C1A;
+  --bg-elevated: #242421;
+  --bg-subtle: #181816;
+  --border-subtle: #2B2B27;
+  --border-strong: #3C3C37;
+  --font-display: "Plus Jakarta Sans", "Inter", sans-serif;
+  --radius-sm: 5px; --radius-md: 7px; --radius-lg: 10px;
+}
+
+/* Design 3: Linear / Workbench (Sắc gọn, độ tương phản cao cho kỹ thuật viên test nhanh) */
+[data-design="d3"] {
+  --radius-sm: 3px; --radius-md: 5px; --radius-lg: 6px;
+}
+[data-design="d3"][data-theme="light"] {
+  --bg-canvas: #F9FAFB;
+  --bg-sidebar: #F3F4F6;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F3F4F6;
+  --border-subtle: #E5E7EB;
+  --border-strong: #D1D5DB;
+}
+
+/* Design 4: Swiss Monolith / Editorial Spec Sheet (Hồ sơ kiểm định phòng Lab Thụy Sĩ) */
+[data-design="d4"] {
+  --radius-sm: 2px; --radius-md: 3px; --radius-lg: 4px;
+}
+[data-design="d4"][data-theme="light"] {
+  --bg-canvas: #F7F7F5;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #EFEFEC;
+  --bg-subtle: #F4F4F1;
+  --border-subtle: #DFDFDA;
+  --border-strong: #18181B;
+}
+[data-design="d4"][data-theme="dark"] {
+  --bg-canvas: #101113;
+  --bg-surface: #16171A;
+  --bg-elevated: #1E2024;
+  --bg-subtle: #131417;
+  --border-subtle: #272A30;
+  --border-strong: #D4D4D8;
+}
+
+/* ==========================================================================
+   CONCEPT SWITCHER BAR (THANH CHỌN 4 THIẾT KẾ ĐỂ SO SÁNH TRỰC TIẾP)
+   ========================================================================== */
+.concept-dock {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 52px;
+  z-index: 1000;
+  background: #111318;
+  color: #F1F3F5;
+  border-bottom: 1px solid #2A2E37;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  gap: 12px;
+  overflow-x: auto;
+}
+.cd-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.cd-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: #1F242D;
+  color: #98A2B3;
+  border: 1px solid #323846;
+}
+.cd-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.cd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #98A2B3;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.cd-btn:hover { background: #1B1F27; color: #F1F3F5; }
+.cd-btn[aria-pressed="true"] {
+  background: #232832;
+  color: #FFFFFF;
+  border-color: #434B5C;
+  font-weight: 600;
+}
+.cd-btn .cd-num {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(255,255,255,0.08);
+  color: #D0D5DD;
+}
+.cd-btn[aria-pressed="true"] .cd-num {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.cd-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.cd-ctrl-grp {
+  display: inline-flex;
+  align-items: center;
+  background: #1A1D24;
+  border: 1px solid #2D323E;
+  border-radius: 5px;
+  padding: 2px;
+  gap: 2px;
+}
+.cd-mini {
+  border: 0;
+  background: transparent;
+  color: #98A2B3;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.cd-mini:hover { color: #FFF; }
+.cd-mini[aria-pressed="true"] {
+  background: #2C3240;
+  color: #FFFFFF;
+  font-weight: 600;
+}
+.cd-swatch {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255,255,255,0.35);
+  padding: 0;
+  margin: 0 3px;
+}
+.cd-swatch[aria-pressed="true"] {
+  border-color: #FFF;
+  box-shadow: 0 0 0 2px #111318, 0 0 0 3.5px #FFF;
+}
+
+/* ==========================================================================
+   SHARED PRIMITIVES (ICONS, TYPOGRAPHY, BUTTONS, DOTS, METERS)
+   ========================================================================== */
+.mono, .mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.num { font-variant-numeric: tabular-nums; }
+.ico {
+  width: 15px; height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+.ico-lg { width: 17px; height: 17px; }
+
+.kicker {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Status Dot: Quy tắc #4 — dùng chấm 6px + chữ gọn, cấm badge màu loè loẹt lặp dày */
+.st-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.st-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
+}
+.st-dot.ok { background: var(--status-ok); }
+.st-dot.warn { background: var(--status-warn); }
+.st-dot.err { background: var(--status-err); }
+.st-dot.acc { background: var(--accent); }
+.st-dot.hollow {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--text-muted);
+}
+.txt-ok { color: var(--status-ok); }
+.txt-warn { color: var(--status-warn); }
+.txt-err { color: var(--status-err); }
+.txt-muted { color: var(--text-muted); }
+.txt-sec { color: var(--text-secondary); }
+
+/* Buttons: Quy tắc #3 — tối đa 1 nút Primary trên mỗi màn */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.btn:hover { background: var(--bg-elevated); }
+.btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+.btn-pri {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+.btn-pri:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.btn-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.btn-ghost:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+.tag-neutral {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* Meter Bars */
+.meter-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+  width: 100%;
+}
+.meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  transition: width 0.35s ease;
+}
+.meter-fill.ok { background: var(--status-ok); }
+.meter-fill.warn { background: var(--status-warn); }
+.meter-fill.err { background: var(--status-err); }
+
+/* Segmented Hardware Gauge */
+.seg-bar {
+  display: grid;
+  grid-template-columns: repeat(var(--segs, 10), 1fr);
+  gap: 2.5px;
+}
+.seg-bar i {
+  display: block;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--bg-elevated);
+}
+.seg-bar i.on { background: var(--accent); }
+.seg-bar i.on.ok { background: var(--status-ok); }
+.seg-bar i.on.warn { background: var(--status-warn); }
+.seg-bar i.on.err { background: var(--status-err); }
+
+/* Clean Sparkline */
+.spark-svg {
+  width: 100%;
+  height: 36px;
+  display: block;
+}
+.spark-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.spark-area {
+  fill: var(--accent);
+  opacity: 0.09;
+}
+.spark-svg.warn .spark-line { stroke: var(--status-warn); }
+.spark-svg.warn .spark-area { fill: var(--status-warn); }
+
+/* Key-Value Clean Table */
+.kv-list {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+.kv-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 13px;
+}
+.kv-row:last-child { border-bottom: 0; }
+.kv-row dt { color: var(--text-secondary); flex-shrink: 0; }
+.kv-row dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 500;
+  color: var(--text-primary);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Data Table */
+.data-tbl-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+.data-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  min-width: 560px;
+}
+.data-tbl th {
+  text-align: left;
+  padding: 8.5px 12px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.data-tbl td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  vertical-align: middle;
+}
+.data-tbl tr:last-child td { border-bottom: 0; }
+.data-tbl tbody tr:hover td { background: var(--bg-subtle); }
+
+/* Vertical Thread Analyzer (Thay cho 20 hộp nhỏ gây rối mắt!) */
+.thread-strip {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 4px;
+  padding: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+.th-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.th-track {
+  width: 100%;
+  max-width: 16px;
+  height: 64px;
+  background: var(--bg-elevated);
+  border-radius: 2px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+.th-fill {
+  width: 100%;
+  background: var(--accent);
+  border-radius: 2px 2px 0 0;
+  transition: height 0.35s ease;
+}
+.th-col.ecore .th-fill { background: var(--status-ok); opacity: 0.82; }
+.th-lbl {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-muted);
+}
+.th-val {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+/* KDiskMark Compact Benchmark Box */
+.kdm-panel {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  overflow: hidden;
+  margin-top: 12px;
+}
+.kdm-bar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+.seg-ctrl {
+  display: inline-flex;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  padding: 2px;
+  gap: 2px;
+}
+.seg-ctrl button {
+  border: 0;
+  background: transparent;
+  padding: 3px 8px;
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  border-radius: 2px;
+}
+.seg-ctrl button[aria-pressed="true"] {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+}
+
+/* ==========================================================================
+   DESIGN 01: BRAUN / SWISS HARDWARE INSTRUMENT (NÂNG CẤP TỪ BẢN GỐC)
+   Đặc trưng: Mặt phẳng ghép khít bằng đường kẻ 1px (Hairline Matrix),
+   ấm áp và tĩnh lặng như thiết bị đo phòng Lab, không hộp-lồng-hộp.
+   ========================================================================== */
+.d1-shell {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: calc(100vh - 52px);
+}
+.d1-side {
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 12px 12px;
+  position: sticky;
+  top: 52px;
+  height: calc(100vh - 52px);
+}
+.d1-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 8px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 12px;
+}
+.d1-logo-mark {
+  width: 26px; height: 26px;
+  border-radius: 5px;
+  background: var(--text-primary);
+  color: var(--bg-surface);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.d1-brand-txt b { display: block; font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em; }
+.d1-brand-txt small { display: block; font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); }
+.d1-nav-grp { margin-bottom: 14px; }
+.d1-nav-lbl {
+  padding: 0 10px 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.d1-nav-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  padding: 7.5px 10px;
+  border-radius: var(--radius-md);
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  position: relative;
+}
+.d1-nav-btn:hover { background: rgba(128,128,128,0.08); color: var(--text-primary); }
+.d1-nav-btn[aria-current="page"] {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+.d1-nav-btn[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 6px; bottom: 6px;
+  width: 2.5px;
+  background: var(--accent);
+  border-radius: 0 2px 2px 0;
+}
+.d1-nav-btn.is-demo-disabled { opacity: 0.52; }
+.d1-side-foot {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+.d1-store-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+.d1-main {
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+  background-size: 16px 16px;
+  display: flex;
+  flex-direction: column;
+}
+.d1-topbar {
+  height: 54px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.d1-top-title { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.d1-top-title h1 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.d1-top-title span { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d1-body { max-width: 1240px; width: 100%; margin: 0 auto; padding: 20px 24px 36px; display: flex; flex-direction: column; gap: 16px; }
+
+/* D1 Hairline Matrix Sheet (Liền khối, không card lắt nhắt) */
+.d1-sheet {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--surface-edge);
+  overflow: hidden;
+  position: relative;
+}
+.d1-hud::before, .d1-hud::after {
+  content: ""; position: absolute; width: 7px; height: 7px; pointer-events: none;
+  border-color: var(--border-strong); border-style: solid;
+}
+.d1-hud::before { top: 0; left: 0; border-width: 1.5px 0 0 1.5px; }
+.d1-hud::after { bottom: 0; right: 0; border-width: 0 1.5px 1.5px 0; }
+
+.d1-verdict {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+}
+.d1-score-col {
+  padding: 20px 24px;
+  border-right: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+.d1-score-big {
+  font-family: var(--font-mono);
+  font-size: 46px;
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+.d1-meters-col {
+  padding: 14px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.d1-meter-row {
+  display: grid;
+  grid-template-columns: 128px minmax(120px, 220px) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.d1-meter-row:last-child { border-bottom: 0; }
+
+/* D1 6-Cell Seamless Hardware Matrix */
+.d1-matrix {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.d1-cell {
+  padding: 15px 18px;
+  border-right: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: background 0.14s;
+}
+.d1-cell:nth-child(3n) { border-right: 0; }
+.d1-cell:nth-last-child(-n+3) { border-bottom: 0; }
+.d1-cell:hover { background: var(--bg-subtle); }
+.d1-cell-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+.d1-cell-val { font-size: 15.5px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d1-cell-sub { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.d1-split-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+.d1-sec-head {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-subtle);
+}
+.d1-sec-head h3 { font-size: 12.5px; font-weight: 600; }
+
+/* D1 Specs Underline Strip */
+.d1-subnav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  padding: 0 16px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  flex-wrap: wrap;
+}
+.d1-subtabs { display: flex; gap: 4px; overflow-x: auto; }
+.d1-subtab {
+  border: 0;
+  background: transparent;
+  padding: 11px 13px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+.d1-subtab:hover { color: var(--text-primary); }
+.d1-subtab[aria-selected="true"] {
+  color: var(--text-primary);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
+}
+
+
+/* ==========================================================================
+   DESIGN 02: COMMERCIAL STUDIO (CLEANMYMAC / CUPERTINO / RETAIL READY)
+   Đặc trưng: Dịu mắt, sang trọng, dễ hiểu trong 3 giây cho khách mua/bán máy.
+   Master-Detail ở trang Thông số giúp không bao giờ lạc ngữ cảnh!
+   ========================================================================== */
+.d2-shell {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  min-height: calc(100vh - 52px);
+  background: var(--bg-canvas);
+}
+.d2-side {
+  background: var(--bg-sidebar);
+  padding: 20px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border-subtle);
+}
+.d2-machine-badge {
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 18px;
+}
+.d2-machine-badge b { font-family: var(--font-display); font-size: 13.5px; display: block; margin-top: 3px; }
+.d2-machine-badge small { color: var(--text-secondary); font-size: 11.5px; display: block; margin-top: 2px; }
+.d2-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 500;
+  margin-bottom: 3px;
+  text-align: left;
+}
+.d2-nav-item:hover { background: rgba(128,128,128,0.08); color: var(--text-primary); }
+.d2-nav-item[aria-current="page"] {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04), inset 0 0 0 1px var(--border-subtle);
+}
+.d2-nav-item[aria-current="page"] svg { color: var(--accent); }
+.d2-main {
+  max-width: 1220px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 26px 32px 44px;
+}
+.d2-hero-banner {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 22px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.d2-ring-wrap {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+  flex: 1;
+}
+.d2-ring-svg { width: 76px; height: 76px; flex-shrink: 0; }
+.d2-hero-copy h1 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.d2-hero-copy p {
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  margin-top: 4px;
+  max-width: 580px;
+}
+.d2-pillars {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+.d2-ov-layout {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.d2-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+}
+.d2-card-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.d2-card-h h2 {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.d2-hw-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 10px;
+  margin: 0 -10px;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
+  text-align: left;
+  border-radius: var(--radius-md);
+  transition: background 0.14s;
+}
+.d2-hw-row:last-child { border-bottom: 0; }
+.d2-hw-row:hover { background: var(--bg-elevated); }
+.d2-hw-ico {
+  width: 34px; height: 34px;
+  border-radius: 7px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+}
+
+/* D2 Master-Detail Split for Specs Page */
+.d2-master-detail {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.d2-master-list {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.d2-m-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  text-align: left;
+}
+.d2-m-item:hover { background: var(--bg-subtle); }
+.d2-m-item[aria-selected="true"] {
+  background: var(--bg-elevated);
+}
+.d2-m-item b { display: block; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.d2-m-item small { display: block; font-size: 11.5px; color: var(--text-secondary); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 165px; }
+
+
+/* ==========================================================================
+   DESIGN 03: LINEAR / RAYCAST PRO WORKBENCH (DÀNH CHO KỸ THUẬT VIÊN TỐC ĐỘ CAO)
+   Đặc trưng: Mật độ cao nhưng cực thoáng nhờ phân cấp chữ (Typography-driven),
+   Command Bar 44px có Live Telemetry, Biên bản kiểm định dạng dòng phẳng.
+   ========================================================================== */
+.d3-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 52px);
+  background: var(--bg-canvas);
+}
+.d3-cmdbar {
+  height: 44px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.d3-crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+.d3-crumb b { color: var(--text-primary); font-weight: 600; }
+.d3-tele-pills {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+.d3-tele-pills span b { color: var(--text-primary); font-weight: 600; }
+.d3-workspace {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  flex: 1;
+}
+.d3-rail {
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-subtle);
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.d3-rail-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+}
+.d3-rail-btn:hover { background: var(--bg-surface); color: var(--text-primary); }
+.d3-rail-btn[aria-current="page"] {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+.d3-kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  padding: 1px 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+}
+.d3-content {
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 18px 24px 36px;
+}
+.d3-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  margin-bottom: 16px;
+}
+.d3-strip-cell {
+  padding: 12px 15px;
+  border-right: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.d3-strip-cell:last-child { border-right: 0; }
+.d3-strip-val {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.d3-audit-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.d3-audit-row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1.5fr) minmax(0, 1fr) 120px 90px;
+  align-items: center;
+  gap: 14px;
+  padding: 10.5px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 12.5px;
+}
+.d3-audit-row:last-child { border-bottom: 0; }
+.d3-audit-row:hover { background: var(--bg-subtle); }
+.d3-audit-head {
+  background: var(--bg-subtle);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 8px 16px;
+}
+
+
+/* ==========================================================================
+   DESIGN 04: SWISS MONOLITH / EDITORIAL SPEC SHEET (HỒ SƠ KIỂM ĐỊNH CAO CẤP)
+   Đặc trưng: Không Sidebar dọc! Giải phóng 100% chiều ngang như tờ hồ sơ
+   kỹ thuật chuẩn Thụy Sĩ / ProArt. Nhìn hoàn toàn không giống bất kỳ web AI nào.
+   ========================================================================== */
+.d4-shell {
+  min-height: calc(100vh - 52px);
+  background: var(--bg-canvas);
+}
+.d4-masthead {
+  background: var(--bg-surface);
+  border-bottom: 1.5px solid var(--border-strong);
+}
+.d4-mast-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 16px 28px 0;
+}
+.d4-mast-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 14px;
+  flex-wrap: wrap;
+}
+.d4-title-blk h1 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin-top: 3px;
+}
+.d4-meta-line {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+.d4-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--border-subtle);
+  gap: 16px;
+}
+.d4-nav-links { display: flex; gap: 22px; overflow-x: auto; }
+.d4-nav-link {
+  border: 0;
+  background: transparent;
+  padding: 11px 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+.d4-nav-link:hover { color: var(--text-primary); }
+.d4-nav-link[aria-current="page"] {
+  color: var(--text-primary);
+  font-weight: 700;
+  border-bottom-color: var(--text-primary);
+}
+.d4-container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 26px 28px 52px;
+}
+.d4-chapter {
+  border-top: 1px solid var(--border-strong);
+  padding-top: 16px;
+  margin-bottom: 28px;
+}
+.d4-ch-grid {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 28px;
+}
+.d4-ch-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.d4-ch-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 4px;
+  letter-spacing: -0.01em;
+}
+.d4-ch-note {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.d4-spec-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 22px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.d4-idx-btn {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+}
+.d4-idx-btn:hover { border-color: var(--border-strong); color: var(--text-primary); }
+.d4-idx-btn[aria-selected="true"] {
+  background: var(--text-primary);
+  color: var(--bg-surface);
+  border-color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   SHARED SPECS COMPONENT GRIDS & RESPONSIVE RULES
+   ========================================================================== */
+.spec-kpi-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.spec-kpi-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 13px 15px;
+}
+.spec-kpi-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 4px 0 6px;
+}
+.spec-2col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.ram-slot-diagram {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.ram-slot-card {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+}
+.ram-slot-card.empty {
+  border-style: dashed;
+  background: transparent;
+}
+.storage-metrics-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.gpu-metrics-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.d4-score-card {
+  padding: 20px 24px;
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+.d4-score-left {
+  border-right: 1px solid var(--border-subtle);
+  padding-right: 20px;
+}
+.d4-score-pillars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+}
+.d4-hw-line {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 36px 140px minmax(0, 1fr) minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 18px;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
+  text-align: left;
+  transition: background 0.14s;
+}
+.d4-hw-line:last-child { border-bottom: 0; }
+.d4-hw-line:hover { background: var(--bg-subtle); }
+.fan-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.1fr) minmax(180px, 1.3fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.fan-row:last-child { border-bottom: 0; }
+.fan-slider {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* Toast notification */
+.toast-msg {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 1200;
+  background: var(--text-primary);
+  color: var(--bg-surface);
+  padding: 9px 14px;
+  border-radius: var(--radius-md);
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.toast-msg.show { opacity: 1; transform: translateY(0); }
+
+@media (max-width: 1024px) {
+  .d1-verdict, .d1-split-2, .d2-ov-layout, .d2-master-detail, .d4-ch-grid, .spec-2col {
+    grid-template-columns: 1fr;
+  }
+  .d1-score-col { border-right: 0; border-bottom: 1px solid var(--border-subtle); }
+  .d1-matrix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .d1-cell:nth-child(3n) { border-right: 1px solid var(--border-subtle); }
+  .d1-cell:nth-child(2n) { border-right: 0; }
+  .d3-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .spec-kpi-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .storage-metrics-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ram-slot-diagram { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .d1-shell, .d2-shell, .d3-workspace { grid-template-columns: 1fr; }
+  .d1-side, .d2-side, .d3-rail { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border-subtle); }
+  .d3-tele-pills { display: none; }
+  .d3-audit-row, .d4-hw-line, .fan-row { grid-template-columns: 1fr; gap: 6px; }
+  .d4-score-card, .d4-score-pillars, .storage-metrics-5, .gpu-metrics-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .d4-score-card { grid-template-columns: 1fr; }
+  .d4-score-left { border-right: 0; border-bottom: 1px solid var(--border-subtle); padding-right: 0; padding-bottom: 14px; }
+  .d3-audit-head { display: none; }
+  .thread-strip { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ========================================================================
+     THANH CHỌN PHƯƠNG ÁN THIẾT KẾ (CHỈ DÀNH CHO BẢN XEM TRƯỚC SO SÁNH)
+     ======================================================================== -->
+<header class="concept-dock" aria-label="Thanh chuyển đổi 4 phương án thiết kế">
+  <div class="cd-left">
+    <span class="cd-badge">UI Preview</span>
+    <div class="cd-tabs" role="group" aria-label="Chọn thiết kế">
+      <button class="cd-btn" data-set-design="d1" aria-pressed="true">
+        <span class="cd-num">01</span> Swiss Instrument (Nâng cấp chuẩn gốc)
+      </button>
+      <button class="cd-btn" data-set-design="d2" aria-pressed="false">
+        <span class="cd-num">02</span> Commercial Studio (Thương mại dịu mắt)
+      </button>
+      <button class="cd-btn" data-set-design="d3" aria-pressed="false">
+        <span class="cd-num">03</span> Linear Workbench (Kỹ thuật tốc độ cao)
+      </button>
+      <button class="cd-btn" data-set-design="d4" aria-pressed="false">
+        <span class="cd-num">04</span> Editorial Spec Sheet (Hồ sơ phòng Lab)
+      </button>
+    </div>
+  </div>
+
+  <div class="cd-right">
+    <div class="cd-ctrl-grp" role="group" aria-label="Chọn trang xem thử">
+      <button class="cd-mini" data-set-page="overview" aria-pressed="true">Tổng quan</button>
+      <button class="cd-mini" data-set-page="specs" aria-pressed="false">Thông số</button>
+    </div>
+    <div class="cd-ctrl-grp" role="group" aria-label="Giao diện Sáng Tối">
+      <button class="cd-mini" data-set-theme="light" aria-pressed="true">Sáng</button>
+      <button class="cd-mini" data-set-theme="dark" aria-pressed="false">Tối</button>
+    </div>
+    <div class="cd-ctrl-grp" style="padding:4px 6px" role="group" aria-label="Màu nhấn">
+      <button class="cd-swatch" data-set-accent="cyan" aria-pressed="true" title="Cyan kỹ thuật" style="background:#0891B2"></button>
+      <button class="cd-swatch" data-set-accent="blue" aria-pressed="false" title="Blue doanh nghiệp" style="background:#2563EB"></button>
+      <button class="cd-swatch" data-set-accent="mono" aria-pressed="false" title="Monochrome tối giản" style="background:#52525B"></button>
+    </div>
+  </div>
+</header>
+
+<!-- VÙNG HIỂN THỊ ỨNG DỤNG -->
+<div id="appRoot"></div>
+<div id="toast" class="toast-msg" role="status" aria-live="polite"></div>
+
+<script>
+/* ==========================================================================
+   1. BỘ ICON SVG ĐƠN SẮC NÉT MẢNH (STROKE 1.5 - KHÔNG DÙNG EMOJI)
+   ========================================================================== */
+const ICONS = {
+  logo: '<path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/><path d="M7 12h2.5l1.5-3 2 5 1.5-2H17"/><path d="M3 19h18"/>',
+  overview: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  specs: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+  tests: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  stress: '<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>',
+  apps: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7l8.7 5 8.7-5M12 22V12"/>',
+  tools: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  cpu: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="0.8"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+  ram: '<rect x="2" y="7" width="20" height="9" rx="1.5"/><path d="M6 16v3M10 16v3M14 16v3M18 16v3M6 10.5v2M10 10.5v2M14 10.5v2M18 10.5v2"/>',
+  gpu: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="8.5" cy="12" r="2.8"/><circle cx="15.5" cy="12" r="2.8"/>',
+  disk: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="12" r="2"/><path d="M13 10h5M13 14h3"/>',
+  board: '<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="5" height="5"/><path d="M15 7h2M15 10h2M7 15h10M7 18h6"/>',
+  battery: '<rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 10v4M6 10v4M10 10v4M14 10v4"/>',
+  display: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  fan: '<circle cx="12" cy="12" r="2.3"/><path d="M12 9.5C12 6 15 4 17 5.5S16 11 14.2 11.4M14.5 12c3.5 0 5.5 3 4 5s-5.5-1-5.9-2.8M12 14.5c0 3.5-3 5.5-5 4s1-5.5 2.8-5.9M9.5 12C6 12 4 9 5.5 7s5.5 1 5.9 2.8"/>',
+  temp: '<path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
+  refresh: '<path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/>',
+  report: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+  arrowR: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'
+};
+const ico = (name, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.cpu}</svg>`;
+
+/* ==========================================================================
+   2. DỮ LIỆU PHẦN CỨNG THỰC TẾ CỦA LAPDOCTOR (KHÔNG DÙNG LOREM IPSUM)
+   ========================================================================== */
+const HW = {
+  store: 'LapLapCanTho.store',
+  hotline: '0907.xxx.xxx',
+  machine: 'ASUS TUF Gaming F15 FX507ZC4',
+  serial: 'R9NRCX012345',
+  os: 'Windows 11 Pro 64-bit (24H2)',
+  uptime: '1 ngày 04 giờ 18 phút',
+  score: 92,
+  verdictTitle: 'Phần cứng ổn định · Đạt chuẩn xuất xưởng',
+  verdictNote: 'Ổ cứng NVMe tốt (94% & 98%), đủ 100% Driver, màn hình đang chạy đúng 144 Hz. Pin chai nhẹ 16.6% theo chu kỳ sử dụng tự nhiên.',
+  cpu: {
+    name: 'Intel Core i7-12700H',
+    arch: 'Alder Lake-H · 10nm Intel 7',
+    cores: 14, threads: 20,
+    coreDesc: '14 nhân (6 P-Core + 8 E-Core) · 20 luồng',
+    baseGhz: 2.30, boostGhz: 4.70,
+    l1: '1.2 MB', l2: '11.5 MB', l3: '24.0 MB',
+    socket: 'FCBGA1744', virt: 'Đã bật (Intel VT-x)', microcode: '0x4121', tdp: '45 W (PL2 115 W)'
+  },
+  ram: {
+    totalGb: 16, maxGb: 64, gen: 'DDR5', speed: 4800, channel: 'Dual Channel',
+    usedSlots: 2, totalSlots: 3, emptySlots: 1,
+    summary: '8 GB Onboard (hàn main) + 8 GB SODIMM rời · Còn 1 khe trống nâng cấp',
+    slots: [
+      { locator: 'DIMM 0 · Onboard', bank: 'BANK 0', populated: true, onboard: true, type: 'LPDDR5 / BGA', sizeGb: 8, speed: 4800, maker: 'Samsung', part: 'K3KL8L80QM-MGCT', serial: 'Onboard' },
+      { locator: 'SODIMM Slot 1', bank: 'BANK 1', populated: true, onboard: false, type: 'DDR5 SODIMM', sizeGb: 8, speed: 4800, maker: 'Kingston', part: 'KF548S38IB-8', serial: '84A21F09' },
+      { locator: 'SODIMM Slot 2', bank: 'BANK 2', populated: false, onboard: false, type: '—', sizeGb: 0, speed: 0, maker: '—', part: '—', serial: '—' }
+    ]
+  },
+  gpus: [
+    { name: 'NVIDIA GeForce RTX 3050 Laptop GPU', role: 'GPU Rời (Discrete)', discrete: true, vram: '4 GB GDDR6', chip: 'GA107M', bus: 'PCIe 4.0 x8', driver: '32.0.15.5123', date: '15/02/2026', out: 'MUX Switch / Optimus' },
+    { name: 'Intel Iris Xe Graphics', role: 'GPU Tích hợp (iGPU)', discrete: false, vram: 'Dùng chung RAM hệ thống', chip: 'Alder Lake GT2', bus: 'Internal Bus', driver: '31.0.101.5333', date: '10/01/2026', out: 'eDP 1920×1080 @ 144 Hz' }
+  ],
+  disks: [
+    {
+      id: 0, letter: 'C:', role: 'Hệ điều hành', name: 'Samsung PM9A1 512GB', kind: 'NVMe PCIe 4.0 x4',
+      cap: '512 GB', realGb: 476.9, usedGb: 296.4, freeGb: 180.5, freePct: 37.8,
+      health: 94, perf: 100, temp: 41, hours: 2184, days: 91, cycles: 312, tbw: 18.4, readTb: 24.1,
+      fw: 'GXA7502Q', serial: 'S6GXNX0T4421', align: 'Chuẩn 4K (1024 KB · GPT)', trim: 'Đã bật TRIM & Write-Back',
+      smart: [
+        ['01', 'Critical Warning (Cảnh báo nghiêm trọng)', '0', 'Chuẩn = 0', 'ok'],
+        ['02', 'Composite Temperature (Nhiệt độ NAND)', '41 °C', 'Ngưỡng < 82 °C', 'ok'],
+        ['03', 'Available Spare (Khối dự phòng còn lại)', '100%', 'Tối ưu 100%', 'ok'],
+        ['05', 'Percentage Used (Độ hao mòn NAND)', '6%', '0% = Mới · 100% = Chạm TBW', 'ok'],
+        ['0E', 'Media and Data Integrity Errors', '0', 'Không có lỗi đọc/ghi khối', 'ok']
+      ]
+    },
+    {
+      id: 1, letter: 'D:', role: 'Lưu trữ & Dự án', name: 'WD Black SN770 1TB', kind: 'NVMe PCIe 4.0 x4',
+      cap: '1 TB', realGb: 931.5, usedGb: 412.0, freeGb: 519.5, freePct: 55.8,
+      health: 98, perf: 100, temp: 38, hours: 840, days: 35, cycles: 124, tbw: 6.2, readTb: 9.8,
+      fw: '731120WD', serial: '23415G801928', align: 'Chuẩn 4K (1024 KB · GPT)', trim: 'Đã bật TRIM & Write-Back',
+      smart: []
+    }
+  ],
+  board: {
+    maker: 'ASUSTeK COMPUTER INC.', model: 'FX507ZC4', biosVendor: 'American Megatrends Inc.',
+    biosVer: 'FX507ZC4.320', biosDate: '14/08/2023', biosLock: 'Không khóa mật khẩu BIOS',
+    bootMode: 'UEFI', secureBoot: 'Đang bật', tpm: 'TPM 2.0 (Đã kích hoạt)',
+    activation: 'Đã kích hoạt bản quyền số (OEM Digital License)', oemKey: 'XXXXX-XXXXX-9K7JM-XXXXX-8H2QT',
+    defender: 'Đang bật bảo vệ thời gian thực', driverIssues: 0
+  },
+  battery: {
+    name: 'ASUS A32-K55 Li-ion', maker: 'ASUSTeK', chem: 'Lithium-Ion 4-Cell',
+    design: 56000, full: 46720, now: 35100, health: 83.4, wear: 16.6, charge: 75.1,
+    cycles: 287, volt: 15.48, acOnline: true, status: 'Đang cắm sạc AC · Nạp ổn định',
+    watts: 34.2, adapterEst: 92.5
+  },
+  display: {
+    name: 'AU Optronics B156HAN08.4', edid: 'AUO849C', maker: 'AU Optronics', weekYear: 'Tuần 18 / 2023',
+    inches: 15.6, res: '1920 × 1080', ppi: 141, curHz: 144, maxHz: 144, bit: 8, scale: 125,
+    srgb: 98.6, p3: 74.8, adobe: 72.4, whiteK: 6500, grade: 'Chuẩn Đồ Họa (~99% sRGB)'
+  },
+  alerts: [
+    { tone: 'warn', title: 'Pin chai nhẹ 16.6% (Còn 46.720 / 56.000 mWh)', desc: 'Mức hao mòn bình thường sau 287 chu kỳ sạc. Thời lượng văn phòng ước tính vẫn đạt ~3.5–4 giờ.', target: 'battery', action: 'Xem Pin' },
+    { tone: 'ok', title: 'Kiểm tra chịu tải & tản nhiệt (Stress Test)', desc: 'Nhiệt độ nghỉ 52°C rất mát. Khuyến nghị chạy Stress Test 5 phút trước khi bàn giao máy.', target: 'cpu', action: 'Xem CPU' }
+  ]
+};
+
+const KDM_ROWS = [
+  { label: 'SEQ1M Q8T1',   sub: 'Tuần tự 1 MiB · Queue 8 · Thread 1',     rMBs: 4985.4, rIops: 4754,   rLat: 1682.1, wMBs: 4210.8, wIops: 4015,   wLat: 1991.4 },
+  { label: 'SEQ128K Q32T1',sub: 'Tuần tự 128 KiB · Queue 32 · Thread 1',  rMBs: 4620.2, rIops: 35249,  rLat: 907.8,  wMBs: 3980.5, wIops: 30369,  wLat: 1053.6 },
+  { label: 'RND4K Q32T16', sub: 'Ngẫu nhiên 4 KiB · Queue 32 · 16 Luồng', rMBs: 2640.8, rIops: 644726, rLat: 396.5,  wMBs: 2180.4, wIops: 532324, wLat: 480.8  },
+  { label: 'RND4K Q1T1',   sub: 'Ngẫu nhiên 4 KiB · Queue 1 · Thread 1',  rMBs: 76.4,   rIops: 18652,  rLat: 53.6,   wMBs: 194.2,  wIops: 47412,  wLat: 21.1   }
+];
+
+/* ==========================================================================
+   3. TRẠNG THÁI ỨNG DỤNG & DỮ LIỆU CẢM BIẾN REALTIME MƯỢT MÀ
+   ========================================================================== */
+const STATE = {
+  design: 'd1',      // 'd1' | 'd2' | 'd3' | 'd4'
+  page: 'overview',  // 'overview' | 'specs'
+  specTab: 'cpu',    // 'cpu' | 'ram' | 'gpu' | 'storage' | 'board' | 'battery' | 'display'
+  theme: 'light',
+  accent: 'cyan',
+  kdmUnit: 'mbps',   // 'mbps' | 'gbps' | 'iops' | 'lat'
+  showSmart: false,
+  dispHz: 144,
+  fanMode: 'auto',   // 'auto' | 'Turbo' | 'Silent'
+  fan1Pct: 48,
+  fan2Pct: 44
+};
+
+const LIVE = {
+  cpuLoad: 18, cpuTemp: 52, cpuClock: 3.84, cpuPower: 22.4,
+  ramUsed: 7.4, gpuLoad: 12, gpuTemp: 48, gpuClock: 1425, gpuPower: 14.8,
+  fanCpu: 2400, fanGpu: 2200, batW: 34.2, diskTemp: 41,
+  threads: [28,14,34,12,22,10,19,8,25,11,16,9, 12,10,15,9,11,8,14,7],
+  hist: {
+    cpuLoad:  [14,16,15,22,28,24,19,17,21,25,20,18,16,19,23,21,17,15,19,18,22,20,17,18],
+    cpuClock: [3.4,3.6,3.5,4.1,4.3,4.0,3.8,3.7,3.9,4.1,3.8,3.8,3.7,3.9,4.0,3.9,3.8,3.7,3.9,3.8,4.0,3.9,3.8,3.84],
+    cpuTemp:  [49,50,50,53,56,55,53,52,53,54,52,52,51,52,54,53,52,51,52,52,53,52,52,52],
+    cpuPower: [18,19,19,28,34,29,23,21,24,27,23,22,20,22,26,24,21,20,23,22,25,23,22,22.4],
+    gpuTemp:  [46,46,47,48,50,49,48,48,49,49,48,48,47,48,49,48,48,47,48,48,49,48,48,48]
+  }
+};
+
+const SPEC_TABS = [
+  { id: 'cpu',     label: 'CPU',        short: 'Core i7-12700H',     metric: () => `${LIVE.cpuTemp}°C · ${LIVE.cpuLoad}%`, ico: 'cpu' },
+  { id: 'ram',     label: 'RAM',        short: '16 GB DDR5-4800',    metric: () => `${LIVE.ramUsed.toFixed(1)} / 16 GB`,   ico: 'ram' },
+  { id: 'gpu',     label: 'GPU',        short: 'RTX 3050 + Iris Xe', metric: () => `${LIVE.gpuTemp}°C · 4 GB`,             ico: 'gpu' },
+  { id: 'storage', label: 'Ổ cứng',     short: '2 ổ NVMe Gen4',      metric: () => `94% & 98%`,                            ico: 'disk' },
+  { id: 'board',   label: 'Main & HĐH', short: 'ASUS FX507ZC4',      metric: () => `UEFI · Đủ Driver`,                     ico: 'board' },
+  { id: 'battery', label: 'Pin & Nguồn',short: '83.4% Sức khỏe',     metric: () => `+${LIVE.batW.toFixed(1)} W AC`,        ico: 'battery' },
+  { id: 'display', label: 'Màn hình',   short: '15.6" FHD 144Hz',    metric: () => `99% sRGB`,                             ico: 'display' },
+  { id: 'fan',     label: 'Quạt',       short: '2 quạt Arc Flow',    metric: () => `${LIVE.fanCpu} RPM`,                   ico: 'fan' }
+];
+
+const NAV_ITEMS = [
+  { id: 'overview', label: 'Tổng quan',   grp: 'Chẩn đoán', ico: 'overview', active: true,  kbd: '1' },
+  { id: 'specs',    label: 'Thông số',    grp: 'Chẩn đoán', ico: 'specs',    active: true,  kbd: '2' },
+  { id: 'tests',    label: 'Test nhanh',  grp: 'Kiểm định', ico: 'tests',    active: false, kbd: '3' },
+  { id: 'stress',   label: 'Stress Test', grp: 'Kiểm định', ico: 'stress',   active: false, kbd: '4' },
+  { id: 'apps',     label: 'Cài ứng dụng',grp: 'Kỹ thuật',  ico: 'apps',     active: false, kbd: '5' },
+  { id: 'tools',    label: 'Công cụ Win', grp: 'Kỹ thuật',  ico: 'tools',    active: false, kbd: '6' }
+];
+
+/* ==========================================================================
+   4. HÀM TIỆN ÍCH VẼ BIỂU ĐỒ SPARKLINE, SEGMENTS & KDISKMARK
+   ========================================================================== */
+function sparkSvg(arr, min, max, cls = '') {
+  const w = 180, h = 36, pad = 2;
+  const pts = arr.map((v, idx) => {
+    const x = (idx / (arr.length - 1)) * w;
+    const norm = Math.max(0, Math.min(1, (v - min) / Math.max(1e-6, max - min)));
+    const y = h - pad - norm * (h - pad * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const line = `M ${pts.join(' L ')}`;
+  const area = `${line} L ${w},${h} L 0,${h} Z`;
+  return `<svg class="spark-svg ${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+    <path class="spark-area" d="${area}"></path>
+    <path class="spark-line" d="${line}"></path>
+  </svg>`;
+}
+
+function segHtml(total, filled, tone = 'ok') {
+  let s = '';
+  for (let i = 0; i < total; i++) {
+    s += `<i class="${i < filled ? 'on ' + tone : ''}"></i>`;
+  }
+  return `<div class="seg-bar" style="--segs:${total}" aria-hidden="true">${s}</div>`;
+}
+
+function statusDot(tone, text, boldPrefix = '') {
+  return `<span class="st-inline"><i class="st-dot ${tone}"></i><span>${boldPrefix ? `<b>${boldPrefix}</b> ` : ''}${text}</span></span>`;
+}
+
+function formatKdmVal(row, isRead) {
+  const mb = isRead ? row.rMBs : row.wMBs;
+  const io = isRead ? row.rIops : row.wIops;
+  const lat = isRead ? row.rLat : row.wLat;
+  const u = STATE.kdmUnit;
+  let main = '', sub = '';
+  const mbStr = mb >= 100 ? Math.round(mb).toLocaleString('vi-VN') : mb.toFixed(1);
+  const ioStr = io >= 100000 ? (io / 1000).toFixed(0) + 'k IOPS' : io.toLocaleString('vi-VN') + ' IOPS';
+  const latStr = lat >= 1000 ? (lat / 1000).toFixed(2) + ' ms' : lat.toFixed(1) + ' μs';
+
+  if (u === 'gbps') { main = (mb / 1000).toFixed(2) + ' GB/s'; sub = `${ioStr} · ${latStr}`; }
+  else if (u === 'iops') { main = io.toLocaleString('vi-VN') + ' IOPS'; sub = `${mbStr} MB/s · ${latStr}`; }
+  else if (u === 'lat') { main = latStr; sub = `${mbStr} MB/s · ${ioStr}`; }
+  else { main = mbStr + ' MB/s'; sub = `${ioStr} · ${latStr}`; }
+
+  const pct = u === 'lat'
+    ? Math.max(6, Math.min(100, 100 - 18 * Math.log10(Math.max(1, lat))))
+    : Math.max(5, Math.min(100, 17.5 * Math.log10(Math.max(1, mb * 10))));
+
+  return `<div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px">
+      <b class="mono-num" style="font-size:13.5px">${main}</b>
+      <span class="mono-num txt-muted" style="font-size:11px">${sub}</span>
+    </div>
+    <div class="meter-track"><i class="meter-fill ${isRead ? 'ok' : ''}" style="width:${pct.toFixed(0)}%"></i></div>
+  </div>`;
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+/* ==========================================================================
+   5. NỘI DUNG CHI TIẾT 7 TAB CỦA TRANG "THÔNG SỐ" (DÙNG CHUNG DỮ LIỆU THẬT,
+      SẠCH MẮT, KHÔNG PILL MÀU LẶP LẠI, PHÂN CẤP RÕ RÀNG)
+   ========================================================================== */
+function renderSpecDetailContent() {
+  const tab = STATE.specTab;
+
+  if (tab === 'cpu') {
+    const c = HW.cpu;
+    return `
+      <div class="d1-sheet" style="padding:16px 20px;margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+          <div>
+            <div class="kicker">Bộ vi xử lý · Processor</div>
+            <h2 style="font-size:19px;font-weight:700;letter-spacing:-0.015em;margin-top:3px">${c.name}</h2>
+            <div class="txt-sec" style="font-size:12.5px;margin-top:2px">${c.coreDesc} · ${c.arch} · Socket ${c.socket}</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span class="tag-neutral">${c.cores}C / ${c.threads}T</span>
+            <span class="tag-neutral">L3 ${c.l3}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="spec-kpi-4">
+        <div class="spec-kpi-box">
+          <div class="kicker">Tải CPU tổng</div>
+          <div class="spec-kpi-val" data-live="cpuLoad">${LIVE.cpuLoad}%</div>
+          <div data-spark="cpuLoad">${sparkSvg(LIVE.hist.cpuLoad, 0, 100)}</div>
+        </div>
+        <div class="spec-kpi-box">
+          <div class="kicker">Xung nhịp thực tế</div>
+          <div class="spec-kpi-val" data-live="cpuClock">${LIVE.cpuClock.toFixed(2)} GHz</div>
+          <div data-spark="cpuClock">${sparkSvg(LIVE.hist.cpuClock, 1.0, 5.0)}</div>
+        </div>
+        <div class="spec-kpi-box">
+          <div class="kicker">Nhiệt độ Package</div>
+          <div class="spec-kpi-val" data-live="cpuTemp">${LIVE.cpuTemp}°C</div>
+          <div data-spark="cpuTemp">${sparkSvg(LIVE.hist.cpuTemp, 30, 95, 'warn')}</div>
+        </div>
+        <div class="spec-kpi-box">
+          <div class="kicker">Công suất tiêu thụ</div>
+          <div class="spec-kpi-val" data-live="cpuPower">${LIVE.cpuPower.toFixed(1)} W</div>
+          <div data-spark="cpuPower">${sparkSvg(LIVE.hist.cpuPower, 0, 90)}</div>
+        </div>
+      </div>
+
+      <div class="spec-2col">
+        <section class="d1-sheet" style="padding:16px 18px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <h3 style="font-size:13.5px;font-weight:600">Thông số vi kiến trúc</h3>
+            <span class="kicker">${c.tdp}</span>
+          </div>
+          <dl class="kv-list">
+            <div class="kv-row"><dt>Cấu trúc nhân</dt><dd>${c.coreDesc}</dd></div>
+            <div class="kv-row"><dt>Xung cơ bản / Boost tối đa</dt><dd class="mono-num">${c.baseGhz.toFixed(2)} GHz / ${c.boostGhz.toFixed(2)} GHz</dd></div>
+            <div class="kv-row"><dt>Bộ nhớ đệm L1 / L2 / L3</dt><dd class="mono-num">${c.l1} · ${c.l2} · ${c.l3}</dd></div>
+            <div class="kv-row"><dt>Ảo hóa phần cứng</dt><dd>${statusDot('ok', c.virt)}</dd></div>
+            <div class="kv-row"><dt>Bản vi mã (Microcode)</dt><dd class="mono">${c.microcode}</dd></div>
+          </dl>
+        </section>
+
+        <section class="d1-sheet" style="padding:16px 18px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+            <h3 style="font-size:13.5px;font-weight:600">Phân bổ tải 20 luồng (Realtime)</h3>
+            <div style="display:flex;gap:12px;font-size:11.5px">
+              ${statusDot('acc', '12 luồng P-Core')}
+              ${statusDot('ok', '8 luồng E-Core')}
+            </div>
+          </div>
+          <div class="thread-strip" id="threadStrip">
+            ${LIVE.threads.map((v, i) => `
+              <div class="th-col ${i >= 12 ? 'ecore' : ''}">
+                <span class="th-val" data-th-val="${i}">${v}</span>
+                <div class="th-track"><div class="th-fill" data-th-bar="${i}" style="height:${v}%"></div></div>
+                <span class="th-lbl">${i < 12 ? 'P' + (Math.floor(i/2)+1) : 'E' + (i-11)}</span>
+              </div>
+            `).join('')}
+          </div>
+          <p class="txt-muted" style="font-size:11.5px;margin-top:10px">Biểu đồ thanh đứng giúp quan sát hiện tượng nghẽn luồng trong 1 ánh nhìn thay vì 20 hộp chữ nhật rời rạc.</p>
+        </section>
+      </div>`;
+  }
+
+  if (tab === 'ram') {
+    const r = HW.ram;
+    const pct = Math.round((LIVE.ramUsed / r.totalGb) * 100);
+    return `
+      <div class="spec-kpi-4" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="spec-kpi-box">
+          <div class="kicker">Đang sử dụng</div>
+          <div class="spec-kpi-val"><span data-live="ramUsed">${LIVE.ramUsed.toFixed(1)} GB</span> <span class="txt-muted" style="font-size:14px;font-weight:400">/ ${r.totalGb} GB</span></div>
+          <div class="meter-track" style="margin-top:8px"><i class="meter-fill" data-ram-bar style="width:${pct}%"></i></div>
+        </div>
+        <div class="spec-kpi-box">
+          <div class="kicker">Chuẩn & Tốc độ Bus</div>
+          <div class="spec-kpi-val">${r.gen}-${r.speed}</div>
+          <div class="txt-sec" style="font-size:12px">${r.channel} · Tối đa main hỗ trợ ${r.maxGb} GB</div>
+        </div>
+        <div class="spec-kpi-box">
+          <div class="kicker">Khả năng nâng cấp</div>
+          <div class="spec-kpi-val">Còn ${r.emptySlots} khe trống</div>
+          <div class="txt-sec" style="font-size:12px">Đã dùng ${r.usedSlots}/${r.totalSlots} vị trí (1 Onboard + 1 Rời)</div>
+        </div>
+      </div>
+
+      <section class="d1-sheet" style="padding:16px 18px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+          <div>
+            <h3 style="font-size:14px;font-weight:600">Sơ đồ vật lý các khe RAM (SMBIOS Type 16 & 17)</h3>
+            <p class="txt-sec" style="font-size:12px;margin-top:1px">Phân biệt rõ chip hàn chết trên bo mạch (Onboard) và thanh SODIMM tháo rời</p>
+          </div>
+          ${statusDot('ok', 'Có thể gắn thêm 1 thanh DDR5 SODIMM')}
+        </div>
+
+        <div class="ram-slot-diagram">
+          ${r.slots.map(s => s.populated ? `
+            <div class="ram-slot-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                <span class="kicker">${s.locator}</span>
+                ${statusDot(s.onboard ? 'warn' : 'ok', s.onboard ? 'Hàn trên main' : 'Tháo rời được')}
+              </div>
+              <div class="mono-num" style="font-size:17px;font-weight:600">${s.sizeGb} GB · ${s.speed} MT/s</div>
+              <div class="txt-sec" style="font-size:12px;margin-top:4px">${s.maker} · <span class="mono">${s.part}</span></div>
+            </div>
+          ` : `
+            <div class="ram-slot-card empty">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                <span class="kicker">${s.locator}</span>
+                <span class="st-inline"><i class="st-dot hollow"></i><span>Khe trống</span></span>
+              </div>
+              <div style="font-size:15px;font-weight:600;color:var(--text-secondary)">Sẵn sàng nâng cấp</div>
+              <div class="txt-muted" style="font-size:12px;margin-top:4px">Chuẩn DDR5 SODIMM 4800 MT/s (8 / 16 / 32 GB)</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="data-tbl-wrap">
+          <table class="data-tbl">
+            <thead>
+              <tr><th>Vị trí SMBIOS</th><th>Phân loại gắn</th><th>Dung lượng</th><th>Hãng chip</th><th>Part Number</th><th>Serial</th><th>Xung Bus</th></tr>
+            </thead>
+            <tbody>
+              ${r.slots.map(s => `
+                <tr>
+                  <td><b>${s.locator}</b> <span class="txt-muted mono" style="font-size:11px">(${s.bank})</span></td>
+                  <td>${s.populated ? statusDot(s.onboard ? 'warn' : 'ok', s.onboard ? 'Onboard BGA' : 'SODIMM Rời') : '<span class="st-inline"><i class="st-dot hollow"></i><span class="txt-muted">Trống</span></span>'}</td>
+                  <td class="mono-num">${s.populated ? `<b>${s.sizeGb} GB</b>` : '—'}</td>
+                  <td>${s.maker}</td>
+                  <td class="mono">${s.part}</td>
+                  <td class="mono txt-muted">${s.serial}</td>
+                  <td class="mono-num">${s.populated ? s.speed + ' MT/s' : '—'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </section>`;
+  }
+
+  if (tab === 'gpu') {
+    return `
+      <div class="spec-2col">
+        ${HW.gpus.map((g, idx) => `
+          <section class="d1-sheet" style="padding:18px 20px">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border-subtle);margin-bottom:12px">
+              <div>
+                <div class="kicker">${g.role}</div>
+                <h3 style="font-size:16px;font-weight:700;margin-top:3px">${g.name}</h3>
+              </div>
+              <span class="tag-neutral">${g.vram}</span>
+            </div>
+            ${idx === 0 ? `
+              <div class="gpu-metrics-4">
+                <div><span class="kicker">Tải GPU</span><div class="mono-num" style="font-size:18px;font-weight:600;margin-top:2px" data-live="gpuLoad">${LIVE.gpuLoad}%</div></div>
+                <div><span class="kicker">Xung nhân</span><div class="mono-num" style="font-size:18px;font-weight:600;margin-top:2px" data-live="gpuClock">${LIVE.gpuClock} MHz</div></div>
+                <div><span class="kicker">Nhiệt độ</span><div class="mono-num" style="font-size:18px;font-weight:600;margin-top:2px" data-live="gpuTemp">${LIVE.gpuTemp}°C</div></div>
+                <div><span class="kicker">Công suất</span><div class="mono-num" style="font-size:18px;font-weight:600;margin-top:2px" data-live="gpuPower">${LIVE.gpuPower.toFixed(1)} W</div></div>
+              </div>
+              <div style="margin-bottom:12px" data-spark="gpuTemp">${sparkSvg(LIVE.hist.gpuTemp, 30, 90)}</div>
+            ` : ''}
+            <dl class="kv-list">
+              <div class="kv-row"><dt>Chip đồ họa</dt><dd>${g.chip}</dd></div>
+              <div class="kv-row"><dt>Giao tiếp Bus</dt><dd class="mono">${g.bus}</dd></div>
+              <div class="kv-row"><dt>Bộ nhớ VRAM</dt><dd>${g.vram}</dd></div>
+              <div class="kv-row"><dt>Phiên bản Driver</dt><dd class="mono-num">${g.driver} <span class="txt-muted">(${g.date})</span></dd></div>
+              <div class="kv-row"><dt>Ngõ xuất hình</dt><dd>${g.out}</dd></div>
+            </dl>
+          </section>
+        `).join('')}
+      </div>`;
+  }
+
+  if (tab === 'storage') {
+    return HW.disks.map((d, idx) => `
+      <section class="d1-sheet" style="padding:18px 20px;margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--border-subtle);margin-bottom:14px">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span class="kicker mono-num">#0${idx + 1}</span>
+            <h3 style="font-size:16px;font-weight:700">${d.letter} ${d.name}</h3>
+            <span class="tag-neutral">${d.cap} · ${d.kind}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            ${statusDot('ok', `Sức khỏe ${d.health}% · Tốt`)}
+            ${idx === 0 ? `<button class="btn btn-sm" data-toggle-smart>${STATE.showSmart ? 'Ẩn bảng SMART' : 'Bảng SMART (05)'}</button>` : ''}
+          </div>
+        </div>
+
+        <div class="storage-metrics-5">
+          <div>
+            <span class="kicker">Sức khỏe (Health)</span>
+            <div class="mono-num txt-ok" style="font-size:19px;font-weight:600;margin:3px 0 5px">${d.health}%</div>
+            <div class="meter-track"><i class="meter-fill ok" style="width:${d.health}%"></i></div>
+          </div>
+          <div>
+            <span class="kicker">Nhiệt độ NAND</span>
+            <div class="mono-num" style="font-size:19px;font-weight:600;margin:3px 0 5px">${d.temp}°C</div>
+            <div class="txt-muted" style="font-size:11.5px">Ngưỡng an toàn &lt; 82°C</div>
+          </div>
+          <div>
+            <span class="kicker">Giờ hoạt động</span>
+            <div class="mono-num" style="font-size:19px;font-weight:600;margin:3px 0 5px">${d.hours.toLocaleString('vi-VN')} h</div>
+            <div class="txt-muted" style="font-size:11.5px">≈ ${d.days} ngày · ${d.cycles} lần bật</div>
+          </div>
+          <div>
+            <span class="kicker">Tổng ghi (TBW)</span>
+            <div class="mono-num" style="font-size:19px;font-weight:600;margin:3px 0 5px">${d.tbw} TB</div>
+            <div class="txt-muted" style="font-size:11.5px">Đã đọc ${d.readTb} TB</div>
+          </div>
+          <div>
+            <span class="kicker">Dung lượng trống</span>
+            <div class="mono-num" style="font-size:19px;font-weight:600;margin:3px 0 5px">${d.freeGb} GB</div>
+            <div class="txt-muted" style="font-size:11.5px">Trống ${d.freePct}% / ${d.realGb} GB</div>
+          </div>
+        </div>
+
+        ${idx === 0 ? `
+          <div class="kdm-panel">
+            <div class="kdm-bar-top">
+              <div style="display:flex;align-items:center;gap:8px">
+                <i class="st-dot acc"></i>
+                <b style="font-size:12.5px">KDiskMark Direct I/O (${d.letter}) · Profile NVMe SSD</b>
+                <span class="txt-muted mono-num" style="font-size:11.5px">Tệp 1 GiB · Win32 NO_BUFFERING</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <div class="seg-ctrl" role="group" aria-label="Đơn vị đo tốc độ">
+                  ${[['mbps','MB/s'],['gbps','GB/s'],['iops','IOPS'],['lat','μs']].map(([u,l]) =>
+                    `<button data-kdm-unit="${u}" aria-pressed="${STATE.kdmUnit===u}">${l}</button>`
+                  ).join('')}
+                </div>
+                <button class="btn btn-sm" data-run-kdm>Đo lại</button>
+              </div>
+            </div>
+            <div class="data-tbl-wrap" style="border:0;border-radius:0">
+              <table class="data-tbl">
+                <thead><tr><th style="width:210px">Bài đo (Queue · Thread)</th><th>Tốc độ Đọc (Read)</th><th>Tốc độ Ghi (Write)</th></tr></thead>
+                <tbody>
+                  ${KDM_ROWS.map(r => `
+                    <tr>
+                      <td><b class="mono">${r.label}</b><div class="txt-muted" style="font-size:11px">${r.sub}</div></td>
+                      <td>${formatKdmVal(r, true)}</td>
+                      <td>${formatKdmVal(r, false)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          ${STATE.showSmart ? `
+            <div class="data-tbl-wrap" style="margin-top:12px">
+              <table class="data-tbl">
+                <thead><tr><th style="width:52px">Mã</th><th>Thuộc tính NVMe SMART (Log Page 02h)</th><th>Giá trị</th><th>Ngưỡng chuẩn</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                  ${d.smart.map(r => `
+                    <tr>
+                      <td class="mono txt-muted">${r[0]}</td>
+                      <td><b>${r[1]}</b></td>
+                      <td class="mono-num"><b>${r[2]}</b></td>
+                      <td class="txt-sec">${r[3]}</td>
+                      <td>${statusDot(r[4], 'Đạt chuẩn')}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : ''}
+        ` : ''}
+      </section>
+    `).join('');
+  }
+
+  if (tab === 'board') {
+    const b = HW.board;
+    return `
+      <div class="spec-2col">
+        <section class="d1-sheet" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <h3 style="font-size:14px;font-weight:600">Bo mạch chủ & Firmware BIOS</h3>
+            <span class="tag-neutral">${b.bootMode}</span>
+          </div>
+          <dl class="kv-list">
+            <div class="kv-row"><dt>Hãng & Mã Mainboard</dt><dd><b>ASUS ${b.model}</b></dd></div>
+            <div class="kv-row"><dt>Số Serial / Service Tag</dt><dd style="display:flex;align-items:center;gap:8px;justify-content:flex-end"><span class="mono">${HW.serial}</span><button class="btn btn-sm" data-copy="${HW.serial}">${ico('copy')} Copy</button></dd></div>
+            <div class="kv-row"><dt>Phiên bản BIOS</dt><dd class="mono-num">${b.biosVer} <span class="txt-muted">(${b.biosDate})</span></dd></div>
+            <div class="kv-row"><dt>Trạng thái khóa BIOS</dt><dd>${statusDot('ok', b.biosLock)}</dd></div>
+            <div class="kv-row"><dt>Bảo mật phần cứng</dt><dd>${b.secureBoot} · ${b.tpm}</dd></div>
+          </dl>
+        </section>
+
+        <section class="d1-sheet" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <h3 style="font-size:14px;font-weight:600">Hệ điều hành & Driver thiết bị</h3>
+            ${statusDot('ok', '0 lỗi thiết bị')}
+          </div>
+          <dl class="kv-list">
+            <div class="kv-row"><dt>Hệ điều hành</dt><dd><b>${HW.os}</b></dd></div>
+            <div class="kv-row"><dt>Thời gian hoạt động (Uptime)</dt><dd class="mono-num">${HW.uptime}</dd></div>
+            <div class="kv-row"><dt>Bản quyền Windows</dt><dd>${statusDot('ok', b.activation)}</dd></div>
+            <div class="kv-row"><dt>Key OEM nhúng BIOS</dt><dd class="mono txt-sec">${b.oemKey}</dd></div>
+            <div class="kv-row"><dt>Kiểm tra Device Manager</dt><dd>Đủ 100% Driver phần cứng</dd></div>
+          </dl>
+        </section>
+      </div>`;
+  }
+
+  if (tab === 'battery') {
+    const b = HW.battery;
+    return `
+      <div class="spec-2col">
+        <section class="d1-sheet" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+            <h3 style="font-size:14px;font-weight:600">Độ chai & Dung lượng Pin thực tế</h3>
+            ${statusDot('warn', `Sức khỏe ${b.health}% (Chai ${b.wear}%)`)}
+          </div>
+          <div style="display:grid;gap:12px;margin-bottom:16px">
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px">
+                <span class="txt-sec">Dung lượng thiết kế xuất xưởng</span>
+                <b class="mono-num">${b.design.toLocaleString('vi-VN')} mWh (100%)</b>
+              </div>
+              <div class="meter-track"><i class="meter-fill" style="width:100%;opacity:0.35"></i></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px">
+                <span class="txt-sec">Dung lượng sạc đầy thực tế hiện tại</span>
+                <b class="mono-num">${b.full.toLocaleString('vi-VN')} mWh (${b.health}%)</b>
+              </div>
+              <div class="meter-track"><i class="meter-fill warn" style="width:${b.health}%"></i></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px">
+                <span class="txt-sec">Mức điện năng đang tích trữ</span>
+                <b class="mono-num">${b.now.toLocaleString('vi-VN')} mWh (${b.charge}%)</b>
+              </div>
+              <div class="meter-track"><i class="meter-fill ok" style="width:${b.charge}%"></i></div>
+            </div>
+          </div>
+          <p class="txt-sec" style="font-size:12.5px">Hao hụt <b>${(b.design - b.full).toLocaleString('vi-VN')} mWh</b> sau <b>${b.cycles} chu kỳ</b>. Phù hợp với tuổi thọ tự nhiên của pin Li-ion, chưa bị phồng hay sụt áp đột ngột.</p>
+        </section>
+
+        <section class="d1-sheet" style="padding:18px 20px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <h3 style="font-size:14px;font-weight:600">Dòng sạc & Adapter Realtime</h3>
+            ${statusDot('ok', 'Adapter AC ổn định')}
+          </div>
+          <dl class="kv-list">
+            <div class="kv-row"><dt>Trạng thái nguồn</dt><dd>${b.status}</dd></div>
+            <div class="kv-row"><dt>Công suất nạp vào Pin</dt><dd class="mono-num txt-ok">+<span data-live="batW">${LIVE.batW.toFixed(1)}</span> W</dd></div>
+            <div class="kv-row"><dt>Tổng công suất Adapter cấp</dt><dd class="mono-num">~${b.adapterEst} W (Pin + CPU + GPU)</dd></div>
+            <div class="kv-row"><dt>Điện áp mạch Pin</dt><dd class="mono-num">${b.volt} V</dd></div>
+            <div class="kv-row"><dt>Mã Module & Lõi Pin</dt><dd>${b.name} · ${b.chem}</dd></div>
+          </dl>
+        </section>
+      </div>`;
+  }
+
+  if (tab === 'fan') {
+    return `
+      <section class="d1-sheet" style="padding:18px 20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--border-subtle);margin-bottom:6px">
+          <div>
+            <div class="kicker">Điều khiển & Giám sát Tản nhiệt · ASUS ACPI EC</div>
+            <h3 style="font-size:16px;font-weight:700;margin-top:3px">Hệ thống Quạt kép Arc Flow (84 cánh)</h3>
+          </div>
+          <div class="seg-ctrl" role="group" aria-label="Chế độ quạt">
+            ${[['auto','Tự động BIOS'],['Silent','Êm ái'],['Turbo','Tối đa (Test tản)']].map(([m,l]) =>
+              `<button data-fan-mode="${m}" aria-pressed="${STATE.fanMode===m}" style="font-family:var(--font-sans);padding:4px 10px">${l}</button>`
+            ).join('')}
+          </div>
+        </div>
+
+        <div class="fan-row">
+          <div>
+            <b style="font-size:13.5px;display:block">Quạt #1 · CPU Fan</b>
+            <span class="txt-sec" style="font-size:12px">Nhiệt độ CPU hiện tại: <b class="mono-num" data-live="cpuTemp">${LIVE.cpuTemp}°C</b></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <input type="range" class="fan-slider" min="20" max="100" value="${STATE.fan1Pct}" data-fan-range="1" aria-label="Tốc độ quạt CPU">
+            <span class="mono-num" style="min-width:42px;text-align:right;font-weight:600">${STATE.fan1Pct}%</span>
+          </div>
+          <div class="mono-num" style="font-size:15px;font-weight:600;min-width:105px;text-align:right"><span data-live="fanCpu">${LIVE.fanCpu.toLocaleString('vi-VN')}</span> RPM</div>
+        </div>
+
+        <div class="fan-row">
+          <div>
+            <b style="font-size:13.5px;display:block">Quạt #2 · GPU Fan</b>
+            <span class="txt-sec" style="font-size:12px">Nhiệt độ GPU hiện tại: <b class="mono-num" data-live="gpuTemp">${LIVE.gpuTemp}°C</b></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <input type="range" class="fan-slider" min="20" max="100" value="${STATE.fan2Pct}" data-fan-range="2" aria-label="Tốc độ quạt GPU">
+            <span class="mono-num" style="min-width:42px;text-align:right;font-weight:600">${STATE.fan2Pct}%</span>
+          </div>
+          <div class="mono-num" style="font-size:15px;font-weight:600;min-width:105px;text-align:right">${LIVE.fanGpu.toLocaleString('vi-VN')} RPM</div>
+        </div>
+
+        <div style="margin-top:12px;padding:10px 12px;background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:var(--radius-md);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--text-secondary)">
+          <span>Đọc tốc độ trực tiếp từ thanh ghi Embedded Controller (ATKACPI). Khi thoát ứng dụng quạt tự trả về BIOS Auto.</span>
+          ${statusDot('ok', STATE.fanMode === 'auto' ? 'Đang chạy theo đường cong nhiệt BIOS' : 'Đang ghi đè PWM thủ công')}
+        </div>
+      </section>`;
+  }
+
+  // display
+  const d = HW.display;
+  return `
+    <section class="d1-sheet" style="padding:18px 20px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--border-subtle);margin-bottom:14px">
+        <div>
+          <div class="kicker">Màn hình chính · EDID Hardware Readout</div>
+          <h3 style="font-size:17px;font-weight:700;margin-top:3px">${d.name} (${d.inches}" FHD)</h3>
+          <div class="txt-sec" style="font-size:12.5px;margin-top:2px">Mã tấm nền ${d.edid} · Xuất xưởng ${d.weekYear} · ${d.grade}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <select id="hzPicker" class="btn btn-sm" style="padding:0 8px" aria-label="Chọn tần số quét">
+            <option value="144" ${STATE.dispHz===144?'selected':''}>1920 × 1080 @ 144 Hz (Gốc)</option>
+            <option value="60" ${STATE.dispHz===60?'selected':''}>1920 × 1080 @ 60 Hz (Tiết kiệm pin)</option>
+          </select>
+          <button class="btn btn-sm" data-apply-hz>Áp dụng Hz</button>
+          <button class="btn btn-sm" data-test-lcd>Test điểm chết</button>
+        </div>
+      </div>
+
+      <div class="spec-kpi-4" style="margin-bottom:0">
+        <div class="spec-kpi-box" style="background:var(--bg-subtle)">
+          <div class="kicker">Độ phân giải & Mật độ</div>
+          <div class="spec-kpi-val" style="font-size:19px">${d.res}</div>
+          <div class="txt-sec" style="font-size:12px">${d.inches}" · ${d.ppi} PPI · Scale ${d.scale}%</div>
+        </div>
+        <div class="spec-kpi-box" style="background:var(--bg-subtle)">
+          <div class="kicker">Tần số quét hiện tại</div>
+          <div class="spec-kpi-val ${STATE.dispHz < d.maxHz ? 'txt-warn' : 'txt-ok'}" style="font-size:19px">${STATE.dispHz} Hz</div>
+          <div class="txt-sec" style="font-size:12px">${STATE.dispHz === d.maxHz ? 'Đang chạy tối đa của tấm nền' : 'Có thể bật lên 144 Hz'}</div>
+        </div>
+        <div class="spec-kpi-box" style="background:var(--bg-subtle)">
+          <div class="kicker">Độ phủ màu sRGB</div>
+          <div class="spec-kpi-val txt-ok" style="font-size:19px">${d.srgb}% sRGB</div>
+          <div class="txt-sec" style="font-size:12px">DCI-P3 ${d.p3}% · AdobeRGB ${d.adobe}%</div>
+        </div>
+        <div class="spec-kpi-box" style="background:var(--bg-subtle)">
+          <div class="kicker">Độ sâu màu & Điểm trắng</div>
+          <div class="spec-kpi-val" style="font-size:19px">${d.bit}-bit</div>
+          <div class="txt-sec" style="font-size:12px">White Point ${d.whiteK}K</div>
+        </div>
+      </div>
+    </section>`;
+}
+
+
+/* ==========================================================================
+   6. RENDER 4 PHƯƠNG ÁN THIẾT KẾ KHÁC BIỆT HOÀN TOÀN VỀ BỐ CỤC
+   ========================================================================== */
+
+/* ---------- PHƯƠNG ÁN 01: SWISS INSTRUMENT (NÂNG CẤP TỪ BẢN GỐC) ---------- */
+function renderDesign1() {
+  const isOv = STATE.page === 'overview';
+  const mainBody = isOv ? `
+    <!-- Khối Điểm sức khỏe + 5 Thước đo mảnh -->
+    <section class="d1-sheet d1-hud d1-verdict">
+      <div class="d1-score-col">
+        <div>
+          <div class="kicker">Chỉ số sức khỏe hệ thống</div>
+          <div style="display:flex;align-items:baseline;gap:6px;margin:10px 0 12px">
+            <span class="d1-score-big">${HW.score}</span>
+            <span class="mono-num txt-muted" style="font-size:13px">/ 100</span>
+          </div>
+          ${segHtml(16, 15, 'ok')}
+        </div>
+        <div>${statusDot('ok', 'SMART, Driver & Cảm biến', 'Đạt chuẩn')}</div>
+      </div>
+
+      <div class="d1-meters-col">
+        <div class="d1-meter-row">
+          <span class="st-inline">${ico('disk')} <span>Ổ cứng</span></span>
+          ${segHtml(10, 9, 'ok')}
+          <span class="mono-num txt-sec" style="font-size:12px;text-align:right">Trung bình 96% · 2 ổ NVMe tốt</span>
+        </div>
+        <div class="d1-meter-row">
+          <span class="st-inline">${ico('temp')} <span>Nhiệt độ</span></span>
+          ${segHtml(10, 8, 'ok')}
+          <span class="mono-num txt-sec" style="font-size:12px;text-align:right">CPU <span data-live="cpuTemp">${LIVE.cpuTemp}°C</span> · GPU <span data-live="gpuTemp">${LIVE.gpuTemp}°C</span> · Mát</span>
+        </div>
+        <div class="d1-meter-row">
+          <span class="st-inline">${ico('shield')} <span>Driver & BIOS</span></span>
+          ${segHtml(10, 10, 'ok')}
+          <span class="mono-num txt-sec" style="font-size:12px;text-align:right">Đủ 100% Driver · BIOS mở</span>
+        </div>
+        <div class="d1-meter-row">
+          <span class="st-inline">${ico('battery')} <span>Pin & Nguồn</span></span>
+          ${segHtml(10, 8, 'warn')}
+          <span class="mono-num txt-warn" style="font-size:12px;text-align:right">Pin 75% · Sức khỏe 83.4%</span>
+        </div>
+        <div class="d1-meter-row">
+          <span class="st-inline">${ico('fan')} <span>Tản nhiệt</span></span>
+          ${segHtml(10, 9, 'ok')}
+          <span class="mono-num txt-sec" style="font-size:12px;text-align:right"><span data-live="fanCpu">${LIVE.fanCpu.toLocaleString('vi-VN')}</span> RPM · Êm</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ma trận 6 linh kiện chính ghép khít bằng Hairline 1px (Không card rời rạc) -->
+    <section class="d1-sheet">
+      <div class="d1-sec-head">
+        <h3>Cấu hình phần cứng nhận diện trực tiếp</h3>
+        <span class="kicker">Bấm vào từng ô để mở thông số sâu</span>
+      </div>
+      <div class="d1-matrix">
+        <button class="d1-cell" data-goto-spec="cpu">
+          <div class="d1-cell-top"><span class="kicker">01 · Vi xử lý</span><span class="mono-num txt-sec" style="font-size:11.5px" data-live="cpuTemp">${LIVE.cpuTemp}°C</span></div>
+          <div class="d1-cell-val">${HW.cpu.name}</div>
+          <div class="d1-cell-sub">${HW.cpu.cores} nhân / ${HW.cpu.threads} luồng · <span class="mono-num" data-live="cpuClock">${LIVE.cpuClock.toFixed(2)} GHz</span></div>
+        </button>
+        <button class="d1-cell" data-goto-spec="ram">
+          <div class="d1-cell-top"><span class="kicker">02 · Bộ nhớ RAM</span><span class="mono-num txt-ok" style="font-size:11.5px">+1 khe trống</span></div>
+          <div class="d1-cell-val">${HW.ram.totalGb} GB ${HW.ram.gen}-${HW.ram.speed}</div>
+          <div class="d1-cell-sub">${HW.ram.channel} · 8GB Hàn + 8GB Rời</div>
+        </button>
+        <button class="d1-cell" data-goto-spec="gpu">
+          <div class="d1-cell-top"><span class="kicker">03 · Đồ họa</span><span class="mono-num txt-sec" style="font-size:11.5px" data-live="gpuTemp">${LIVE.gpuTemp}°C</span></div>
+          <div class="d1-cell-val">GeForce RTX 3050 Laptop</div>
+          <div class="d1-cell-sub">4 GB GDDR6 + Intel Iris Xe</div>
+        </button>
+        <button class="d1-cell" data-goto-spec="display">
+          <div class="d1-cell-top"><span class="kicker">04 · Màn hình</span><span class="mono-num txt-ok" style="font-size:11.5px">${STATE.dispHz} Hz</span></div>
+          <div class="d1-cell-val">15.6" FHD IPS · 99% sRGB</div>
+          <div class="d1-cell-sub">${HW.display.name}</div>
+        </button>
+        <button class="d1-cell" data-goto-spec="battery">
+          <div class="d1-cell-top"><span class="kicker">05 · Pin & Sạc</span><span class="mono-num txt-warn" style="font-size:11.5px">83.4% Health</span></div>
+          <div class="d1-cell-val">46.7 / 56.0 Wh · AC +<span data-live="batW">${LIVE.batW.toFixed(1)}</span>W</div>
+          <div class="d1-cell-sub">${HW.battery.cycles} chu kỳ · Chai 16.6%</div>
+        </button>
+        <button class="d1-cell" data-goto-spec="board">
+          <div class="d1-cell-top"><span class="kicker">06 · Bo mạch & OS</span><span class="mono-num txt-sec" style="font-size:11.5px">UEFI</span></div>
+          <div class="d1-cell-val">ASUS ${HW.board.model}</div>
+          <div class="d1-cell-sub">BIOS ${HW.board.biosVer} · Win 11 Bản quyền</div>
+        </button>
+      </div>
+    </section>
+
+    <!-- Hàng dưới: Ổ cứng SMART + Cần chú ý -->
+    <div class="d1-split-2">
+      <section class="d1-sheet">
+        <div class="d1-sec-head"><h3>Sức khỏe lưu trữ (SMART)</h3><span class="kicker">${HW.disks.length} ổ vật lý</span></div>
+        ${HW.disks.map((d, i) => `
+          <button class="d1-cell" data-goto-spec="storage" style="width:100%;border-right:0;flex-direction:row;align-items:center;justify-content:space-between;gap:14px">
+            <div style="min-width:0;flex:1">
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="kicker mono-num">0${i+1}</span>
+                <b style="font-size:13.5px">${d.letter} ${d.name}</b>
+              </div>
+              <div class="txt-muted mono-num" style="font-size:11.5px;margin-top:2px">${d.kind} · ${d.cap} (Trống ${d.freeGb} GB) · ${d.temp}°C</div>
+            </div>
+            <div style="width:128px;flex-shrink:0">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+                <span class="txt-sec">Health</span><b class="mono-num">${d.health}%</b>
+              </div>
+              <div class="meter-track"><i class="meter-fill ok" style="width:${d.health}%"></i></div>
+            </div>
+          </button>
+        `).join('')}
+      </section>
+
+      <section class="d1-sheet">
+        <div class="d1-sec-head"><h3>Ghi chú kiểm định</h3><span class="kicker">1 lưu ý nhẹ</span></div>
+        <div style="padding:4px 16px">
+          ${HW.alerts.map(a => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border-subtle)">
+              <div style="display:flex;align-items:flex-start;gap:10px;min-width:0">
+                <i class="st-dot ${a.tone}" style="margin-top:6px"></i>
+                <div>
+                  <b style="font-size:13px;display:block">${a.title}</b>
+                  <span class="txt-sec" style="font-size:12px;line-height:1.45;display:block;margin-top:2px">${a.desc}</span>
+                </div>
+              </div>
+              <button class="btn btn-sm" data-goto-spec="${a.target}">${a.action}</button>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+    </div>
+  ` : `
+    <div class="d1-sheet" style="margin-bottom:2px">
+      <div class="d1-subnav">
+        <div class="d1-subtabs" role="tablist">
+          ${SPEC_TABS.map(t => `<button class="d1-subtab" role="tab" aria-selected="${STATE.specTab===t.id}" data-spec-tab="${t.id}">${t.label}</button>`).join('')}
+        </div>
+        <button class="btn btn-ghost btn-sm" data-fault-note>Ghi chú lỗi linh kiện</button>
+      </div>
+    </div>
+    ${renderSpecDetailContent()}
+  `;
+
+  return `
+    <div class="d1-shell">
+      <aside class="d1-side">
+        <div class="d1-brand">
+          <span class="d1-logo-mark">${ico('logo')}</span>
+          <div class="d1-brand-txt"><b>LapDoctor Pro</b><small>${HW.store}</small></div>
+        </div>
+        ${['Chẩn đoán', 'Kiểm định', 'Kỹ thuật'].map(grp => `
+          <div class="d1-nav-grp">
+            <div class="d1-nav-lbl">${grp}</div>
+            ${NAV_ITEMS.filter(n => n.grp === grp).map(n => `
+              <button class="d1-nav-btn ${!n.active ? 'is-demo-disabled' : ''}" data-nav="${n.id}" ${STATE.page === n.id ? 'aria-current="page"' : ''}>
+                <span style="display:inline-flex;align-items:center;gap:9px">${ico(n.ico, 'ico-lg')} ${n.label}</span>
+              </button>
+            `).join('')}
+          </div>
+        `).join('')}
+        <div class="d1-side-foot">
+          <div class="d1-store-line">
+            <div><b style="display:block;color:var(--text-primary)">${HW.store}</b><span class="mono-num txt-muted" style="font-size:10.5px">S/N: ${HW.serial}</span></div>
+            <span class="st-dot ok" title="Đã kết nối cảm biến"></span>
+          </div>
+        </div>
+      </aside>
+
+      <div class="d1-main">
+        <header class="d1-topbar">
+          <div class="d1-top-title">
+            <h1>${isOv ? 'Tổng quan hệ thống' : 'Thông số kỹ thuật'}</h1>
+            <span>${HW.machine} · ${HW.os}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            ${statusDot('ok', 'Live Sensor')}
+            <button class="btn btn-sm" data-refresh>${ico('refresh')} Quét lại</button>
+            <button class="btn btn-sm btn-pri" data-export>${ico('report')} Xuất phiếu kiểm định</button>
+          </div>
+        </header>
+        <main class="d1-body">${mainBody}</main>
+      </div>
+    </div>`;
+}
+
+
+/* ---------- PHƯƠNG ÁN 02: COMMERCIAL STUDIO (THƯƠNG MẠI DỊU MẮT & MASTER-DETAIL) ---------- */
+function renderDesign2() {
+  const isOv = STATE.page === 'overview';
+  const r = 31, circ = 2 * Math.PI * r, dash = (HW.score / 100) * circ;
+
+  const mainContent = isOv ? `
+    <section class="d2-hero-banner">
+      <div class="d2-ring-wrap">
+        <svg class="d2-ring-svg" viewBox="0 0 76 76" aria-hidden="true">
+          <circle cx="38" cy="38" r="${r}" fill="none" stroke="var(--bg-elevated)" stroke-width="5.5"></circle>
+          <circle cx="38" cy="38" r="${r}" fill="none" stroke="var(--status-ok)" stroke-width="5.5"
+            stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 38 38)"></circle>
+          <text x="38" y="43" text-anchor="middle" fill="var(--text-primary)" font-family="var(--font-mono)" font-size="19" font-weight="600">${HW.score}</text>
+        </svg>
+        <div class="d2-hero-copy">
+          <div class="kicker">${HW.machine} · S/N ${HW.serial}</div>
+          <h1>${HW.verdictTitle}</h1>
+          <p>${HW.verdictNote}</p>
+          <div class="d2-pillars">
+            ${statusDot('ok', 'Ổ cứng 94% & 98%')}
+            ${statusDot('ok', `Nhiệt độ mát (${LIVE.cpuTemp}°C)`)}
+            ${statusDot('ok', 'Đủ 100% Driver & BIOS mở')}
+            ${statusDot('warn', 'Pin 83.4% (287 chu kỳ)')}
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+        <button class="btn btn-pri" data-export>${ico('report')} Xuất phiếu bàn giao máy</button>
+        <button class="btn btn-ghost btn-sm" data-refresh>${ico('refresh')} Làm mới cảm biến</button>
+      </div>
+    </section>
+
+    <div class="d2-ov-layout">
+      <section class="d2-card">
+        <div class="d2-card-h">
+          <h2>Cấu hình linh kiện cốt lõi</h2>
+          <span class="txt-muted" style="font-size:12px">Bấm để kiểm tra chi tiết</span>
+        </div>
+        ${[
+          ['cpu', 'cpu', 'Bộ vi xử lý', HW.cpu.name, `${HW.cpu.cores} nhân / ${HW.cpu.threads} luồng`, `${LIVE.cpuTemp}°C · ${LIVE.cpuClock.toFixed(2)} GHz`],
+          ['ram', 'ram', 'Bộ nhớ RAM', `${HW.ram.totalGb} GB ${HW.ram.gen}-${HW.ram.speed}`, '8GB Hàn + 8GB Rời (+1 khe trống)', `Đang dùng ${LIVE.ramUsed.toFixed(1)} GB`],
+          ['gpu', 'gpu', 'Card đồ họa', 'NVIDIA GeForce RTX 3050', '4 GB GDDR6 + Intel Iris Xe', `${LIVE.gpuTemp}°C · ${LIVE.gpuPower.toFixed(1)} W`],
+          ['display', 'display', 'Màn hình', '15.6" FHD 144Hz IPS', HW.display.name, '98.6% sRGB · Đúng 144Hz'],
+          ['board', 'board', 'Mainboard & OS', `ASUS ${HW.board.model}`, HW.os, 'Bản quyền OEM · UEFI']
+        ].map(([tab, ic, lbl, val, sub, right]) => `
+          <button class="d2-hw-row" data-goto-spec="${tab}">
+            <span class="d2-hw-ico">${ico(ic)}</span>
+            <div style="min-width:0">
+              <div style="font-size:11.5px;color:var(--text-muted)">${lbl}</div>
+              <b style="font-size:13.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${val}</b>
+            </div>
+            <span class="txt-sec" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sub}</span>
+            <span class="mono-num" style="font-size:12px;font-weight:500;color:var(--text-primary)">${right}</span>
+          </button>
+        `).join('')}
+      </section>
+
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <section class="d2-card">
+          <div class="d2-card-h"><h2>Ổ cứng & Pin</h2><button class="btn btn-ghost btn-sm" data-goto-spec="storage">Chi tiết ${ico('arrowR')}</button></div>
+          ${HW.disks.map(d => `
+            <div style="padding:9px 0;border-bottom:1px solid var(--border-subtle)">
+              <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px">
+                <b>${d.letter} ${d.name}</b>
+                <span class="mono-num txt-ok" style="font-weight:600">${d.health}%</span>
+              </div>
+              <div class="meter-track"><i class="meter-fill ok" style="width:${d.health}%"></i></div>
+              <div class="txt-muted mono-num" style="font-size:11.5px;margin-top:4px">${d.cap} · Trống ${d.freeGb} GB · Đã chạy ${d.hours.toLocaleString('vi-VN')}h</div>
+            </div>
+          `).join('')}
+          <div style="padding-top:11px">
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px">
+              <b>Pin ASUS Li-ion (${HW.battery.charge}% đang sạc)</b>
+              <span class="mono-num txt-warn" style="font-weight:600">${HW.battery.health}% Health</span>
+            </div>
+            <div class="meter-track"><i class="meter-fill warn" style="width:${HW.battery.health}%"></i></div>
+            <div class="txt-muted mono-num" style="font-size:11.5px;margin-top:4px">46.720 / 56.000 mWh · ${HW.battery.cycles} chu kỳ sạc</div>
+          </div>
+        </section>
+
+        <section class="d2-card" style="background:var(--bg-subtle)">
+          <div class="kicker" style="margin-bottom:6px">Khuyến nghị kỹ thuật</div>
+          <b style="font-size:13.5px;display:block">${HW.alerts[0].title}</b>
+          <p class="txt-sec" style="font-size:12.5px;margin-top:4px">${HW.alerts[0].desc}</p>
+        </section>
+      </div>
+    </div>
+  ` : `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:12px">
+      <div>
+        <div class="kicker">${HW.machine}</div>
+        <h1 style="font-family:var(--font-display);font-size:21px;font-weight:700;letter-spacing:-0.02em">Hồ sơ thông số linh kiện</h1>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-sm" data-fault-note>Ghi nhận lỗi</button>
+        <button class="btn btn-sm btn-pri" data-export>${ico('report')} Xuất phiếu kiểm định</button>
+      </div>
+    </div>
+
+    <!-- Bố cục Master-Detail đặc trưng của Thiết kế 02: Luôn thấy toàn bộ 7 linh kiện bên trái -->
+    <div class="d2-master-detail">
+      <nav class="d2-master-list" role="tablist" aria-label="Danh sách linh kiện">
+        ${SPEC_TABS.map(t => `
+          <button class="d2-m-item" role="tab" aria-selected="${STATE.specTab===t.id}" data-spec-tab="${t.id}">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0">
+              <span style="color:${STATE.specTab===t.id ? 'var(--accent)' : 'var(--text-muted)'}">${ico(t.ico, 'ico-lg')}</span>
+              <div style="min-width:0"><b>${t.label}</b><small>${t.short}</small></div>
+            </div>
+            <span class="mono-num txt-sec" style="font-size:11px">${t.metric()}</span>
+          </button>
+        `).join('')}
+      </nav>
+      <div>${renderSpecDetailContent()}</div>
+    </div>
+  `;
+
+  return `
+    <div class="d2-shell">
+      <aside class="d2-side">
+        <div style="display:flex;align-items:center;gap:9px;padding:0 6px 14px">
+          <span class="d1-logo-mark" style="background:var(--accent);color:var(--accent-fg)">${ico('logo')}</span>
+          <div><b style="font-family:var(--font-display);font-size:14.5px;display:block">LapDoctor</b><small class="txt-muted" style="font-size:11px">${HW.store}</small></div>
+        </div>
+        <div class="d2-machine-badge">
+          <span class="kicker">Thiết bị đang đo</span>
+          <b>ASUS TUF F15</b>
+          <small>Core i7-12700H · RTX 3050</small>
+        </div>
+        ${NAV_ITEMS.map(n => `
+          <button class="d2-nav-item" data-nav="${n.id}" ${STATE.page===n.id ? 'aria-current="page"' : ''} style="${!n.active ? 'opacity:0.5' : ''}">
+            ${ico(n.ico, 'ico-lg')} <span>${n.label}</span>
+          </button>
+        `).join('')}
+        <div style="margin-top:auto;padding:12px 8px 0;border-top:1px solid var(--border-subtle);font-size:11.5px;color:var(--text-muted)">
+          Chế độ kiểm định thương mại<br><b style="color:var(--text-secondary)">${HW.store}</b>
+        </div>
+      </aside>
+      <main class="d2-main">${mainContent}</main>
+    </div>`;
+}
+
+
+/* ---------- PHƯƠNG ÁN 03: LINEAR / RAYCAST WORKBENCH (KỸ THUẬT VIÊN TỐC ĐỘ CAO) ---------- */
+function renderDesign3() {
+  const isOv = STATE.page === 'overview';
+  const bodyHtml = isOv ? `
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;flex-wrap:wrap;gap:10px">
+      <div>
+        <h1 style="font-size:17px;font-weight:600;letter-spacing:-0.015em">${HW.machine}</h1>
+        <span class="txt-sec" style="font-size:12.5px">S/N: <span class="mono">${HW.serial}</span> · BIOS ${HW.board.biosVer} · Uptime ${HW.uptime}</span>
+      </div>
+      <div style="display:flex;gap:14px;align-items:center">
+        ${statusDot('ok', `Điểm tổng kết: ${HW.score}/100`)}
+      </div>
+    </div>
+
+    <!-- Dải 5 số liệu Live siêu sạch -->
+    <section class="d3-strip">
+      <div class="d3-strip-cell">
+        <span class="kicker">Điểm kiểm định</span>
+        <span class="d3-strip-val txt-ok">${HW.score}<small class="txt-muted" style="font-size:12px;font-weight:400">/100</small></span>
+        <span class="txt-sec" style="font-size:11.5px">Đạt chuẩn bàn giao</span>
+      </div>
+      <div class="d3-strip-cell">
+        <span class="kicker">CPU Package</span>
+        <span class="d3-strip-val" data-live="cpuTemp">${LIVE.cpuTemp}°C</span>
+        <span class="txt-sec mono-num" style="font-size:11.5px"><span data-live="cpuLoad">${LIVE.cpuLoad}%</span> · <span data-live="cpuClock">${LIVE.cpuClock.toFixed(2)} GHz</span></span>
+      </div>
+      <div class="d3-strip-cell">
+        <span class="kicker">GPU RTX 3050</span>
+        <span class="d3-strip-val" data-live="gpuTemp">${LIVE.gpuTemp}°C</span>
+        <span class="txt-sec mono-num" style="font-size:11.5px"><span data-live="gpuLoad">${LIVE.gpuLoad}%</span> · <span data-live="gpuPower">${LIVE.gpuPower.toFixed(1)} W</span></span>
+      </div>
+      <div class="d3-strip-cell">
+        <span class="kicker">RAM DDR5-4800</span>
+        <span class="d3-strip-val"><span data-live="ramUsed">${LIVE.ramUsed.toFixed(1)}</span><small class="txt-muted" style="font-size:12px">/16GB</small></span>
+        <span class="txt-sec" style="font-size:11.5px">Dual · Còn 1 khe trống</span>
+      </div>
+      <div class="d3-strip-cell">
+        <span class="kicker">Pin & Nguồn AC</span>
+        <span class="d3-strip-val">83.4%</span>
+        <span class="txt-sec mono-num" style="font-size:11.5px">Sạc +<span data-live="batW">${LIVE.batW.toFixed(1)}</span> W</span>
+      </div>
+    </section>
+
+    <!-- Biên bản nghiệm thu phần cứng dạng bảng phẳng (Quét mắt toàn bộ máy trong 4 giây!) -->
+    <section class="d3-audit-box">
+      <div class="d3-audit-row d3-audit-head">
+        <span>Hạng mục</span>
+        <span>Linh kiện nhận diện</span>
+        <span>Thông số đo thực tế</span>
+        <span>Đánh giá</span>
+        <span style="text-align:right">Thao tác</span>
+      </div>
+      ${[
+        ['Vi xử lý (CPU)', HW.cpu.name, `${HW.cpu.cores}C/${HW.cpu.threads}T · Base 2.30 GHz · L3 24 MB`, 'ok', 'Hoạt động tốt', 'cpu'],
+        ['Bộ nhớ RAM', '16 GB DDR5-4800 Dual Channel', '8GB Onboard Samsung + 8GB Kingston + 1 Trống', 'ok', 'Nâng cấp được', 'ram'],
+        ['Đồ họa (GPU)', 'RTX 3050 Laptop (4GB) + Iris Xe', `Driver ${HW.gpus[0].driver} · Optimus`, 'ok', 'Đủ Driver', 'gpu'],
+        ['Ổ cứng #1 (OS)', 'C: Samsung PM9A1 512GB NVMe Gen4', 'Health 94% · 2.184 giờ · Ghi 18.4 TB · 41°C', 'ok', 'Rất tốt (94%)', 'storage'],
+        ['Ổ cứng #2 (Data)', 'D: WD Black SN770 1TB NVMe Gen4', 'Health 98% · 840 giờ · Ghi 6.2 TB · 38°C', 'ok', 'Như mới (98%)', 'storage'],
+        ['Màn hình (EDID)', '15.6" AUO B156HAN08.4 (1920×1080)', `${STATE.dispHz}/144 Hz · 98.6% sRGB · 8-bit`, 'ok', 'Chuẩn màu', 'display'],
+        ['Pin & Sạc AC', 'ASUS Li-ion 56.0 Wh (Thực tế 46.7 Wh)', 'Chai 16.6% · 287 chu kỳ · Sạc AC ổn định', 'warn', 'Chai nhẹ', 'battery'],
+        ['Mainboard & BIOS', 'ASUS FX507ZC4 · BIOS 320', 'UEFI · Secure Boot · TPM 2.0 · BIOS không khóa', 'ok', 'An toàn', 'board']
+      ].map(([cat, name, spec, tone, st, target]) => `
+        <div class="d3-audit-row">
+          <span class="txt-sec" style="font-weight:500">${cat}</span>
+          <b>${name}</b>
+          <span class="mono-num txt-sec" style="font-size:12px">${spec}</span>
+          <span>${statusDot(tone, st)}</span>
+          <div style="text-align:right"><button class="btn btn-ghost btn-sm" data-goto-spec="${target}">Mở ${ico('arrowR')}</button></div>
+        </div>
+      `).join('')}
+    </section>
+  ` : `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+      <div class="seg-ctrl" role="tablist" style="padding:3px;background:var(--bg-surface)">
+        ${SPEC_TABS.map((t, i) => `
+          <button role="tab" aria-selected="${STATE.specTab===t.id}" data-spec-tab="${t.id}" style="padding:5px 11px;font-family:var(--font-sans);font-size:12.5px">
+            <span class="mono txt-muted" style="font-size:10.5px;margin-right:4px">${i+1}</span>${t.label}
+          </button>
+        `).join('')}
+      </div>
+      <button class="btn btn-sm" data-fault-note>Ghi chú lỗi kỹ thuật</button>
+    </div>
+    ${renderSpecDetailContent()}
+  `;
+
+  return `
+    <div class="d3-shell">
+      <header class="d3-cmdbar">
+        <div class="d3-crumb">
+          <b>${HW.store}</b> <span>/</span> <span>FX507ZC4</span> <span>/</span> <b>${isOv ? 'Tổng quan' : 'Thông số'}</b>
+        </div>
+        <div class="d3-tele-pills">
+          <span>CPU <b data-live="cpuTemp">${LIVE.cpuTemp}°C</b></span>
+          <span>GPU <b data-live="gpuTemp">${LIVE.gpuTemp}°C</b></span>
+          <span>RAM <b data-live="ramUsed">${LIVE.ramUsed.toFixed(1)}G</b></span>
+          <span>FAN <b data-live="fanCpu">${LIVE.fanCpu}</b> RPM</span>
+          <span>AC <b>+<span data-live="batW">${LIVE.batW.toFixed(1)}</span>W</b></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <button class="btn btn-ghost btn-sm" data-refresh>${ico('refresh')} Quét lại</button>
+          <button class="btn btn-pri btn-sm" data-export>Xuất phiếu</button>
+        </div>
+      </header>
+
+      <div class="d3-workspace">
+        <aside class="d3-rail">
+          ${NAV_ITEMS.map(n => `
+            <button class="d3-rail-btn" data-nav="${n.id}" ${STATE.page===n.id ? 'aria-current="page"' : ''} style="${!n.active ? 'opacity:0.48' : ''}">
+              <span style="display:inline-flex;align-items:center;gap:8px">${ico(n.ico)} ${n.label}</span>
+              <span class="d3-kbd">${n.kbd}</span>
+            </button>
+          `).join('')}
+        </aside>
+        <main class="d3-content">${bodyHtml}</main>
+      </div>
+    </div>`;
+}
+
+
+/* ---------- PHƯƠNG ÁN 04: SWISS MONOLITH / EDITORIAL SPEC SHEET (KHÔNG SIDEBAR DỌC) ---------- */
+function renderDesign4() {
+  const isOv = STATE.page === 'overview';
+  const pageHtml = isOv ? `
+    <!-- CHƯƠNG 01: TỔNG KẾT SỨC KHỎE -->
+    <section class="d4-chapter">
+      <div class="d4-ch-grid">
+        <div>
+          <div class="d4-ch-num">01 / Đánh giá tổng thể</div>
+          <h2 class="d4-ch-title">Chỉ số kiểm định</h2>
+          <p class="d4-ch-note">Tổng hợp tự động từ SMART ổ cứng, dung lượng pin thực tế và trình điều khiển Windows.</p>
+        </div>
+        <div class="d1-sheet d4-score-card">
+          <div class="d4-score-left">
+            <div class="mono-num" style="font-size:52px;font-weight:700;line-height:0.9;letter-spacing:-0.04em">${HW.score}</div>
+            <div class="kicker" style="margin-top:8px">Thang điểm 100 · Đạt</div>
+          </div>
+          <div class="d4-score-pillars">
+            <div><span class="kicker">Lưu trữ NVMe</span><div style="margin-top:3px">${statusDot('ok', '94% & 98% · Không lỗi khối')}</div></div>
+            <div><span class="kicker">Nhiệt độ vận hành</span><div style="margin-top:3px">${statusDot('ok', `CPU ${LIVE.cpuTemp}°C · GPU ${LIVE.gpuTemp}°C`)}</div></div>
+            <div><span class="kicker">Trình điều khiển & BIOS</span><div style="margin-top:3px">${statusDot('ok', 'Đủ 100% Driver · BIOS mở')}</div></div>
+            <div><span class="kicker">Pin Li-ion</span><div style="margin-top:3px">${statusDot('warn', 'Sức khỏe 83.4% (Chai 16.6%)')}</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHƯƠNG 02: BẢNG CẤU HÌNH ĐỊNH DANH -->
+    <section class="d4-chapter">
+      <div class="d4-ch-grid">
+        <div>
+          <div class="d4-ch-num">02 / Hồ sơ cấu hình</div>
+          <h2 class="d4-ch-title">Linh kiện phần cứng</h2>
+          <p class="d4-ch-note">Bấm vào dòng linh kiện bất kỳ để mở trang đo đạc thông số chuyên sâu.</p>
+        </div>
+        <div class="d1-sheet">
+          ${[
+            ['01', 'Vi xử lý (CPU)', HW.cpu.name, `${HW.cpu.coreDesc} · ${LIVE.cpuClock.toFixed(2)} GHz`, 'cpu'],
+            ['02', 'Bộ nhớ (RAM)', `${HW.ram.totalGb} GB ${HW.ram.gen}-${HW.ram.speed}`, HW.ram.summary, 'ram'],
+            ['03', 'Đồ họa (GPU)', HW.gpus[0].name, '4 GB GDDR6 rời + Intel Iris Xe tích hợp', 'gpu'],
+            ['04', 'Màn hình (LCD)', `${HW.display.inches}" FHD ${STATE.dispHz}Hz`, `${HW.display.name} · ${HW.display.srgb}% sRGB`, 'display'],
+            ['05', 'Bo mạch & OS', `ASUS ${HW.board.model}`, `${HW.os} · Bản quyền số OEM`, 'board']
+          ].map(([num, lbl, main, sub, tab]) => `
+            <button class="d4-hw-line" data-goto-spec="${tab}">
+              <span class="mono-num txt-muted" style="font-size:11.5px">${num}</span>
+              <span class="txt-sec" style="font-size:12.5px">${lbl}</span>
+              <b style="font-size:13.5px">${main}</b>
+              <span class="txt-sec" style="font-size:12.5px">${sub}</span>
+              <span class="txt-muted">${ico('arrowR')}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+
+    <!-- CHƯƠNG 03: LƯU TRỮ & LƯU Ý -->
+    <section class="d4-chapter" style="margin-bottom:0">
+      <div class="d4-ch-grid">
+        <div>
+          <div class="d4-ch-num">03 / Lưu trữ & Ghi chú</div>
+          <h2 class="d4-ch-title">Ổ cứng & Khuyến nghị</h2>
+          <p class="d4-ch-note">Đọc trực tiếp từ NVMe Health Log và bộ đếm chu kỳ Pin.</p>
+        </div>
+        <div class="spec-2col">
+          ${HW.disks.map(d => `
+            <div class="d1-sheet" style="padding:16px 18px">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
+                <b>${d.letter} ${d.name}</b>
+                <span class="mono-num txt-ok" style="font-weight:700">${d.health}%</span>
+              </div>
+              <div class="meter-track" style="margin-bottom:8px"><i class="meter-fill ok" style="width:${d.health}%"></i></div>
+              <div class="mono-num txt-sec" style="font-size:11.5px">${d.kind} · Đã ghi ${d.tbw} TB · ${d.hours.toLocaleString('vi-VN')} giờ · ${d.temp}°C</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </section>
+  ` : `
+    <div class="d4-spec-index" role="tablist">
+      ${SPEC_TABS.map((t, idx) => `
+        <button class="d4-idx-btn" role="tab" aria-selected="${STATE.specTab===t.id}" data-spec-tab="${t.id}">
+          <span class="mono-num" style="opacity:0.65;margin-right:5px">0${idx+1}</span>${t.label}
+        </button>
+      `).join('')}
+    </div>
+    ${renderSpecDetailContent()}
+  `;
+
+  return `
+    <div class="d4-shell">
+      <header class="d4-masthead">
+        <div class="d4-mast-inner">
+          <div class="d4-mast-top">
+            <div class="d4-title-blk">
+              <div class="kicker">${HW.store} · Biên bản chẩn đoán phần cứng</div>
+              <h1>${HW.machine}</h1>
+              <div class="d4-meta-line">S/N: ${HW.serial} · BIOS ${HW.board.biosVer} · ${HW.os}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding-top:4px">
+              <button class="btn btn-sm" data-refresh>${ico('refresh')} Quét lại</button>
+              <button class="btn btn-sm btn-pri" data-export>${ico('report')} Xuất hồ sơ PDF / HTML</button>
+            </div>
+          </div>
+          <div class="d4-nav-bar">
+            <nav class="d4-nav-links" aria-label="Điều hướng chính">
+              ${NAV_ITEMS.map(n => `
+                <button class="d4-nav-link" data-nav="${n.id}" ${STATE.page===n.id ? 'aria-current="page"' : ''} style="${!n.active ? 'opacity:0.45' : ''}">
+                  ${n.label}
+                </button>
+              `).join('')}
+            </nav>
+            <div class="mono-num txt-sec" style="font-size:11.5px;padding:8px 0">
+              LIVE: CPU <b data-live="cpuTemp">${LIVE.cpuTemp}°C</b> · GPU <b data-live="gpuTemp">${LIVE.gpuTemp}°C</b> · AC <b>+<span data-live="batW">${LIVE.batW.toFixed(1)}</span>W</b>
+            </div>
+          </div>
+        </div>
+      </header>
+      <main class="d4-container">${pageHtml}</main>
+    </div>`;
+}
+
+
+/* ==========================================================================
+   7. ĐIỀU PHỐI RENDER, SỰ KIỆN TƯƠNG TÁC & MÔ PHỎNG SENSOR MƯỢT MÀ
+   ========================================================================== */
+function renderApp() {
+  const html = document.documentElement;
+  html.dataset.design = STATE.design;
+  html.dataset.theme = STATE.theme;
+  html.dataset.accent = STATE.accent;
+
+  document.querySelectorAll('[data-set-design]').forEach(b => b.setAttribute('aria-pressed', b.dataset.setDesign === STATE.design));
+  document.querySelectorAll('[data-set-page]').forEach(b => b.setAttribute('aria-pressed', b.dataset.setPage === STATE.page));
+  document.querySelectorAll('[data-set-theme]').forEach(b => b.setAttribute('aria-pressed', b.dataset.setTheme === STATE.theme));
+  document.querySelectorAll('[data-set-accent]').forEach(b => b.setAttribute('aria-pressed', b.dataset.setAccent === STATE.accent));
+
+  const root = document.getElementById('appRoot');
+  if (STATE.design === 'd1') root.innerHTML = renderDesign1();
+  else if (STATE.design === 'd2') root.innerHTML = renderDesign2();
+  else if (STATE.design === 'd3') root.innerHTML = renderDesign3();
+  else root.innerHTML = renderDesign4();
+}
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+
+  if (btn.dataset.setDesign) { STATE.design = btn.dataset.setDesign; renderApp(); return; }
+  if (btn.dataset.setPage)   { STATE.page = btn.dataset.setPage; renderApp(); return; }
+  if (btn.dataset.setTheme)  { STATE.theme = btn.dataset.setTheme; renderApp(); return; }
+  if (btn.dataset.setAccent) { STATE.accent = btn.dataset.setAccent; renderApp(); return; }
+
+  if (btn.dataset.nav) {
+    const id = btn.dataset.nav;
+    if (id === 'overview' || id === 'specs') {
+      STATE.page = id;
+      renderApp();
+    } else {
+      showToast('Bản xem trước hiện tập trung vào 2 trang: Tổng quan & Thông số.');
+    }
+    return;
+  }
+
+  if (btn.dataset.gotoSpec) {
+    STATE.page = 'specs';
+    STATE.specTab = btn.dataset.gotoSpec;
+    renderApp();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  if (btn.dataset.specTab) {
+    STATE.specTab = btn.dataset.specTab;
+    renderApp();
+    return;
+  }
+
+  if (btn.dataset.kdmUnit) {
+    STATE.kdmUnit = btn.dataset.kdmUnit;
+    renderApp();
+    return;
+  }
+
+  if (btn.hasAttribute('data-toggle-smart')) {
+    STATE.showSmart = !STATE.showSmart;
+    renderApp();
+    return;
+  }
+
+  if (btn.hasAttribute('data-run-kdm')) {
+    showToast('Đã cập nhật kết quả mô phỏng KDiskMark Direct I/O (C:)');
+    return;
+  }
+
+  if (btn.hasAttribute('data-apply-hz')) {
+    const sel = document.getElementById('hzPicker');
+    if (sel) {
+      STATE.dispHz = Number(sel.value);
+      renderApp();
+      showToast(`Đã chuyển màn hình sang ${STATE.dispHz} Hz`);
+    }
+    return;
+  }
+
+  if (btn.hasAttribute('data-test-lcd')) {
+    showToast('Chức năng Test điểm chết toàn màn hình (sẵn sàng khi ghép vào LapTool.exe)');
+    return;
+  }
+
+  if (btn.dataset.copy) {
+    navigator.clipboard?.writeText(btn.dataset.copy);
+    showToast(`Đã sao chép Serial: ${btn.dataset.copy}`);
+    return;
+  }
+
+  if (btn.hasAttribute('data-refresh')) {
+    showToast('Đã quét lại cảm biến phần cứng & SMART');
+    return;
+  }
+
+  if (btn.hasAttribute('data-export')) {
+    showToast('Xuất phiếu kiểm định khách hàng (HTML / In PDF)');
+    return;
+  }
+
+  if (btn.hasAttribute('data-fault-note')) {
+    showToast('Mở hộp ghi nhận lỗi phần cứng vào biên bản thu mua / kiểm máy');
+    return;
+  }
+
+  if (btn.dataset.fanMode) {
+    STATE.fanMode = btn.dataset.fanMode;
+    if (STATE.fanMode === 'Turbo') { STATE.fan1Pct = 100; STATE.fan2Pct = 100; LIVE.fanCpu = 5400; LIVE.fanGpu = 5200; }
+    else if (STATE.fanMode === 'Silent') { STATE.fan1Pct = 30; STATE.fan2Pct = 28; LIVE.fanCpu = 1800; LIVE.fanGpu = 1600; }
+    else { STATE.fan1Pct = 48; STATE.fan2Pct = 44; LIVE.fanCpu = 2400; LIVE.fanGpu = 2200; }
+    renderApp();
+    showToast(`Chế độ quạt: ${STATE.fanMode}`);
+  }
+});
+
+document.addEventListener('input', (e) => {
+  const rng = e.target.closest('[data-fan-range]');
+  if (!rng) return;
+  const idx = rng.dataset.fanRange;
+  const v = Number(rng.value);
+  STATE.fanMode = 'manual';
+  if (idx === '1') { STATE.fan1Pct = v; LIVE.fanCpu = Math.round(1200 + v * 42); }
+  else { STATE.fan2Pct = v; LIVE.fanGpu = Math.round(1100 + v * 41); }
+  renderApp();
+});
+
+/* Phím tắt nhanh 1-2 để chuyển Tổng quan / Thông số */
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.altKey && ['1','2','3','4'].includes(e.key)) {
+    STATE.design = 'd' + e.key;
+    renderApp();
+  }
+});
+
+/* Mô phỏng cập nhật cảm biến mỗi 1.4s (Chỉ patch DOM số liệu, không giật layout) */
+setInterval(() => {
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  LIVE.cpuLoad  = Math.round(clamp(LIVE.cpuLoad + (Math.random() * 8 - 4), 9, 42));
+  LIVE.cpuClock = +clamp(3.35 + (LIVE.cpuLoad / 100) * 1.15 + (Math.random() * 0.14 - 0.07), 2.8, 4.55).toFixed(2);
+  LIVE.cpuTemp  = Math.round(clamp(48 + LIVE.cpuLoad * 0.22 + (Math.random() * 2 - 1), 47, 63));
+  LIVE.cpuPower = +clamp(16 + LIVE.cpuLoad * 0.42 + (Math.random() * 1.6 - 0.8), 15, 38).toFixed(1);
+  LIVE.gpuLoad  = Math.round(clamp(LIVE.gpuLoad + (Math.random() * 6 - 3), 4, 24));
+  LIVE.gpuTemp  = Math.round(clamp(46 + LIVE.gpuLoad * 0.18, 45, 55));
+  LIVE.gpuPower = +clamp(11 + LIVE.gpuLoad * 0.32, 10.5, 22).toFixed(1);
+  LIVE.batW     = +clamp(33.5 + (Math.random() * 1.8 - 0.9), 31.0, 36.8).toFixed(1);
+  LIVE.threads  = LIVE.threads.map((v, i) => Math.round(clamp(v + (Math.random() * 14 - 7), i >= 12 ? 4 : 8, i >= 12 ? 45 : 68)));
+
+  const pushH = (k, v) => { LIVE.hist[k].push(v); LIVE.hist[k].shift(); };
+  pushH('cpuLoad', LIVE.cpuLoad);
+  pushH('cpuClock', LIVE.cpuClock);
+  pushH('cpuTemp', LIVE.cpuTemp);
+  pushH('cpuPower', LIVE.cpuPower);
+  pushH('gpuTemp', LIVE.gpuTemp);
+
+  document.querySelectorAll('[data-live="cpuLoad"]').forEach(el => el.textContent = LIVE.cpuLoad + '%');
+  document.querySelectorAll('[data-live="cpuClock"]').forEach(el => el.textContent = LIVE.cpuClock.toFixed(2) + ' GHz');
+  document.querySelectorAll('[data-live="cpuTemp"]').forEach(el => el.textContent = LIVE.cpuTemp + '°C');
+  document.querySelectorAll('[data-live="cpuPower"]').forEach(el => el.textContent = LIVE.cpuPower.toFixed(1) + ' W');
+  document.querySelectorAll('[data-live="gpuLoad"]').forEach(el => el.textContent = LIVE.gpuLoad + '%');
+  document.querySelectorAll('[data-live="gpuTemp"]').forEach(el => el.textContent = LIVE.gpuTemp + '°C');
+  document.querySelectorAll('[data-live="gpuPower"]').forEach(el => el.textContent = LIVE.gpuPower.toFixed(1) + ' W');
+  document.querySelectorAll('[data-live="batW"]').forEach(el => el.textContent = LIVE.batW.toFixed(1));
+
+  LIVE.threads.forEach((v, i) => {
+    const valEl = document.querySelector(`[data-th-val="${i}"]`);
+    const barEl = document.querySelector(`[data-th-bar="${i}"]`);
+    if (valEl) valEl.textContent = v;
+    if (barEl) barEl.style.height = v + '%';
+  });
+
+  const spMap = {
+    cpuLoad: [0, 100, ''],
+    cpuClock: [1.0, 5.0, ''],
+    cpuTemp: [30, 95, 'warn'],
+    cpuPower: [0, 90, ''],
+    gpuTemp: [30, 90, '']
+  };
+  Object.keys(spMap).forEach(k => {
+    const wrap = document.querySelector(`[data-spark="${k}"]`);
+    if (wrap) wrap.innerHTML = sparkSvg(LIVE.hist[k], spMap[k][0], spMap[k][1], spMap[k][2]);
+  });
+}, 1400);
+
+renderApp();
+</script>
+</body>
+</html>

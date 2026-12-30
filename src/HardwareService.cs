@@ -4356,8 +4356,8 @@ namespace LapDoctor
             try { ResetAllFanControls(); } catch { }
             try { if (_computer != null) _computer.Close(); } catch { }
             try { if (_storageComputer != null) _storageComputer.Close(); } catch { }
-            foreach (var c in _threadPerfCounters) { try { c.Dispose(); } catch { } }
-            foreach (var c in _threadLoadCounters) { try { c.Dispose(); } catch { } }
+            try { foreach (var c in _threadPerfCounters.ToArray()) { try { if (c != null) c.Dispose(); } catch { } } } catch { }
+            try { foreach (var c in _threadLoadCounters.ToArray()) { try { if (c != null) c.Dispose(); } catch { } } } catch { }
             try { if (_totalCpuUtility != null) _totalCpuUtility.Dispose(); } catch { }
         }
     }
