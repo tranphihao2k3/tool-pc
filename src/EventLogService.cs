@@ -1295,6 +1295,11 @@ namespace LapDoctor
 
         public Dictionary<string, object> ScanEvents(int days = 30)
         {
+            return ScanFiltered(days, -1);
+        }
+
+        public Dictionary<string, object> ScanFiltered(int days, int eventId)
+        {
             if (days < 1) days = 7;
             if (days > 365) days = 365;
             long ms = (long)days * 86400L * 1000L;
@@ -1312,66 +1317,48 @@ namespace LapDoctor
             bool hasRamHardwareHit = false;
             bool hasOom2004 = false;
 
-            // 1. System Log XPath — bao phủ đầy đủ nhóm lỗi nguồn, Fast Startup, nhiệt, WHEA, GPU, ổ đĩa/StorPort, USB/Bluetooth, Wi-Fi & Dịch vụ
-            string sysQuery =
-                "*[System[TimeCreated[timediff(@SystemTime) <= " + ms + "] and (" +
-                "(Provider[@Name='Microsoft-Windows-Kernel-Power'] and (EventID=41 or EventID=109 or EventID=137)) or " +
-                "(Provider[@Name='Microsoft-Windows-Kernel-Boot'] and EventID=29) or " +
-                "(Provider[@Name='Microsoft-Windows-HAL'] and (EventID=12 or EventID=13)) or " +
-                "(Provider[@Name='EventLog'] and EventID=6008) or " +
-                "(Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting' or @Name='BugCheck'] and (EventID=1000 or EventID=1001)) or " +
-                "(Provider[@Name='volmgr'] and (EventID=46 or EventID=161)) or " +
-                "(Provider[@Name='Microsoft-Windows-Kernel-Thermal' or @Name='Microsoft-Windows-Kernel-Power'] and (EventID=86 or EventID=87 or EventID=88)) or " +
-                "(Provider[@Name='Microsoft-Windows-Kernel-Processor-Power'] and EventID=37) or " +
-                "(Provider[@Name='ACPI'] and (EventID=13 or EventID=15)) or " +
-                "(Provider[@Name='Microsoft-Windows-WHEA-Logger'] and (EventID=1 or EventID=17 or EventID=18 or EventID=19 or EventID=20 or EventID=46 or EventID=47)) or " +
-                "(Provider[@Name='Microsoft-Windows-MemoryDiagnostics-Results'] and (EventID=1101 or EventID=1201)) or " +
-                "(Provider[@Name='Microsoft-Windows-TPM-WMI' or @Name='TPM'] and (EventID=14 or EventID=15 or EventID=17 or EventID=1796)) or " +
-                "(Provider[@Name='Display'] and EventID=4101) or " +
-                "(Provider[@Name='nvlddmkm'] and (EventID=0 or EventID=13 or EventID=14 or EventID=153)) or " +
-                "(Provider[@Name='amdkmdag' or @Name='amdwddmg' or @Name='atikmdag' or @Name='igfx' or @Name='igdkmdn64'] and (EventID=2 or EventID=4101)) or " +
-                "(Provider[@Name='disk' or @Name='Disk'] and (EventID=7 or EventID=11 or EventID=51 or EventID=52 or EventID=153 or EventID=154 or EventID=157)) or " +
-                "(Provider[@Name='stornvme' or @Name='storahci' or @Name='iaStorA' or @Name='iaStorAC' or @Name='iaStorVD' or @Name='nvme' or @Name='storport'] and (EventID=129 or EventID=153 or EventID=504 or EventID=513 or EventID=549)) or " +
-                "(Provider[@Name='Ntfs' or @Name='NTFS'] and (EventID=50 or EventID=55 or EventID=98 or EventID=137 or EventID=140)) or " +
-                "(Provider[@Name='Microsoft-Windows-Resource-Exhaustion-Detector'] and EventID=2004) or " +
-                "(Provider[@Name='NDIS'] and EventID=10400) or " +
-                "(Provider[@Name='BTHUSB' or @Name='BTHMINI'] and (EventID=17 or EventID=18 or EventID=34)) or " +
-                "(Provider[@Name='Microsoft-Windows-Kernel-PnP'] and EventID=411) or " +
-                "(Provider[@Name='Service Control Manager'] and (EventID=7031 or EventID=7034)) or " +
-                "(EventID=5002 or EventID=5005 or EventID=5007 or EventID=5010)" +
-                ")]]";
-
-            ReadLog("System", sysQuery, 260, events, ref hardShutdowns, ref forceBtnOff, ref sleepCrashes, ref hasVolmgr161, ref hasRamHardwareHit, ref hasOom2004);
-
-            // 2. Application Log XPath — App Crash (1000), App Hang (1002), SideBySide (33/59) & WER LiveKernelEvent / BlueScreen (1001)
-            string appQuery =
-                "*[System[TimeCreated[timediff(@SystemTime) <= " + ms + "] and (" +
-                "(Provider[@Name='Application Error'] and EventID=1000) or " +
-                "(Provider[@Name='Application Hang'] and EventID=1002) or " +
-                "(Provider[@Name='SideBySide'] and (EventID=33 or EventID=59)) or " +
-                "(Provider[@Name='Windows Error Reporting'] and EventID=1001)" +
-                ")]]";
-
-            ReadLog("Application", appQuery, 55, events, ref hardShutdowns, ref forceBtnOff, ref sleepCrashes, ref hasVolmgr161, ref hasRamHardwareHit, ref hasOom2004);
-
-            // 3. Sắp xếp mới nhất trước & gộp các đợt bão lỗi trùng nhau trong cùng 1 phút (VD 50 lỗi WHEA 17 / Disk 153 liên tiếp)
-            events.Sort((a, b) => string.Compare((string)b["tsSort"], (string)a["tsSort"], StringComparison.Ordinal));
-            var compact = new List<Dictionary<string, object>>();
+            var issues = new List<string>();
+            var channels = new[] { "System", "Application", "Setup", "Microsoft-Windows-Kernel-PnP/Configuration",
+                "Microsoft-Windows-DriverFrameworks-UserMode/Operational", "Microsoft-Windows-Diagnostics-Performance/Operational" };
+            // Separate levels so a warning flood cannot hide errors. Keep XPath small.
+            foreach (string channel in channels)
+            {
+                var filters = new List<string>();
+                if (eventId >= 0) filters.Add("EventID=" + eventId);
+                else
+                {
+                    filters.Add("Level=1 or Level=2");
+                    filters.Add("Level=3");
+                    if (channel == "Application") filters.Add("(Level=4 or Level=0) and EventID=1001");
+                    if (channel == "System") filters.Add("(Level=4 or Level=0) and (EventID=41 or EventID=109 or EventID=137 or EventID=6008 or EventID=1001 or EventID=1101 or EventID=1201)");
+                }
+                foreach (string filter in filters)
+                {
+                    string query = "*[System[TimeCreated[timediff(@SystemTime) <= " + ms + "] and (" + filter + ")]]";
+                    if (!ReadLog(channel, query, 1500, events, issues, eventId >= 0, ref hardShutdowns, ref forceBtnOff,
+                        ref sleepCrashes, ref hasVolmgr161, ref hasRamHardwareHit, ref hasOom2004)) break;
+                }
+            }
+            int rawCount = events.Count;
+            events.Sort((a,b) => String.CompareOrdinal((string)b["tsSort"], (string)a["tsSort"]));
+            var groups = new Dictionary<Tuple<string,string,string,int,int,string>,Dictionary<string,object>>();
+            var compact = new List<Dictionary<string,object>>();
+            counts["other"] = 0;
             foreach (var ev in events)
             {
-                if (compact.Count > 0)
+                var key = Tuple.Create(((string)ev["tsSort"]).Substring(0,12), (string)ev["log"], (string)ev["provider"],
+                    (int)ev["id"], (int)ev["level"], (string)ev["signature"]);
+                ev.Remove("signature");
+                Dictionary<string,object> prev;
+                if (groups.TryGetValue(key, out prev))
                 {
-                    var prev = compact[compact.Count - 1];
-                    string pMin = ((string)prev["tsSort"]).Substring(0, 12);
-                    string cMin = ((string)ev["tsSort"]).Substring(0, 12);
-                    if (pMin == cMin && (int)prev["id"] == (int)ev["id"] && (string)prev["title"] == (string)ev["title"])
-                    {
-                        int rep = prev.ContainsKey("repeat") ? (int)prev["repeat"] : 1;
-                        prev["repeat"] = rep + 1;
-                        continue;
-                    }
+                    prev["repeat"] = (int)prev["repeat"] + 1;
+                    ((List<string>)prev["records"]).Add((string)ev["record"]);
+                    continue;
                 }
+                groups[key] = ev;
                 ev["repeat"] = 1;
+                ev["records"] = new List<string> { (string)ev["record"] };
                 compact.Add(ev);
                 string catKey = (string)ev["cat"];
                 if (counts.ContainsKey(catKey)) counts[catKey]++;
@@ -1454,10 +1441,14 @@ namespace LapDoctor
                 headline = "Ghi nhận " + events.Count + " cảnh báo hệ thống / driver / ứng dụng trong " + days + " ngày qua (chưa có lỗi sập nguồn cứng).";
             }
 
+            if (eventId >= 0 || issues.Count > 0 || events.Count > 0)
+                headline = "Đã đọc " + rawCount + " bản ghi phù hợp, gộp thành " + events.Count + " mục. Mức lỗi Windows không tự xác nhận hỏng phần cứng.";
+            if (issues.Count > 0 && verdict == "good") verdict = "warn";
             return new Dictionary<string, object>
             {
                 { "ok", true },
                 { "days", days },
+                { "channels", channels }, { "issues", issues }, { "rawCount", rawCount }, { "eventId", eventId },
                 { "total", events.Count },
                 { "verdict", verdict },
                 { "headline", headline },
@@ -1499,11 +1490,45 @@ namespace LapDoctor
             return res;
         }
 
-        private void ReadLog(
-            string logName,
-            string xpath,
-            int maxItems,
-            List<Dictionary<string, object>> output,
+        private static bool CanDiagnose(string provider, int id)
+        {
+            // Event IDs are only meaningful within their provider.
+            switch (provider.ToLowerInvariant())
+            {
+                case "microsoft-windows-kernel-power": return id == 41 || id == 109 || id == 137 || id == 86 || id == 87 || id == 88;
+                case "microsoft-windows-kernel-boot": return id == 29;
+                case "microsoft-windows-hal": return id == 12 || id == 13;
+                case "eventlog": return id == 6008;
+                case "microsoft-windows-wer-systemerrorreporting" : case "bugcheck": return id == 1000 || id == 1001;
+                case "volmgr": return id == 46 || id == 161;
+                case "microsoft-windows-kernel-thermal": return id == 86 || id == 87 || id == 88;
+                case "microsoft-windows-kernel-processor-power": return id == 37;
+                case "acpi": return id == 13 || id == 15;
+                case "microsoft-windows-whea-logger": return id == 1 || id == 17 || id == 18 || id == 19 || id == 20 || id == 46 || id == 47;
+                case "microsoft-windows-memorydiagnostics-results": return id == 1101 || id == 1201;
+                case "microsoft-windows-tpm-wmi" : case "tpm": return id == 14 || id == 15 || id == 17 || id == 1796;
+                case "display": return id == 4101;
+                case "nvlddmkm": return id == 0 || id == 13 || id == 14 || id == 153;
+                case "amdkmdag" : case "amdwddmg" : case "atikmdag" : case "igfx" : case "igdkmdn64": return id == 2 || id == 4101;
+                case "disk": return id == 7 || id == 11 || id == 51 || id == 52 || id == 153 || id == 154 || id == 157;
+                case "stornvme" : case "storahci" : case "iastora" : case "iastorac" : case "iastorvd" : case "nvme" : case "storport": return id == 129 || id == 153 || id == 504 || id == 513 || id == 549;
+                case "ntfs": return id == 50 || id == 55 || id == 98 || id == 137 || id == 140;
+                case "microsoft-windows-resource-exhaustion-detector": return id == 2004;
+                case "ndis": return id == 10400;
+                case "bthusb" : case "bthmini": return id == 17 || id == 18 || id == 34;
+                case "microsoft-windows-kernel-pnp": return id == 411;
+                case "service control manager": return id == 7031 || id == 7034;
+                case "application error": return id == 1000;
+                case "application hang": return id == 1002;
+                case "sidebyside": return id == 33 || id == 59;
+                case "windows error reporting": return id == 1001;
+                default: return id == 5002 || id == 5005 || id == 5007 || id == 5010;
+            }
+        }
+
+        private bool ReadLog(
+            string logName, string xpath, int maxItems, List<Dictionary<string, object>> output,
+            List<string> issues, bool exactId,
             ref int hardShutdowns,
             ref int forceBtnOff,
             ref int sleepCrashes,
@@ -1516,28 +1541,70 @@ namespace LapDoctor
                 var q = new EventLogQuery(logName, PathType.LogName, xpath) { ReverseDirection = true };
                 using (var reader = new EventLogReader(q))
                 {
-                    int n = 0;
+                    int n = 0, failed = 0;
                     EventRecord rec;
-                    while ((rec = reader.ReadEvent()) != null && n < maxItems)
+                    while ((rec = reader.ReadEvent()) != null)
+                    using (rec)
                     {
-                        using (rec)
+                        if (++n > maxItems)
                         {
-                            var item = AnalyzeRecord(rec, logName, ref hardShutdowns, ref forceBtnOff, ref sleepCrashes, ref hasVolmgr161, ref hasRamHardwareHit, ref hasOom2004);
-                            if (item != null)
-                            {
-                                output.Add(item);
-                                n++;
-                            }
+                            issues.Add(logName + " có hơn " + maxItems + " bản ghi trong một nhóm. Lọc theo ID hoặc giảm số ngày để xem thêm.");
+                            break;
                         }
+                        try
+                        {
+                            int level = rec.Level ?? 0;
+                            int id = rec.Id;
+                            string provider = rec.ProviderName ?? "";
+                            string raw = "";
+                            try { raw = rec.FormatDescription() ?? ""; } catch (Exception) { }
+                            var dt = rec.TimeCreated ?? DateTime.MinValue;
+                            Dictionary<string, object> item = null;
+                            if (CanDiagnose(provider,id))
+                            {
+                                try { item = AnalyzeRecord(rec, logName, raw, ref hardShutdowns, ref forceBtnOff, ref sleepCrashes, ref hasVolmgr161, ref hasRamHardwareHit, ref hasOom2004); }
+                                catch (Exception) { failed++; }
+                            }
+                            if (item == null)
+                            {
+                                if (!exactId && (level < 1 || level > 3)) continue;
+                                if (String.IsNullOrWhiteSpace(raw))
+                                {
+                                    try { raw = String.Join(" · ", rec.Properties.Select(x => Convert.ToString(x.Value)).Where(x => x.Length > 0)); } catch { }
+                                }
+                                string msg = raw.Replace("\r", " ").Replace("\n", " ").Trim();
+                                item = new Dictionary<string,object> {
+                                    {"id",id},{"log",logName},{"provider",provider},{"cat","other"},
+                                    {"sev",level==1?"bad":level==2?"error":level==3?"warn":"info"},
+                                    {"time",dt.ToString("dd/MM/yyyy HH:mm:ss")},{"tsSort",dt.ToString("yyyyMMddHHmmss")},
+                                    {"title",provider},{"codeBadge","Event "+id},
+                                    {"cause","Chưa có quy tắc chẩn đoán cho nguồn và mã này."},
+                                    {"fix","Đối chiếu thời điểm và Record ID trong Event Viewer."},
+                                    {"raw",msg.Length > 1600 ? msg.Substring(0,1600)+"…" : msg}
+                                };
+                            }
+                            if (level == 1) item["sev"] = "bad";
+                            item["level"] = level;
+                            item["record"] = Convert.ToString(rec.RecordId, CultureInfo.InvariantCulture);
+                            item["signature"] = raw.Length > 0 ? raw : "#" + item["record"];
+                            output.Add(item);
+                        }
+                        catch (Exception) { failed++; }
                     }
+                    if (failed > 0) issues.Add(logName + ": " + failed + " bản ghi không đọc hoặc giải mã được đầy đủ.");
                 }
+                return true;
             }
-            catch { }
+            catch (Exception ex)
+            {
+                issues.Add(logName + ": " + ex.Message);
+                return false;
+            }
         }
 
         private Dictionary<string, object> AnalyzeRecord(
             EventRecord rec,
-            string logName,
+            string logName, string rawMsg,
             ref int hardShutdowns,
             ref int forceBtnOff,
             ref int sleepCrashes,
@@ -1548,8 +1615,6 @@ namespace LapDoctor
             int id = rec.Id;
             string prov = rec.ProviderName ?? "";
             DateTime dt = rec.TimeCreated.HasValue ? rec.TimeCreated.Value : DateTime.Now;
-            string rawMsg = "";
-            try { rawMsg = rec.FormatDescription() ?? ""; } catch { }
             string xml = "";
             try { xml = rec.ToXml() ?? ""; } catch { }
 
@@ -1644,21 +1709,15 @@ namespace LapDoctor
                 }
                 else
                 {
-                    // Event 109: chỉ hiển thị nếu nguyên nhân tắt đáng chú ý (Reason 5 = Battery critical, 6 = Thermal)
+                    // ShutdownReason alone does not establish a battery or thermal fault.
                     ulong reason = ExtractXmlULong(xml, "ShutdownReason");
                     if (reason != 5 && reason != 6) return null;
-                    cat = reason == 6 ? "thermal" : "power";
-                    sev = "warn";
-                    module = reason == 6 ? "BIOS Thermal Shutdown" : "Pin cạn kiệt 0% (Critical Battery)";
-                    title = reason == 6
-                        ? "Kernel-Power 109 — Hệ thống tự tắt để bảo vệ quá nhiệt"
-                        : "Kernel-Power 109 — Hệ thống tự tắt/ngủ đông do Pin sụt chạm ngưỡng 0%";
-                    cause = reason == 6
-                        ? "Trình quản lý nguồn nhận tín hiệu quá nhiệt từ ACPI nên ra lệnh tắt máy khẩn cấp."
-                        : "Pin báo chạm mức cạn kiệt khẩn cấp (Critical Battery Trigger). Nếu máy tắt khi vẫn báo còn 20–50% pin → cell pin đã bị chai/báo ảo sụt áp.";
-                    fix = reason == 6
-                        ? "Vệ sinh tản nhiệt, tra keo tản nhiệt và kiểm tra quạt ngay."
-                        : "Kiểm tra % Sức khỏe Pin (Wear Level) trong tab Thông số → Pin & Nguồn; hiệu chuẩn hoặc thay pin nếu pin báo ảo.";
+                    cat = "power";
+                    sev = "info";
+                    paramInfo = "ShutdownReason=" + reason;
+                    title = "Kernel-Power 109 — Windows bắt đầu quá trình tắt máy";
+                    cause = "Bản ghi này chưa đủ để kết luận lỗi pin hoặc quá nhiệt.";
+                    fix = "Đối chiếu các sự kiện nguồn và nhiệt độ cùng thời điểm.";
                 }
             }
             else if (prov.IndexOf("Kernel-Boot", StringComparison.OrdinalIgnoreCase) >= 0 && id == 29)

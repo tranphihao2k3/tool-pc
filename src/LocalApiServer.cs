@@ -282,6 +282,13 @@ namespace LapDoctor
                     var args = JsonLite.ParseFlatObject(body);
                     int days = 30;
                     if (args.ContainsKey("days")) int.TryParse(args["days"], out days);
+                    int eventId;
+                    if (args.ContainsKey("eventId") && !String.IsNullOrEmpty(args["eventId"]))
+                    {
+                        if (!int.TryParse(args["eventId"], out eventId) || eventId < 0 || eventId > 65535)
+                            return new { ok = false, message = "Event ID không hợp lệ." };
+                        return _events.ScanFiltered(days, eventId);
+                    }
                     return _events.ScanEvents(days);
                 }
                 if (path == "/api/events/catalog")

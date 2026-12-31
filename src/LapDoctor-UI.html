@@ -152,7 +152,7 @@
 .evx-notes{display:flex;flex-direction:column;gap:4px;padding-left:15px;margin:0}
 .evx-notes li{font-size:12px;color:var(--text-secondary);line-height:1.45}
 .evx-dumps{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border-subtle);font-size:11.5px;color:var(--text-secondary)}
-.evx-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:hidden}
+.evx-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));overflow:hidden}
 .evx-kpi{display:flex;flex-direction:column;gap:4px;padding:10px 13px;border:0;border-right:1px solid var(--border-subtle);background:transparent;color:inherit;text-align:left;cursor:pointer;transition:background .12s}
 .evx-kpi:last-child{border-right:0}
 .evx-kpi:hover{background:var(--bg-elevated)}
@@ -1194,6 +1194,7 @@ nav.side{background:var(--bg-sidebar);border-color:var(--border-subtle)}
 .ev-body .evx-raw{padding:0;margin:10px 0 0}
 .ev-body .evx-raw pre{user-select:text;white-space:pre-wrap}
 .ev-source{margin-bottom:10px;user-select:text}
+.ev-source .evx-mod{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 @container events (max-width:805px){
  .evx-wrap .evx-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
  .evx-wrap .evx-ctrl{flex-basis:100%}
@@ -6493,9 +6494,10 @@ const TOOLTABS = [
 ];
 
 const EV = {
+  eventId:'', limit:80,
   mode: 'scan', // 'scan' | 'catalog'
   days: 30,
-  scope:'all', error:'', catalogError:'',
+  scope:'focus', error:'', catalogError:'',
   cat: 'all',   // 'all' | 'power_bsod' | 'hw_therm' | 'gpu' | 'disk' | 'net'
   kind: 'all',  // 'all' | 'bsod' | 'event'
   q: '',
@@ -6544,10 +6546,10 @@ async function loadEventViewer(force=false){
   if(!API.isReal) return;
   if(EV.loading) return;
   if(!force && EV.data && EV.data.days === EV.days) return;
-  EV.loading = true; EV.error='';
+  EV.loading = true; EV.error=''; EV.limit=80;
   if((location.hash || '').slice(1) === 'evlog') renderEvLog();
   try{
-    const r = await API.post('/api/events/scan', {days: String(EV.days)});
+    const r = await API.post('/api/events/scan', {days: String(EV.days),eventId:EV.eventId});
     if(!r?.ok) throw new Error();
     EV.data = r;
   }catch(e){EV.data=null; EV.error='Không đọc được nhật ký. Kiểm tra quyền truy cập rồi quét lại.';}
@@ -6581,10 +6583,11 @@ function eventEntry(x, catalog=false){
   const title = !catalog && x.id && prefix.endsWith(' '+x.id) && prefix.length<x.title.length
     ? x.title.slice(prefix.length+3) : x.title;
   const meta = catalog ? (x.kind==='bsod'?'BSOD':'Event ID') : x.time;
-  const evidence = [x.provider,x.module,x.stopCode].filter(Boolean);
+  const evidence = [x.log,x.provider,x.module,x.stopCode,x.records?.length?'Record ID '+x.records.join(', '):''].filter(Boolean);
+  const grade = catalog||x.level==null ? (danger?'Nghiêm trọng':'Cảnh báo') : (['Khác','Critical','Error','Warning','Information','Verbose'][x.level]||'Khác');
   return `<details class="evx-row">
     <summary class="ev-entry">
-      <span class="ev-grade"><i class="ovx-dot ${danger?'bad':'warn'}"></i>${danger?'Nghiêm trọng':'Cảnh báo'}</span>
+      <span class="ev-grade"><i class="ovx-dot ${danger||x.level===2?'bad':x.level>=4?'':'warn'}"></i>${grade}</span>
       <div><div class="ev-label"><span class="evx-code">${esc(code)}</span><b>${esc(title)}</b></div></div>
       <div class="ev-meta"><span class="evx-time">${esc(meta)}</span>${x.repeat>1?`<span class="evx-mod">${Number(x.repeat)} bản ghi</span>`:''}</div>
     </summary>
@@ -6609,6 +6612,20 @@ function eventMatch(text,query){
   });
 }
 
+// Keep the original records available for exact lookups and troubleshooting.
+function evSystemFocus(x){
+  if(x.level===1 || x.sev==='bad' || x.stopCode || x.cat==='bsod')return true;
+  const provider=String(x.provider||'').toLowerCase().replace(/^microsoft-windows-/,'');
+  if(provider==='kernel-power' && x.id===109 && x.level===4)return false;
+  if(['hardware','disk','gpu','thermal','power'].includes(x.cat))return true;
+  if(x.level===2){
+    if(x.log==='Application' && provider==='bonjour service' && x.id===100)return false;
+    return true;
+  }
+  if(x.level!==3)return false;
+  if(x.cat==='net')return true;
+  return /^(whea|kernel-|driverframeworks-|disk$|stor|iastor|nvme|ntfs|volmgr|volsnap|partmgr|fltmgr|refs$|display$|dxgkrnl|nvlddmkm|amdkmd|amdwd|ati[km]|igfx|igdk|acpi|hal$|memorydiagnostics|resource-exhaustion|tpm|usb|ndis|bthusb|service control manager$|windowsupdateclient|bitlocker|battery|thermal)/.test(provider);
+}
 function renderEvLog(){
   const catList = API.isReal ? (EV.catalog || []) : DEMO_EV_CATALOG;
   const catCountLbl = catList.length ? ' · '+catList.length : '';
@@ -6620,35 +6637,42 @@ function renderEvLog(){
     ['hw_therm',   'CPU, RAM & nhiệt'],
     ['gpu',        'Đồ họa'],
     ['disk',       'Ổ đĩa'],
-    ['net',        'Mạng & ứng dụng']
+    ['net',        'Mạng & ứng dụng'],
+    ...(EV.mode==='scan'?[['other','Sự kiện khác']]:[])
   ];
   const catalog = EV.mode==='catalog';
   const d = API.isReal ? EV.data : DEMO_EV_DATA;
   const events = d?.events || [];
+  const focus = events.filter(evSystemFocus);
+  const scope = EV.scope==='focus' && (qn||EV.eventId) ? 'all' : EV.scope;
   const dumps = d?.minidumps || [];
   const severe = events.filter(x=>x.sev==='bad').length;
+  const errors = events.filter(x=>x.level===2).length;
   const repeated = events.filter(x=>x.repeat>1).length;
   const pending = !catalog && EV.loading;
   const failure = catalog ? EV.catalogError : EV.error;
   const source = catalog ? catList.filter(x=>EV.kind==='all'||x.kind===EV.kind)
-    : events.filter(x=>EV.scope==='all'||(EV.scope==='bad'?x.sev==='bad':x.repeat>1));
-  const matches = qn ? source.filter(x=>eventMatch([x.code,x.codeBadge,x.id!=null?'Event '+x.id:'',x.stopCode,x.module,x.provider,x.title,x.cause,x.fix,x.params,x.raw].filter(Boolean).join(' '),qn)) : source;
+    : scope==='focus'?focus:events.filter(x=>scope==='all'||(scope==='bad'?x.sev==='bad':scope==='errors'?x.level===2:x.repeat>1));
+  const matches = qn ? source.filter(x=>eventMatch([x.code,x.codeBadge,x.id!=null?'Event ID '+x.id:'',x.log,x.records?.join(' '),x.stopCode,x.module,x.provider,x.title,x.cause,x.fix,x.params,x.raw].filter(Boolean).join(' '),qn)) : source;
   const filtered = matches.filter(x=>evMatchCatGroup(x.cat,EV.cat));
   const tone = d?.verdict==='bad'?'bad':d?.verdict==='warn'?'warn':'good';
-  const scopeButtons = [['all','Tất cả',events.length],['bad','Nghiêm trọng',severe],['repeat','Mục có bản ghi trùng',repeated]];
+  const scopeButtons = [...(!EV.eventId?[['focus','Cần chú ý',focus.length]]:[]),['bad','Nghiêm trọng',severe],['errors','Error',errors],['repeat','Lặp lại',repeated],['all','Tất cả',events.length]];
   const dumpCount = dumps.length + (d?.hasMemoryDmp?1:0);
   const notes = d?.diagNotes || [];
-  const empty = !catalog && !events.length ? 'Không ghi nhận lỗi trong phạm vi quét.' : 'Không có mục phù hợp.';
+  const empty = !catalog && !events.length ? 'Không thấy bản ghi phù hợp trong phần nhật ký đã đọc.' : !catalog && scope==='focus' && !focus.length ? 'Chưa có mục cần chú ý. Chọn Tất cả để xem những bản ghi còn lại.' : 'Không có mục phù hợp.';
+  const exact = /^\d{1,5}$/.test(EV.q.trim()) && Number(EV.q)<=65535;
   const mainHtml = failure ? `<div class="tech-card ovx-empty" role="alert">${esc(failure)} ${catalog?'<button class="btn sm" data-act="evRetryCatalog">Thử lại</button>':''}</div>`
    : pending || (API.isReal && (catalog?!EV.catalog:!d)) ? '<div class="tech-card ovx-empty" role="status">Đang đọc dữ liệu…</div>' : `
     ${catalog?'':`<section class="tech-card ev-banner">
       <div class="ev-label"><i class="ovx-dot ${tone}"></i>
-        <b>${tone==='bad'?'Cần kiểm tra':tone==='warn'?'Có cảnh báo':'Chưa ghi nhận lỗi'}</b>
-        <small>${Number(d?.days||EV.days)} ngày · ${dumpCount} tệp dump</small>
+        <b>${EV.eventId?'Event ID '+esc(EV.eventId):tone==='bad'?'Cần kiểm tra':events.length?'Nhật ký Windows':'Chưa thấy bản ghi'}</b>
+        <small>${Number(d?.days||EV.days)} ngày · ${Number(d?.rawCount??events.length)} bản ghi · ${dumpCount} tệp dump${scope==='focus'&&events.length>focus.length?' · Đã ẩn '+(events.length-focus.length)+' mục ít ưu tiên':''}</small>
       </div>
       <div class="ev-summary"><div class="ev-filters">
-        ${scopeButtons.map(([id,label,n])=>`<button data-act="evScope" data-arg="${id}" aria-pressed="${EV.scope===id}">${label} · ${n}</button>`).join('')}
+        ${scopeButtons.map(([id,label,n])=>`<button data-act="evScope" data-arg="${id}" aria-pressed="${scope===id}">${label} · ${n}</button>`).join('')}
       </div></div>
+      ${d?.issues?.length?`<div role="alert"><strong>Quét chưa đầy đủ</strong>${d.issues.map(i=>'<div>'+esc(i)+'</div>').join('')}</div>`:''}
+      ${d?.channels?`<details class="ev-more"><summary>Phạm vi quét · ${d.channels.length} nhật ký</summary><p>${esc(d.channels.join(' · '))}</p><p>${EV.eventId?'Tra đúng ID ở mọi mức.':'Critical, Error, Warning và một số sự kiện chẩn đoán. Nhập số rồi chọn Tra đúng ID để tìm ở mọi mức.'} Gộp bản ghi cùng nguồn, mã, mức và nội dung trong cùng phút.</p></details>`:''}
       ${notes.length||dumpCount||d?.headline?`<details class="ev-more"><summary>Nhận định và tệp dump</summary>
         <ul class="evx-notes">${[d.headline,...notes].filter(Boolean).map(note=>`<li>${esc(note)}</li>`).join('')}</ul>
         ${dumpCount?`<div class="evx-dumps">${d.hasMemoryDmp?'<span class="evx-mod">MEMORY.DMP</span>':''}
@@ -6660,8 +6684,9 @@ function renderEvLog(){
     </section>
     <section class="evx-list tech-card">
       <div class="ev-line"><span>${filtered.length} ${catalog?'mã lỗi':'mục · Mới nhất trước'}</span>
-      ${qn || EV.cat!=='all' || (catalog?EV.kind:EV.scope)!=='all'?'<button class="btn sm ghost" data-act="evReset">Xóa bộ lọc</button>':'<span>Chọn một dòng để xem chi tiết</span>'}</div>
-      ${filtered.length?filtered.map(x=>eventEntry(x,catalog)).join(''):`<div class="ovx-empty">${empty}</div>`}
+      ${qn || EV.cat!=='all' || (catalog?EV.kind!=='all':scope!==(EV.eventId?'all':'focus'))?'<button class="btn sm ghost" data-act="evReset">Xóa bộ lọc</button>':'<span>Chọn một dòng để xem chi tiết</span>'}</div>
+      ${filtered.length?filtered.slice(0,catalog?filtered.length:EV.limit).map(x=>eventEntry(x,catalog)).join(''):`<div class="ovx-empty">${empty}</div>`}
+      ${!catalog&&filtered.length>EV.limit?'<button class="btn sm" data-act="evMore">Xem thêm 80 mục</button>':''}
     </section>`;
 
   $('#view').innerHTML = `
@@ -6675,6 +6700,8 @@ function renderEvLog(){
           <input id="evSearch" data-chg="evSearch" class="evx-search" aria-label="Tìm mã lỗi hoặc linh kiện" placeholder="Mã lỗi, linh kiện, driver…" value="${esc(EV.q).replace(/"/g,'&quot;')}">
           ${EV.q.trim() ? `<button class="btn sm" data-act="evClearQ">Xóa lọc</button>` : ''}
           ${EV.mode === 'scan' ? `
+            ${exact&&!EV.loading?'<button class="btn sm" data-act="evExact">Tra đúng ID</button>':''}
+            ${EV.eventId&&!EV.loading?'<button class="btn sm" data-act="evAllLogs">Bỏ lọc ID '+esc(EV.eventId)+'</button>':''}
             <select data-chg="evDays" aria-label="Thời gian quét" class="stx-sel" ${EV.loading?'disabled':''}>
               ${[[7,'7 ngày'],[30,'30 ngày'],[90,'90 ngày'],[365,'365 ngày']].map(([v,n])=>`<option value="${v}" ${v===EV.days?'selected':''}>${n}</option>`).join('')}
             </select>
@@ -9501,13 +9528,16 @@ const ACT = {
     if(location.hash === '#evlog') renderEvLog();
     else location.hash = 'evlog';
   },
-  evMode: a => { EV.mode = a; EV.cat = 'all'; EV.scope='all'; EV.kind='all'; renderEvLog(); },
-  evScope: a => { EV.scope=a; EV.cat='all'; renderEvLog(); },
+  evMode: a => { EV.mode = a; EV.cat = 'all'; EV.scope=EV.eventId?'all':'focus'; EV.kind='all'; EV.limit=80; renderEvLog(); },
+  evScope: a => { EV.scope=a; if(a==='focus')EV.q=''; EV.cat='all'; EV.limit=80; renderEvLog(); },
   evRetryCatalog: () => loadEventCatalog(),
-  evReset: () => { EV.cat='all'; EV.scope='all'; EV.kind='all'; EV.q=''; renderEvLog(); },
+  evReset: () => { EV.cat='all'; EV.scope=EV.eventId?'all':'focus'; EV.kind='all'; EV.q=''; EV.limit=80; renderEvLog(); },
   evCat: a => { EV.cat = (EV.cat === a && a !== 'all') ? 'all' : a; renderEvLog(); },
   evKind: a => { EV.kind = a; renderEvLog(); },
   evClearQ: () => { EV.q = ''; renderEvLog(); },
+  evExact: () => { EV.eventId=String(Number(EV.q)); EV.q=''; EV.cat=EV.scope='all'; loadEventViewer(true); },
+  evAllLogs: () => { EV.eventId=EV.q=''; EV.cat='all'; EV.scope='focus'; loadEventViewer(true); },
+  evMore: () => { EV.limit+=80; renderEvLog(); },
   evRescan: () => { loadEventViewer(true); },
   diskBench: (arg) => {
     const [letter, idxStr] = String(arg || '').split('|');
